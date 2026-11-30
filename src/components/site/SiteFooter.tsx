@@ -42,9 +42,9 @@ export function SiteFooter() {
             <p className="mt-5 max-w-sm leading-relaxed text-[#a9bbb0]">
               Plan India trips that fit your budget — real entry fees, fuel and food costs, drive times and the festivals worth timing a trip around.
             </p>
-            <a href="mailto:support@saafera.app" className="group mt-6 inline-flex items-center gap-2 text-white">
+            <a href="mailto:saafera@rexovitechnologies.com" className="group mt-6 inline-flex items-center gap-2 text-white">
               <Mail className="h-4 w-4 text-[var(--s-gold)]" />
-              <span className="s-link">support@saafera.app</span>
+              <span className="s-link">saafera@rexovitechnologies.com</span>
             </a>
           </div>
           {COLS.map((c) => (

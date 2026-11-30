@@ -2,7 +2,7 @@
 
 import "./assistant.css";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { X, Send, RotateCcw, Sparkles } from "lucide-react";
+import { X, Send, RotateCcw } from "lucide-react";
 import { useLocation } from "./LocationContext";
 import { Butterfly } from "./journey/characters";
 import { MountainScape, type ScapeLayer } from "@/components/storybook/MountainScape";
@@ -458,14 +458,29 @@ function replaceLast(messages: ChatMessage[], patch: Partial<ChatMessage>): Chat
   return copy;
 }
 
-/** Pip the butterfly on phones; a clean sparkle mark on desktop (≥1024px — see assistant.css). */
+/** Pip the butterfly on phones; a compass-rose travel mark on desktop (≥1024px — see assistant.css). */
 function Mascot() {
   return (
     <>
       <span className="sa-mascot-m">
         <Butterfly />
       </span>
-      <Sparkles className="sa-mascot-d" strokeWidth={2.2} />
+      <CompassMark />
     </>
+  );
+}
+
+/** Compass rose: dashed route ring, gold cardinal points and a terracotta north needle that swings on hover. */
+function CompassMark() {
+  return (
+    <svg viewBox="0 0 48 48" className="sa-mascot-d" aria-hidden>
+      <circle cx="24" cy="24" r="20" fill="none" stroke="currentColor" strokeOpacity="0.55" strokeWidth="1.6" strokeDasharray="2.4 3.2" className="sa-cm-ring" />
+      <g className="sa-cm-rose">
+        <path d="M24 9 L26.6 21.4 L39 24 L26.6 26.6 L24 39 L21.4 26.6 L9 24 L21.4 21.4 Z" fill="#e8b04b" opacity="0.95" />
+        <path d="M24 6 L27.4 24 L20.6 24 Z" fill="#e0703a" />
+        <path d="M24 42 L27.4 24 L20.6 24 Z" fill="currentColor" />
+      </g>
+      <circle cx="24" cy="24" r="3" fill="#0f3a2c" stroke="currentColor" strokeWidth="1.6" />
+    </svg>
   );
 }

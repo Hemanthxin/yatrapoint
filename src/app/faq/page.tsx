@@ -54,7 +54,7 @@ const QA: { q: string; a: React.ReactNode }[] = [
   },
   {
     q: "I found something wrong. How do I report it?",
-    a: "Email us at support@saafera.app with the place name and what's incorrect — we appreciate the help keeping data accurate.",
+    a: "Email us at saafera@rexovitechnologies.com with the place name and what's incorrect — we appreciate the help keeping data accurate.",
   },
 ];
 

@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Image from "next/image";
 import { Info } from "lucide-react";
 import { auth } from "@/auth";
 import { AppShell } from "@/components/app/AppShell";
@@ -97,14 +98,23 @@ export default async function AboutPage() {
           <p>
             Have feedback, found a wrong detail, or want to suggest a place? We'd love to
             hear from you at{" "}
-            <a href="mailto:support@saafera.app" className="font-semibold text-emerald-700 hover:underline">
-              support@saafera.app
+            <a href="mailto:saafera@rexovitechnologies.com" className="font-semibold text-emerald-700 hover:underline">
+              saafera@rexovitechnologies.com
             </a>
             .
           </p>
         </InfoSection>
 
-        <p className="border-t border-slate-100 pt-4 text-xs leading-relaxed text-slate-400">
+        <a
+          href="https://rexovi.vercel.app/"
+          target="_blank"
+          rel="noopener noreferrer"
+          aria-label="Rexovi Technologies — opens in a new tab"
+          className="inline-block border-t border-slate-100 pt-5 transition-opacity hover:opacity-80"
+        >
+          <Image src="/rexovi-logo.png" alt="Rexovi Technologies" width={140} height={40} className="h-10 w-auto" />
+        </a>
+        <p className="pt-2 text-xs leading-relaxed text-slate-400">
           Saafera is a product of Rexovi Technologies (OPC) Private Limited.
           <br />
           Developed by: Subramani Reddy V

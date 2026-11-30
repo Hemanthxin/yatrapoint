@@ -24,8 +24,8 @@ export function PublicFaq({ items }: { items: { q: string; a: React.ReactNode }[
             <div className="p-8 pt-2">
               <p className="script -rotate-2 text-[1.8rem] text-[var(--s-gold)]">still curious?</p>
               <p className="display mt-2 text-[1.7rem] leading-tight">We&rsquo;re happy to help with anything else.</p>
-              <a href="mailto:support@saafera.app" className="s-btn s-btn-terra mt-6 px-5 py-3 text-sm">
-                <Mail className="h-4 w-4" /> support@saafera.app
+              <a href="mailto:saafera@rexovitechnologies.com" className="s-btn s-btn-terra mt-6 px-5 py-3 text-sm">
+                <Mail className="h-4 w-4" /> saafera@rexovitechnologies.com
               </a>
             </div>
           </FadeUp>

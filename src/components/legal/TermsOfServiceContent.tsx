@@ -95,8 +95,8 @@ export function TermsOfServiceContent() {
       <InfoSection title="10. Contact">
         <p>
           Questions about these terms? Email{" "}
-          <a href="mailto:support@saafera.app" className="font-semibold text-emerald-700 hover:underline">
-            support@saafera.app
+          <a href="mailto:saafera@rexovitechnologies.com" className="font-semibold text-emerald-700 hover:underline">
+            saafera@rexovitechnologies.com
           </a>
           .
         </p>

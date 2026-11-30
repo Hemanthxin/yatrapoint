@@ -675,10 +675,39 @@ html:root[data-theme="dark"] .sa-title small {
   }
   .sa-owl svg.sa-mascot-d {
     display: block;
-    width: 52%;
-    height: 52%;
+    width: 72%;
+    height: 72%;
     margin: auto;
-    color: #fff;
+    color: #fffcf6;
+    overflow: visible;
+  }
+  .sa-cm-ring {
+    transform-origin: 24px 24px;
+    animation: sa-cm-orbit 18s linear infinite;
+  }
+  .sa-cm-rose {
+    transform-origin: 24px 24px;
+    transition: transform 0.9s cubic-bezier(0.34, 1.56, 0.64, 1);
+  }
+  .sa-fab:hover .sa-cm-rose {
+    transform: rotate(-35deg);
+  }
+  .sa-owl.is-busy .sa-cm-rose {
+    animation: sa-cm-seek 1.4s ease-in-out infinite;
+  }
+  @keyframes sa-cm-orbit {
+    to {
+      transform: rotate(360deg);
+    }
+  }
+  @keyframes sa-cm-seek {
+    0%,
+    100% {
+      transform: rotate(-28deg);
+    }
+    50% {
+      transform: rotate(32deg);
+    }
   }
   .sa-owl:has(> .sa-mascot-d),
   .sa-owl:has(> .sa-hover > .sa-mascot-d) {
@@ -691,53 +720,58 @@ html:root[data-theme="dark"] .sa-title small {
     animation: none;
   }
 
-  /* Launcher — green gradient disc with a soft pulsing halo. */
+  /* Launcher — forest disc with a gold rim, like a brass travel compass. */
   .sa-fab {
-    width: 3.6rem;
-    height: 3.6rem;
-    background: linear-gradient(140deg, #10b981, #047857);
-    box-shadow: 0 12px 28px -8px rgba(4, 120, 87, 0.6), inset 0 1px 0 rgba(255, 255, 255, 0.25);
+    width: 3.9rem;
+    height: 3.9rem;
+    background: radial-gradient(circle at 35% 30%, #1f6b45, #0f3a2c 70%);
+    box-shadow: 0 14px 30px -10px rgba(15, 58, 44, 0.65), inset 0 0 0 3px #e8b04b, inset 0 0 0 5px rgba(255, 252, 246, 0.18);
     transition: transform 0.35s var(--ease-spring, cubic-bezier(0.34, 1.4, 0.64, 1)), box-shadow 0.3s ease;
   }
   .sa-fab:hover {
-    transform: translateY(-3px) scale(1.06) rotate(8deg);
-    box-shadow: 0 18px 36px -10px rgba(4, 120, 87, 0.7);
+    transform: translateY(-3px) scale(1.06);
+    box-shadow: 0 20px 38px -12px rgba(15, 58, 44, 0.75), inset 0 0 0 3px #e8b04b, inset 0 0 0 5px rgba(255, 252, 246, 0.18);
   }
   .sa-fab .sa-owl {
     width: 100%;
     height: 100%;
   }
   .sa-fab-ring {
-    border-color: rgba(16, 185, 129, 0.55);
+    border-color: rgba(212, 97, 42, 0.5);
+  }
+  .sa-dot {
+    background: #d4612a;
   }
   .sa-nudge {
     font-family: var(--font-sans);
   }
 
-  /* Panel header — solid brand gradient instead of the painted sky. */
+  /* Panel header — forest green with faint map contours. */
   .sa-head {
     height: 4.75rem;
     border-bottom: 0;
-    background: linear-gradient(120deg, #065f46, #047857 55%, #059669);
+    background:
+      url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='80' viewBox='0 0 240 80'%3E%3Cg fill='none' stroke='%23ffffff' stroke-opacity='0.08' stroke-width='1.2'%3E%3Cpath d='M0 60 C40 40 80 70 120 50 S200 30 240 45'/%3E%3Cpath d='M0 40 C50 20 90 50 130 30 S210 10 240 25'/%3E%3Cpath d='M0 75 C60 60 100 80 150 66 S220 55 240 62'/%3E%3C/g%3E%3C/svg%3E") repeat-x center / auto 100%,
+      linear-gradient(120deg, #0f3a2c, #1f6b45);
   }
   .sa-sky,
   .sb-scape.sa-ridges {
     display: none;
   }
   .sa-pip {
-    width: 2.6rem;
-    height: 2.6rem;
+    width: 2.7rem;
+    height: 2.7rem;
     margin-top: 0;
-    border-radius: 0.85rem;
-    background: rgba(255, 255, 255, 0.16);
-    box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.25);
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.1);
+    box-shadow: inset 0 0 0 2px #e8b04b;
     filter: none;
   }
   .sa-title p,
   html:root[data-theme="dark"] .sa-title p {
-    font-family: var(--font-sans);
-    font-size: 1.05rem;
-    font-weight: 700;
+    font-family: var(--font-serif, var(--font-sans));
+    font-size: 1.12rem;
+    font-weight: 600;
     color: #fff;
     text-shadow: none;
   }
@@ -757,22 +791,29 @@ html:root[data-theme="dark"] .sa-title small {
 
   /* Welcome mark + reply avatar. */
   .sa-hero-pip {
-    width: 4.25rem;
-    height: 4.25rem;
-    border-radius: 1.4rem;
-    background: linear-gradient(140deg, #10b981, #047857);
-    box-shadow: 0 16px 30px -12px rgba(4, 120, 87, 0.55);
+    width: 4.5rem;
+    height: 4.5rem;
+    border-radius: 999px;
+    background: radial-gradient(circle at 35% 30%, #1f6b45, #0f3a2c 70%);
+    box-shadow: 0 16px 30px -12px rgba(15, 58, 44, 0.55), inset 0 0 0 3px #e8b04b;
     filter: none;
     animation: d-float 6s ease-in-out infinite;
   }
   .sa-spark {
-    color: #10b981;
+    color: #d4612a;
   }
   .sa-av {
-    width: 1.9rem;
-    height: 1.9rem;
+    width: 1.95rem;
+    height: 1.95rem;
     padding: 0;
-    background: linear-gradient(140deg, #10b981, #047857);
-    box-shadow: none;
+    border-radius: 999px;
+    background: #0f3a2c;
+    box-shadow: inset 0 0 0 1.5px #e8b04b;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .sa-cm-ring,
+    .sa-owl.is-busy .sa-cm-rose {
+      animation: none;
+    }
   }
 }

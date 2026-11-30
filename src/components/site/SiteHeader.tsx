@@ -61,8 +61,8 @@ export function SiteHeader({ onSignIn }: { onSignIn?: () => void }) {
             <span className="script mr-2 text-[17px] text-[var(--s-gold)]">Namaste!</span>
             A free trip planner for India — real costs, real places, no booking fees.
           </p>
-          <a href="mailto:support@saafera.app" className="s-link inline-flex items-center gap-1.5 hover:text-white">
-            <Mail className="h-3.5 w-3.5" /> support@saafera.app
+          <a href="mailto:saafera@rexovitechnologies.com" className="s-link inline-flex items-center gap-1.5 hover:text-white">
+            <Mail className="h-3.5 w-3.5" /> saafera@rexovitechnologies.com
           </a>
         </div>
       </div>

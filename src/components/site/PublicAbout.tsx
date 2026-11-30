@@ -65,10 +65,21 @@ export function PublicAbout() {
             <p className="mt-4 text-lg leading-relaxed text-[var(--s-soft)]">
               Our goal is simple: take the guesswork out of planning a trip, so you can spend more time travelling and less time organising.
             </p>
-            <p className="mt-8 inline-flex items-center gap-3 rounded-full border border-[var(--s-line)] bg-[var(--s-paper)] py-2 pl-2 pr-5 text-[15px] text-[var(--s-soft)]">
-              <span className="grid h-8 w-8 place-items-center rounded-full bg-[var(--s-forest)] text-xs font-bold text-white">R</span>
-              A product of <strong className="font-semibold text-[var(--s-ink)]">Rexovi Technologies (OPC) Private Limited</strong>
-            </p>
+            <a
+              href="https://rexovi.vercel.app/"
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label="Rexovi Technologies (OPC) Private Limited — opens in a new tab"
+              className="group mt-8 inline-flex items-center gap-5 rounded-[20px] border border-[var(--s-line)] bg-white py-3 pl-4 pr-5 transition-[transform,box-shadow] duration-300 hover:-translate-y-0.5 hover:shadow-[0_14px_30px_-18px_rgba(15,58,44,0.45)]"
+            >
+              <Image src="/rexovi-logo.png" alt="Rexovi Technologies" width={168} height={48} className="h-12 w-auto" />
+              <span className="border-l border-[var(--s-line)] pl-5 text-[14px] leading-snug text-[var(--s-soft)]">
+                A product of
+                <br />
+                <strong className="font-semibold text-[var(--s-ink)]">Rexovi Technologies (OPC) Private Limited</strong>
+              </span>
+              <ArrowUpRight className="h-4 w-4 text-[var(--s-muted)] transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5 group-hover:text-[var(--s-terra)]" />
+            </a>
           </FadeUp>
         </div>
       </section>
@@ -148,14 +159,23 @@ export function PublicAbout() {
             <p className="mt-4 leading-relaxed text-[#b9c9bf]">We read every message and appreciate the help keeping Saafera accurate.</p>
           </div>
           <div className="mt-10 flex flex-wrap items-center gap-4">
-            <a href="mailto:support@saafera.app" className="s-btn s-btn-terra px-6 py-3">
-              <Mail className="h-4 w-4" /> support@saafera.app
+            <a href="mailto:saafera@rexovitechnologies.com" className="s-btn s-btn-terra px-6 py-3">
+              <Mail className="h-4 w-4" /> saafera@rexovitechnologies.com
             </a>
             <Link href="/faq" className="group inline-flex items-center gap-1 text-[#d9e3dc] hover:text-white">
               <span className="s-link">Read the FAQ</span> <ArrowUpRight className="h-4 w-4" />
             </Link>
           </div>
-          <p className="mt-10 text-xs leading-relaxed text-[#8fa398]">
+          <a
+            href="https://rexovi.vercel.app/"
+            target="_blank"
+            rel="noopener noreferrer"
+            aria-label="Rexovi Technologies — opens in a new tab"
+            className="mt-10 inline-block opacity-90 transition-opacity hover:opacity-100"
+          >
+            <Image src="/rexovi-logo-white.png" alt="Rexovi Technologies" width={140} height={40} className="h-10 w-auto" />
+          </a>
+          <p className="mt-3 text-xs leading-relaxed text-[#8fa398]">
             Saafera is a product of Rexovi Technologies (OPC) Private Limited.
             <br />
             Developed by Subramani Reddy V
