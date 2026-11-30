@@ -1,9 +1,10 @@
 import type { Metadata } from "next";
-import { redirect } from "next/navigation";
 import { Info } from "lucide-react";
 import { auth } from "@/auth";
 import { AppShell } from "@/components/app/AppShell";
 import { InfoPage, InfoSection, InfoList } from "@/components/app/InfoPage";
+import { SiteShell } from "@/components/site/SiteShell";
+import { PublicAbout } from "@/components/site/PublicAbout";
 
 export const metadata: Metadata = {
   title: "About Saafera",
@@ -16,7 +17,14 @@ export const metadata: Metadata = {
 
 export default async function AboutPage() {
   const session = await auth();
-  if (!session?.user) redirect("/");
+  // Public: anyone can read About. Signed-out visitors get the website frame.
+  if (!session?.user) {
+    return (
+      <SiteShell>
+        <PublicAbout />
+      </SiteShell>
+    );
+  }
   const u = session.user;
 
   return (

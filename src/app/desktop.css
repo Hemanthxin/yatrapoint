@@ -31,6 +31,21 @@
   display: none;
 }
 
+/* Lenis smooth scroll housekeeping (see components/site/SmoothScroll). */
+html.lenis,
+html.lenis body {
+  height: auto;
+}
+.lenis.lenis-smooth {
+  scroll-behavior: auto !important;
+}
+.lenis.lenis-smooth [data-lenis-prevent] {
+  overscroll-behavior: contain;
+}
+.lenis.lenis-stopped {
+  overflow: hidden;
+}
+
 /* Shared easing curves (usable at every width; harmless on mobile). */
 :root {
   --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
@@ -46,16 +61,16 @@
     --br-600: 5 150 105;   --br-700: 4 120 87;    --br-800: 6 95 70;
     --br-900: 6 78 59;     --br-950: 2 44 34;
 
-    --app-bg: #f6f8f7;
+    --app-bg: #f7f3ea;
     --surface: #ffffff;
-    --surface-2: #f1f5f3;
+    --surface-2: #f3eee3;
     --text: #0f1a16;
     --text-soft: #3f4b46;
     --muted: #6b7a74;
-    --border: #e4e9e6;
+    --border: #e7dfcf;
     --accent: #058a63;
     --accent-2: #04714f;
-    --highlight: #f97316;
+    --highlight: #d4612a;
     --nav-bg: rgba(255, 255, 255, 0.86);
     --ring: rgba(5, 138, 99, 0.18);
 
@@ -102,11 +117,8 @@
   }
 
   /* ───────────────────────── TYPE ───────────────────────── */
-  /* One clean sans everywhere. `font-serif` in older desktop markup now
-     resolves to Inter too, so headings read crisp and app-like. */
-  html:root {
-    --font-serif: var(--font-sans);
-  }
+  /* Same editorial voice as the public site: Fraunces for page headings,
+     Inter for everything else. */
   body {
     background-color: var(--app-bg);
     color: var(--text);
@@ -115,13 +127,15 @@
   }
   main h1,
   main h2 {
-    letter-spacing: -0.025em;
+    font-family: var(--font-serif), Georgia, serif;
+    font-weight: 600;
+    letter-spacing: -0.022em;
+    font-variation-settings: "SOFT" 50;
   }
-  /* Older desktop headings set an accent word in serif italic; with one clean
-     sans that reads as a faux slant, so accents become upright instead. */
-  main :is(h1, h2) .italic,
-  main :is(h1, h2).font-serif .italic {
-    font-style: normal;
+  main :is(h1, h2) em,
+  main :is(h1, h2) .italic {
+    font-style: italic;
+    font-weight: 500;
   }
   ::selection {
     background: rgb(var(--br-200));
@@ -131,8 +145,6 @@
   /* ───────────────────────── CANVAS ───────────────────────── */
   .aurora-canvas {
     background:
-      radial-gradient(70% 50% at 100% 0%, rgb(var(--br-100) / 0.55), transparent 60%),
-      radial-gradient(50% 40% at 0% 100%, rgba(253, 186, 116, 0.12), transparent 60%),
       var(--app-bg) !important;
   }
   html:root[data-theme="dark"] .aurora-canvas {

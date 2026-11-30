@@ -7,6 +7,7 @@ import { Providers } from "@/components/Providers";
 import { SEO_KEYWORDS } from "@/lib/seo";
 // Hidden SVG filter defs still referenced by the mobile illustrations.
 import { PaintDefs } from "@/components/storybook/PaintDefs";
+import { SmoothScroll } from "@/components/site/SmoothScroll";
 
 // The four typefaces are self-hosted (src/app/fonts, latin subset, from Google Fonts, SIL OFL).
 // Fetching them from Google at build time broke deploys when Google changed what it returned.
@@ -134,6 +135,7 @@ export default function RootLayout({
       <body className="min-h-screen">
         <PaintDefs />
         <Providers>{children}</Providers>
+        <SmoothScroll />
       </body>
     </html>
   );

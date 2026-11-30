@@ -1,9 +1,10 @@
 import type { Metadata } from "next";
-import { redirect } from "next/navigation";
 import { HelpCircle } from "lucide-react";
 import { auth } from "@/auth";
 import { AppShell } from "@/components/app/AppShell";
 import { InfoPage, InfoSection } from "@/components/app/InfoPage";
+import { SiteShell } from "@/components/site/SiteShell";
+import { PublicFaq } from "@/components/site/PublicFaq";
 
 export const metadata: Metadata = {
   title: "FAQ",
@@ -59,7 +60,14 @@ const QA: { q: string; a: React.ReactNode }[] = [
 
 export default async function FaqPage() {
   const session = await auth();
-  if (!session?.user) redirect("/");
+  // Public: anyone can read the FAQ. Signed-out visitors get the website frame.
+  if (!session?.user) {
+    return (
+      <SiteShell>
+        <PublicFaq items={QA} />
+      </SiteShell>
+    );
+  }
   const u = session.user;
 
   return (

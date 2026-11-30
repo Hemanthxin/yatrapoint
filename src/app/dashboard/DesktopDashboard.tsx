@@ -104,11 +104,11 @@ export function DesktopDashboard({ firstName, stats, citySeed, popularTrips, upc
         <div aria-hidden className="absolute inset-0 -z-10 bg-gradient-to-r from-[#021d15]/90 via-[#021d15]/55 to-[#021d15]/10" />
 
         <div className="flex min-h-[25rem] flex-col justify-center px-12 py-12 xl:min-h-[27rem]">
-          <p className="d-rise text-sm font-semibold text-emerald-200" style={{ ["--d" as string]: 0 }}>
-            {hello}, {firstName} 👋
+          <p className="d-rise -rotate-2 font-script text-[2rem] font-semibold leading-none text-[#f3c66b]" style={{ ["--d" as string]: 0 }}>
+            {hello.toLowerCase()}, {firstName}!
           </p>
-          <h1 className="d-rise mt-2 max-w-2xl text-[3.25rem] font-extrabold leading-[1.04] tracking-[-0.035em]" style={{ ["--d" as string]: 1 }}>
-            Where to <span className="d-shine">next?</span>
+          <h1 className="d-rise mt-2 max-w-2xl text-[3.6rem] leading-[1] [&_em]:text-[#f3c66b]" style={{ ["--d" as string]: 1 }}>
+            Where to <em>next?</em>
           </h1>
           <p className="d-rise mt-3 max-w-lg text-base text-white/80" style={{ ["--d" as string]: 2 }}>
             Search places, temples, beaches and hill stations across India.

@@ -1,0 +1,272 @@
+/* ═══════════════════════════════════════════════════════════════════════════
+   SAAFERA PUBLIC SITE — landing, About, FAQ, Privacy, Terms (logged out).
+
+   Warm, editorial travel look: sand + cream paper, deep forest green, a
+   terracotta accent (both from the logo), Fraunces display serif, Caveat for
+   hand-written travel notes. All scoped under `.site` so the signed-in app
+   is unaffected.
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+.site {
+  --s-cream: #f7f2e8;
+  --s-paper: #fffcf6;
+  --s-sand: #ece2cf;
+  --s-ink: #17211c;
+  --s-soft: #4a564f;
+  --s-muted: #7a857e;
+  --s-line: #e2d7c3;
+  --s-forest: #0f3a2c;
+  --s-forest-2: #154b39;
+  --s-green: #1f6b45;
+  --s-terra: #d4612a;
+  --s-terra-2: #b94f1d;
+  --s-gold: #e9b44c;
+
+  background: var(--s-cream);
+  color: var(--s-ink);
+  font-family: var(--font-sans), system-ui, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+.site ::selection {
+  background: var(--s-terra);
+  color: #fff;
+}
+
+/* ── Type ─────────────────────────────────────────────────────────────── */
+.site .display {
+  font-family: var(--font-serif), Georgia, serif;
+  font-weight: 600;
+  letter-spacing: -0.025em;
+  font-variation-settings: "SOFT" 50, "WONK" 1;
+}
+:where(.site .display em) {
+  font-style: italic;
+  font-weight: 500;
+  color: var(--s-terra);
+}
+.site .script {
+  font-family: var(--font-script), cursive;
+  font-weight: 600;
+  line-height: 1;
+}
+/* Colour at zero specificity so a utility (text-white, text-[gold]) can override it. */
+:where(.site .script) {
+  color: var(--s-terra);
+}
+.site .outline-text {
+  color: transparent;
+  -webkit-text-stroke: 1.5px var(--s-forest);
+}
+.site .outline-text-light {
+  color: transparent;
+  -webkit-text-stroke: 1.2px rgba(247, 242, 232, 0.35);
+}
+
+/* ── Buttons ──────────────────────────────────────────────────────────── */
+.site .s-btn {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.6rem;
+  border-radius: 999px;
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  isolation: isolate;
+  transition: color 0.4s cubic-bezier(0.22, 1, 0.36, 1), transform 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+}
+/* Fill that wipes up from the bottom on hover. */
+.site .s-btn::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  transform: translateY(101%);
+  transition: transform 0.5s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.site .s-btn:hover::before {
+  transform: translateY(0);
+}
+.site .s-btn-terra {
+  background: var(--s-terra);
+  color: #fff;
+}
+.site .s-btn-terra::before {
+  background: var(--s-forest);
+}
+.site .s-btn-forest {
+  background: var(--s-forest);
+  color: #fff;
+}
+.site .s-btn-forest::before {
+  background: var(--s-terra);
+}
+.site .s-btn-ghost {
+  color: var(--s-ink);
+  box-shadow: inset 0 0 0 1.5px var(--s-ink);
+}
+.site .s-btn-ghost::before {
+  background: var(--s-ink);
+}
+.site .s-btn-ghost:hover {
+  color: var(--s-cream);
+}
+.site .s-btn .s-btn-ico {
+  display: grid;
+  place-items: center;
+  width: 1.9rem;
+  height: 1.9rem;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.18);
+  transition: transform 0.5s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.site .s-btn:hover .s-btn-ico {
+  transform: rotate(-45deg);
+}
+
+/* Underline link that draws from the left. */
+.site .s-link {
+  background: linear-gradient(currentColor, currentColor) 0 100% / 0 1px no-repeat;
+  transition: background-size 0.45s cubic-bezier(0.22, 1, 0.36, 1), color 0.2s ease;
+  padding-bottom: 2px;
+}
+.site .s-link:hover,
+.site .s-link[aria-current="page"] {
+  background-size: 100% 1px;
+}
+
+/* ── Textures ─────────────────────────────────────────────────────────── */
+/* Topographic contour lines — a map-like texture for dark bands. */
+.site .topo {
+  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='600' height='600' viewBox='0 0 600 600'><g fill='none' stroke='%23f7f2e8' stroke-opacity='.07' stroke-width='1.2'><path d='M-40 120c80-60 160 40 240-10s150-90 230-30 130 40 210 0'/><path d='M-40 160c80-60 160 40 240-10s150-90 230-30 130 40 210 0'/><path d='M-40 200c80-60 160 40 240-10s150-90 230-30 130 40 210 0'/><path d='M-40 330c90 40 150-50 240-20s160 80 240 30 110-60 200-20'/><path d='M-40 370c90 40 150-50 240-20s160 80 240 30 110-60 200-20'/><path d='M-40 410c90 40 150-50 240-20s160 80 240 30 110-60 200-20'/><path d='M-40 450c90 40 150-50 240-20s160 80 240 30 110-60 200-20'/><ellipse cx='450' cy='540' rx='90' ry='40'/><ellipse cx='450' cy='540' rx='130' ry='62'/><ellipse cx='120' cy='40' rx='70' ry='28'/></g></svg>");
+  background-size: 600px 600px;
+}
+.site .topo-dark {
+  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='600' height='600' viewBox='0 0 600 600'><g fill='none' stroke='%230f3a2c' stroke-opacity='.08' stroke-width='1.2'><path d='M-40 120c80-60 160 40 240-10s150-90 230-30 130 40 210 0'/><path d='M-40 160c80-60 160 40 240-10s150-90 230-30 130 40 210 0'/><path d='M-40 200c80-60 160 40 240-10s150-90 230-30 130 40 210 0'/><path d='M-40 330c90 40 150-50 240-20s160 80 240 30 110-60 200-20'/><path d='M-40 370c90 40 150-50 240-20s160 80 240 30 110-60 200-20'/><path d='M-40 410c90 40 150-50 240-20s160 80 240 30 110-60 200-20'/><ellipse cx='450' cy='540' rx='90' ry='40'/><ellipse cx='450' cy='540' rx='130' ry='62'/></g></svg>");
+  background-size: 600px 600px;
+}
+
+/* ── Boarding-pass ticket ─────────────────────────────────────────────── */
+.site .ticket {
+  --notch: 14px;
+  position: relative;
+  background: var(--s-paper);
+  border-radius: 22px;
+  -webkit-mask:
+    radial-gradient(circle var(--notch) at var(--stub, 34%) 0, transparent 98%, #000) top / 100% 51% no-repeat,
+    radial-gradient(circle var(--notch) at var(--stub, 34%) 100%, transparent 98%, #000) bottom / 100% 51% no-repeat;
+  mask:
+    radial-gradient(circle var(--notch) at var(--stub, 34%) 0, transparent 98%, #000) top / 100% 51% no-repeat,
+    radial-gradient(circle var(--notch) at var(--stub, 34%) 100%, transparent 98%, #000) bottom / 100% 51% no-repeat;
+}
+.site .ticket-perf {
+  position: absolute;
+  top: 18px;
+  bottom: 18px;
+  left: var(--stub, 34%);
+  border-left: 2px dashed var(--s-line);
+}
+
+/* ── Rotating passport stamp ──────────────────────────────────────────── */
+.site .stamp-spin {
+  animation: s-spin 22s linear infinite;
+}
+@keyframes s-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* ── Marquee ──────────────────────────────────────────────────────────── */
+.site .s-marquee {
+  display: flex;
+  width: max-content;
+  will-change: transform;
+}
+
+/* ── Calendar (festival) card binder holes ────────────────────────────── */
+.site .binder::before,
+.site .binder::after {
+  content: "";
+  position: absolute;
+  top: 12px;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: var(--s-forest);
+  box-shadow: inset 0 2px 3px rgba(0, 0, 0, 0.35);
+}
+.site .binder::before {
+  left: 28%;
+}
+.site .binder::after {
+  right: 28%;
+}
+
+/* ── Cursor label ("Explore") over photo cards ────────────────────────── */
+.site .cursor-label {
+  position: fixed;
+  left: 0;
+  top: 0;
+  z-index: 80;
+  pointer-events: none;
+}
+
+/* ── FAQ accordion (native <details>) ─────────────────────────────────── */
+.site details.s-faq > summary {
+  list-style: none;
+  cursor: pointer;
+}
+.site details.s-faq > summary::-webkit-details-marker {
+  display: none;
+}
+.site details.s-faq .s-faq-body {
+  display: grid;
+  grid-template-rows: 0fr;
+  transition: grid-template-rows 0.5s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.site details.s-faq[open] .s-faq-body {
+  grid-template-rows: 1fr;
+}
+.site details.s-faq .s-faq-plus {
+  transition: transform 0.45s cubic-bezier(0.22, 1, 0.36, 1), background-color 0.3s ease, color 0.3s ease;
+}
+.site details.s-faq[open] .s-faq-plus {
+  transform: rotate(135deg);
+  background: var(--s-terra);
+  color: #fff;
+}
+
+/* Long-form prose on About / legal pages. */
+.site .s-prose h2 {
+  font-family: var(--font-serif), Georgia, serif;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  font-size: 1.75rem;
+  line-height: 1.15;
+  color: var(--s-ink);
+}
+.site .s-prose p,
+.site .s-prose li {
+  color: var(--s-soft);
+  line-height: 1.75;
+}
+.site .s-prose strong {
+  color: var(--s-ink);
+  font-weight: 600;
+}
+.site .s-prose a {
+  color: var(--s-terra);
+  font-weight: 600;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .site .stamp-spin {
+    animation: none;
+  }
+  .site .s-btn::before,
+  .site .s-faq-body {
+    transition: none !important;
+  }
+}
