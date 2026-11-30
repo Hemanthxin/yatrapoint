@@ -104,7 +104,9 @@ export default async function AboutPage() {
           </p>
         </InfoSection>
 
-        <p className="border-t border-slate-100 pt-4 text-xs text-slate-400">
+        <p className="border-t border-slate-100 pt-4 text-xs leading-relaxed text-slate-400">
+          Saafera is a product of Rexovi Technologies (OPC) Private Limited.
+          <br />
           Developed by: Subramani Reddy V
         </p>
       </InfoPage>

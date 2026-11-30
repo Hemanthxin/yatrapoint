@@ -221,7 +221,11 @@ export function CursorLabelProvider({ children }: { children: ReactNode }) {
   return (
     <CursorCtx.Provider value={setLabel}>
       {children}
-      <motion.div className="cursor-label" style={{ x, y }} aria-hidden>
+      <motion.div
+        className="cursor-label"
+        style={{ x, y, position: "fixed", left: 0, top: 0, zIndex: 80, pointerEvents: "none" }}
+        aria-hidden
+      >
         <motion.div
           className="-ml-12 -mt-12 grid h-24 w-24 place-items-center rounded-full bg-[var(--s-terra)] text-[13px] font-semibold text-white shadow-xl"
           initial={false}

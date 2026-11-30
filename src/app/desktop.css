@@ -603,3 +603,115 @@ html.lenis body {
     transform: none !important;
   }
 }
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   SIGNED-IN APP — TRAVEL SKIN (desktop). Same language as the public site:
+   cream paper, forest green, terracotta + gold accents, serif headings.
+   Appended last so it wins over the generic rules above.
+   ═══════════════════════════════════════════════════════════════════════════ */
+@media (min-width: 1024px) {
+  html:root:not([data-theme="dark"]) {
+    --app-bg: #f7f2e8;
+    --surface: #fffcf6;
+    --surface-2: #f1e9d9;
+    --text: #17211c;
+    --text-soft: #4a564f;
+    --muted: #7a857e;
+    --border: #e6dcc8;
+    --accent: #1f6b45;
+    --accent-2: #0f3a2c;
+    --highlight: #d4612a;
+    --nav-bg: rgba(247, 242, 232, 0.9);
+    --ring: rgba(31, 107, 69, 0.16);
+    --d-shadow-sm: 0 1px 0 rgba(23, 33, 28, 0.04), 0 1px 2px rgba(23, 33, 28, 0.04);
+    --d-shadow-md: 0 10px 24px -14px rgba(23, 33, 28, 0.22);
+    --d-shadow-lg: 0 30px 50px -28px rgba(15, 58, 44, 0.38);
+  }
+
+  /* Paper cards with generous radius. */
+  .card {
+    border-radius: 22px;
+  }
+  .card-hover:hover {
+    border-color: #d9cbb0 !important;
+  }
+
+  /* Pill buttons with a fill that wipes up on hover (same as the site). */
+  .btn-primary,
+  .btn-secondary {
+    border-radius: 999px;
+  }
+  .btn-primary {
+    background: var(--accent);
+    box-shadow: 0 10px 22px -12px rgba(15, 58, 44, 0.55);
+  }
+  .btn-primary::after {
+    background: #d4612a;
+    transform: translateY(101%);
+    transition: transform 0.5s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .btn-primary:hover {
+    background: var(--accent);
+  }
+  .btn-primary:hover::after {
+    transform: translateY(0);
+  }
+
+  /* Rounder fields. */
+  .input,
+  :is(input, textarea, select):is(.border-slate-100, .border-slate-200, .border-slate-300).bg-white {
+    border-radius: 14px;
+  }
+
+  /* ── Sidebar: forest-green rail with cream text and gold highlights ── */
+  aside.fixed.inset-y-0.left-0 {
+    --text: #f7f2e8;
+    --text-soft: #cfdbd3;
+    --muted: #8fa398;
+    --accent: #e9b44c;
+    --surface: #0f3a2c;
+    --surface-2: rgba(247, 242, 232, 0.08);
+    --border: rgba(247, 242, 232, 0.1);
+    background:
+      url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='600' height='600' viewBox='0 0 600 600'><g fill='none' stroke='%23f7f2e8' stroke-opacity='.06' stroke-width='1.2'><path d='M-40 120c80-60 160 40 240-10s150-90 230-30 130 40 210 0'/><path d='M-40 160c80-60 160 40 240-10s150-90 230-30 130 40 210 0'/><path d='M-40 330c90 40 150-50 240-20s160 80 240 30 110-60 200-20'/><path d='M-40 370c90 40 150-50 240-20s160 80 240 30 110-60 200-20'/><ellipse cx='450' cy='540' rx='90' ry='40'/><ellipse cx='450' cy='540' rx='130' ry='62'/></g></svg>"),
+      #0f3a2c !important;
+    background-size: 600px 600px, auto !important;
+    border-right: 0 !important;
+  }
+  aside.fixed.inset-y-0.left-0 .app-logo {
+    background: #fffcf6;
+    border-radius: 18px;
+    padding: 8px 10px;
+  }
+  aside.fixed.inset-y-0.left-0 nav a {
+    border-radius: 999px;
+  }
+  aside.fixed.inset-y-0.left-0 nav a[aria-current="page"],
+  html:root[data-theme="dark"] aside.fixed.inset-y-0.left-0 nav a[aria-current="page"] {
+    background: rgba(247, 242, 232, 0.1);
+    color: #e9b44c;
+  }
+  /* Promo panel + its button. */
+  aside.fixed.inset-y-0.left-0 a[class*="bg-[color:var(--accent)]"] {
+    background: #d4612a !important;
+    color: #fff !important;
+    border-radius: 999px;
+  }
+  aside.fixed.inset-y-0.left-0 a[class*="bg-[color:var(--accent)]"]:hover {
+    background: #b94f1d !important;
+  }
+
+  /* ── Top bar: cream, hairline, pill search ── */
+  header.glass-strong {
+    background: rgba(247, 242, 232, 0.88) !important;
+    border-bottom: 1px solid #e6dcc8 !important;
+  }
+  header.glass-strong input[type="search"],
+  header.glass-strong form input {
+    border-radius: 999px;
+    background: #fffcf6 !important;
+  }
+  .marquee-mask {
+    background: #0f3a2c !important;
+  }
+}

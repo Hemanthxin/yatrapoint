@@ -65,6 +65,10 @@ export function PublicAbout() {
             <p className="mt-4 text-lg leading-relaxed text-[var(--s-soft)]">
               Our goal is simple: take the guesswork out of planning a trip, so you can spend more time travelling and less time organising.
             </p>
+            <p className="mt-8 inline-flex items-center gap-3 rounded-full border border-[var(--s-line)] bg-[var(--s-paper)] py-2 pl-2 pr-5 text-[15px] text-[var(--s-soft)]">
+              <span className="grid h-8 w-8 place-items-center rounded-full bg-[var(--s-forest)] text-xs font-bold text-white">R</span>
+              A product of <strong className="font-semibold text-[var(--s-ink)]">Rexovi Technologies (OPC) Private Limited</strong>
+            </p>
           </FadeUp>
         </div>
       </section>
@@ -151,7 +155,11 @@ export function PublicAbout() {
               <span className="s-link">Read the FAQ</span> <ArrowUpRight className="h-4 w-4" />
             </Link>
           </div>
-          <p className="mt-10 text-xs text-[#8fa398]">Developed by Subramani Reddy V</p>
+          <p className="mt-10 text-xs leading-relaxed text-[#8fa398]">
+            Saafera is a product of Rexovi Technologies (OPC) Private Limited.
+            <br />
+            Developed by Subramani Reddy V
+          </p>
         </FadeUp>
       </section>
     </>

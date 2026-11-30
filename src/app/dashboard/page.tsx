@@ -33,7 +33,7 @@ export default async function DashboardPage() {
   // The genuinely next festival, for the dashboard's festival card.
   const nextFest = festivalsByNextOccurrence()[0];
   const festival = nextFest
-    ? { name: nextFest.name, dateLabel: formatFestivalDate(nextFest.nextISO), emoji: nextFest.emoji, days: daysUntil(nextFest.nextISO) }
+    ? { name: nextFest.name, dateLabel: formatFestivalDate(nextFest.nextISO), emoji: nextFest.emoji, days: daysUntil(nextFest.nextISO), iso: nextFest.nextISO }
     : null;
 
   return (

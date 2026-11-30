@@ -70,7 +70,7 @@ export function SiteFooter() {
         </p>
 
         <div className="mt-8 flex flex-col items-center justify-between gap-3 border-t border-white/10 pt-6 text-sm text-[#8fa398] md:flex-row">
-          <p>© {new Date().getFullYear()} Saafera. Made for travellers in India.</p>
+          <p>© {new Date().getFullYear()} Saafera — a product of Rexovi Technologies (OPC) Private Limited.</p>
           <p>Prices and timings are indicative — always reconfirm before you travel.</p>
         </div>
       </div>

@@ -1,5 +1,6 @@
 "use client";
 
+import "@/components/site/site.css";
 import { useLayoutEffect, useRef, useState } from "react";
 import { Menu } from "lucide-react";
 import { Sidebar } from "./Sidebar";
@@ -73,7 +74,7 @@ export function AppShell({ userLabel, userImage, location, immersive = false, sp
   // sticky tab bar both failed to pin because of it). `clip` gives the same
   // horizontal clipping without creating a scrollport.
   return (
-    <div className="relative min-h-screen overflow-x-clip overflow-y-visible text-slate-900">
+    <div className="app-desk relative min-h-screen overflow-x-clip overflow-y-visible text-slate-900">
       {/* Vibrant animated aurora — blue + green light behind every screen.
           Hidden at desktop width for the spatial dashboard, which paints its
           own scene there; phones keep it regardless. */}

@@ -70,8 +70,8 @@ export function DesktopLanding({ data, auth }: { data: LandingData; auth: ReactN
   const placesRounded = data.places >= 1000 ? Math.floor(data.places / 1000) * 1000 : Math.floor(data.places / 100) * 100;
 
   return (
-    <CursorLabelProvider>
-      <div className="site min-h-screen overflow-x-clip">
+    <div className="site min-h-screen overflow-x-clip">
+      <CursorLabelProvider>
         <SiteHeader onSignIn={() => openSignIn()} />
         <main>
           <Hero data={data} placesRounded={placesRounded} onPlan={openSignIn} />
@@ -88,8 +88,8 @@ export function DesktopLanding({ data, auth }: { data: LandingData; auth: ReactN
         <SignInDrawer open={signIn} onClose={() => setSignIn(false)} note={note}>
           {auth}
         </SignInDrawer>
-      </div>
-    </CursorLabelProvider>
+      </CursorLabelProvider>
+    </div>
   );
 }
 

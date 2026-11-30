@@ -7,7 +7,9 @@
    is unaffected.
    ═══════════════════════════════════════════════════════════════════════════ */
 
-.site {
+/* Tokens are shared with the signed-in app on desktop (.app-desk on AppShell). */
+.site,
+.app-desk {
   --s-cream: #f7f2e8;
   --s-paper: #fffcf6;
   --s-sand: #ece2cf;
@@ -21,7 +23,8 @@
   --s-terra: #d4612a;
   --s-terra-2: #b94f1d;
   --s-gold: #e9b44c;
-
+}
+.site {
   background: var(--s-cream);
   color: var(--s-ink);
   font-family: var(--font-sans), system-ui, sans-serif;
@@ -33,37 +36,37 @@
 }
 
 /* ── Type ─────────────────────────────────────────────────────────────── */
-.site .display {
+:is(.site, .app-desk) .display {
   font-family: var(--font-serif), Georgia, serif;
   font-weight: 600;
   letter-spacing: -0.025em;
   font-variation-settings: "SOFT" 50, "WONK" 1;
 }
-:where(.site .display em) {
+:where(.site .display em, .app-desk .display em) {
   font-style: italic;
   font-weight: 500;
   color: var(--s-terra);
 }
-.site .script {
+:is(.site, .app-desk) .script {
   font-family: var(--font-script), cursive;
   font-weight: 600;
   line-height: 1;
 }
 /* Colour at zero specificity so a utility (text-white, text-[gold]) can override it. */
-:where(.site .script) {
+:where(.site .script, .app-desk .script) {
   color: var(--s-terra);
 }
-.site .outline-text {
+:is(.site, .app-desk) .outline-text {
   color: transparent;
   -webkit-text-stroke: 1.5px var(--s-forest);
 }
-.site .outline-text-light {
+:is(.site, .app-desk) .outline-text-light {
   color: transparent;
   -webkit-text-stroke: 1.2px rgba(247, 242, 232, 0.35);
 }
 
 /* ── Buttons ──────────────────────────────────────────────────────────── */
-.site .s-btn {
+:is(.site, .app-desk) .s-btn {
   position: relative;
   display: inline-flex;
   align-items: center;
@@ -76,7 +79,7 @@
   transition: color 0.4s cubic-bezier(0.22, 1, 0.36, 1), transform 0.3s cubic-bezier(0.22, 1, 0.36, 1);
 }
 /* Fill that wipes up from the bottom on hover. */
-.site .s-btn::before {
+:is(.site, .app-desk) .s-btn::before {
   content: "";
   position: absolute;
   inset: 0;
@@ -85,34 +88,34 @@
   transform: translateY(101%);
   transition: transform 0.5s cubic-bezier(0.22, 1, 0.36, 1);
 }
-.site .s-btn:hover::before {
+:is(.site, .app-desk) .s-btn:hover::before {
   transform: translateY(0);
 }
-.site .s-btn-terra {
+:is(.site, .app-desk) .s-btn-terra {
   background: var(--s-terra);
   color: #fff;
 }
-.site .s-btn-terra::before {
+:is(.site, .app-desk) .s-btn-terra::before {
   background: var(--s-forest);
 }
-.site .s-btn-forest {
+:is(.site, .app-desk) .s-btn-forest {
   background: var(--s-forest);
   color: #fff;
 }
-.site .s-btn-forest::before {
+:is(.site, .app-desk) .s-btn-forest::before {
   background: var(--s-terra);
 }
-.site .s-btn-ghost {
+:is(.site, .app-desk) .s-btn-ghost {
   color: var(--s-ink);
   box-shadow: inset 0 0 0 1.5px var(--s-ink);
 }
-.site .s-btn-ghost::before {
+:is(.site, .app-desk) .s-btn-ghost::before {
   background: var(--s-ink);
 }
-.site .s-btn-ghost:hover {
+:is(.site, .app-desk) .s-btn-ghost:hover {
   color: var(--s-cream);
 }
-.site .s-btn .s-btn-ico {
+:is(.site, .app-desk) .s-btn .s-btn-ico {
   display: grid;
   place-items: center;
   width: 1.9rem;
@@ -121,34 +124,34 @@
   background: rgba(255, 255, 255, 0.18);
   transition: transform 0.5s cubic-bezier(0.22, 1, 0.36, 1);
 }
-.site .s-btn:hover .s-btn-ico {
+:is(.site, .app-desk) .s-btn:hover .s-btn-ico {
   transform: rotate(-45deg);
 }
 
 /* Underline link that draws from the left. */
-.site .s-link {
+:is(.site, .app-desk) .s-link {
   background: linear-gradient(currentColor, currentColor) 0 100% / 0 1px no-repeat;
   transition: background-size 0.45s cubic-bezier(0.22, 1, 0.36, 1), color 0.2s ease;
   padding-bottom: 2px;
 }
-.site .s-link:hover,
-.site .s-link[aria-current="page"] {
+:is(.site, .app-desk) .s-link:hover,
+:is(.site, .app-desk) .s-link[aria-current="page"] {
   background-size: 100% 1px;
 }
 
 /* ── Textures ─────────────────────────────────────────────────────────── */
 /* Topographic contour lines — a map-like texture for dark bands. */
-.site .topo {
+:is(.site, .app-desk) .topo {
   background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='600' height='600' viewBox='0 0 600 600'><g fill='none' stroke='%23f7f2e8' stroke-opacity='.07' stroke-width='1.2'><path d='M-40 120c80-60 160 40 240-10s150-90 230-30 130 40 210 0'/><path d='M-40 160c80-60 160 40 240-10s150-90 230-30 130 40 210 0'/><path d='M-40 200c80-60 160 40 240-10s150-90 230-30 130 40 210 0'/><path d='M-40 330c90 40 150-50 240-20s160 80 240 30 110-60 200-20'/><path d='M-40 370c90 40 150-50 240-20s160 80 240 30 110-60 200-20'/><path d='M-40 410c90 40 150-50 240-20s160 80 240 30 110-60 200-20'/><path d='M-40 450c90 40 150-50 240-20s160 80 240 30 110-60 200-20'/><ellipse cx='450' cy='540' rx='90' ry='40'/><ellipse cx='450' cy='540' rx='130' ry='62'/><ellipse cx='120' cy='40' rx='70' ry='28'/></g></svg>");
   background-size: 600px 600px;
 }
-.site .topo-dark {
+:is(.site, .app-desk) .topo-dark {
   background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='600' height='600' viewBox='0 0 600 600'><g fill='none' stroke='%230f3a2c' stroke-opacity='.08' stroke-width='1.2'><path d='M-40 120c80-60 160 40 240-10s150-90 230-30 130 40 210 0'/><path d='M-40 160c80-60 160 40 240-10s150-90 230-30 130 40 210 0'/><path d='M-40 200c80-60 160 40 240-10s150-90 230-30 130 40 210 0'/><path d='M-40 330c90 40 150-50 240-20s160 80 240 30 110-60 200-20'/><path d='M-40 370c90 40 150-50 240-20s160 80 240 30 110-60 200-20'/><path d='M-40 410c90 40 150-50 240-20s160 80 240 30 110-60 200-20'/><ellipse cx='450' cy='540' rx='90' ry='40'/><ellipse cx='450' cy='540' rx='130' ry='62'/></g></svg>");
   background-size: 600px 600px;
 }
 
 /* ── Boarding-pass ticket ─────────────────────────────────────────────── */
-.site .ticket {
+:is(.site, .app-desk) .ticket {
   --notch: 14px;
   position: relative;
   background: var(--s-paper);
@@ -160,7 +163,7 @@
     radial-gradient(circle var(--notch) at var(--stub, 34%) 0, transparent 98%, #000) top / 100% 51% no-repeat,
     radial-gradient(circle var(--notch) at var(--stub, 34%) 100%, transparent 98%, #000) bottom / 100% 51% no-repeat;
 }
-.site .ticket-perf {
+:is(.site, .app-desk) .ticket-perf {
   position: absolute;
   top: 18px;
   bottom: 18px;
@@ -169,7 +172,7 @@
 }
 
 /* ── Rotating passport stamp ──────────────────────────────────────────── */
-.site .stamp-spin {
+:is(.site, .app-desk) .stamp-spin {
   animation: s-spin 22s linear infinite;
 }
 @keyframes s-spin {
@@ -179,15 +182,15 @@
 }
 
 /* ── Marquee ──────────────────────────────────────────────────────────── */
-.site .s-marquee {
+:is(.site, .app-desk) .s-marquee {
   display: flex;
   width: max-content;
   will-change: transform;
 }
 
 /* ── Calendar (festival) card binder holes ────────────────────────────── */
-.site .binder::before,
-.site .binder::after {
+:is(.site, .app-desk) .binder::before,
+:is(.site, .app-desk) .binder::after {
   content: "";
   position: absolute;
   top: 12px;
@@ -197,15 +200,15 @@
   background: var(--s-forest);
   box-shadow: inset 0 2px 3px rgba(0, 0, 0, 0.35);
 }
-.site .binder::before {
+:is(.site, .app-desk) .binder::before {
   left: 28%;
 }
-.site .binder::after {
+:is(.site, .app-desk) .binder::after {
   right: 28%;
 }
 
 /* ── Cursor label ("Explore") over photo cards ────────────────────────── */
-.site .cursor-label {
+:is(.site, .app-desk) .cursor-label {
   position: fixed;
   left: 0;
   top: 0;
@@ -239,7 +242,7 @@
 }
 
 /* Long-form prose on About / legal pages. */
-.site .s-prose h2 {
+:is(.site, .app-desk) .s-prose h2 {
   font-family: var(--font-serif), Georgia, serif;
   font-weight: 600;
   letter-spacing: -0.02em;
@@ -247,26 +250,26 @@
   line-height: 1.15;
   color: var(--s-ink);
 }
-.site .s-prose p,
-.site .s-prose li {
+:is(.site, .app-desk) .s-prose p,
+:is(.site, .app-desk) .s-prose li {
   color: var(--s-soft);
   line-height: 1.75;
 }
-.site .s-prose strong {
+:is(.site, .app-desk) .s-prose strong {
   color: var(--s-ink);
   font-weight: 600;
 }
-.site .s-prose a {
+:is(.site, .app-desk) .s-prose a {
   color: var(--s-terra);
   font-weight: 600;
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .site .stamp-spin {
+  :is(.site, .app-desk) .stamp-spin {
     animation: none;
   }
-  .site .s-btn::before,
-  .site .s-faq-body {
+  :is(.site, .app-desk) .s-btn::before,
+  :is(.site, .app-desk) .s-faq-body {
     transition: none !important;
   }
 }
