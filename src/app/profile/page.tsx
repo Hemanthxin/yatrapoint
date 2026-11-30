@@ -9,6 +9,7 @@ import { ProfileForm } from "./ProfileForm";
 import { ProfilePosts } from "./ProfilePosts";
 import { ProfileTabs } from "./ProfileTabs";
 import { SavedTrips } from "./SavedTrips";
+import { LiveTrackButton } from "@/components/app/LiveTrackButton";
 import { MobileProfile } from "./MobileProfile";
 import { listUserTripPlans } from "@/lib/queries/trip-plans";
 import { listFavoritedDestinations } from "@/lib/queries/destinations";
@@ -111,6 +112,17 @@ export default async function ProfilePage() {
                 </li>
               ))}
             </ul>
+            <div className="border-t border-slate-100 p-3">
+              <LiveTrackButton
+                stops={p.items.map((d) => ({
+                  id: d.id,
+                  name: d.name,
+                  category: d.category,
+                  lat: d.latitude ? Number(d.latitude) : NaN,
+                  lng: d.longitude ? Number(d.longitude) : NaN,
+                }))}
+              />
+            </div>
           </article>
         ))}
       </div>

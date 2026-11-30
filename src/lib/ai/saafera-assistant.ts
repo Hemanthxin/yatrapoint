@@ -10,13 +10,13 @@ import { fetchTrip } from "@/lib/routing";
 import { bucketStopsByDay, GROUP_FOOD_PER_PERSON_PER_DAY, type ItineraryStop, type ItineraryDay } from "@/lib/itinerary";
 import { FESTIVALS, type Festival } from "@/lib/festivals";
 
-// The Saafera Assistant answers from real project data only — never a
-// generative model — so it can't invent a feature, a place, or a fact that
-// doesn't exist: (1) a hard-coded, accurate description of what the app
-// actually does, kept honest about what it does NOT do (no car booking, no
-// payments, no user star-ratings, no group voting); (2) live rows from the
-// `places` table (ratings, popularity, curated `bestMonths`); (3) the real
-// festival list; (4) the signed-in traveller's own saved trip plans.
+// The Saafera Assistant's FACTS come from real project data only, so it can't
+// invent a feature, a place, or a fact that doesn't exist: (1) a hard-coded,
+// accurate description of what the app actually does, kept honest about what
+// it does NOT do (no bookings, no payments); (2) live rows from the `places`
+// table (ratings, popularity, curated `bestMonths`); (3) the real festival
+// list; (4) the signed-in traveller's own saved trip plans. When Claude is
+// configured (./claude-reply.ts) it only words the reply from this lookup.
 
 const MONTH_ABBR = [
   "Jan", "Feb", "Mar", "Apr", "May", "Jun",
@@ -621,7 +621,7 @@ async function answerFestivalQuestion(question: string): Promise<string> {
     return monthAbbrs.includes(abbr);
   });
   const shortlist = (byMonth.length ? byMonth : list).slice(0, 6);
-  if (shortlist.length === 0) return "I don't have any festivals matching that in Saafera's festival list — check the Festivals page for the full calendar.";
+  if (shortlist.length === 0) return "I don't have any festivals matching that in Saafera's festival list.";
   const heading = byMonth.length ? "Festivals around this time:" : "From Saafera's festival list:";
   return [heading, "", ...shortlist.map(formatFestival)].join("\n");
 }
@@ -1004,18 +1004,29 @@ const FAQ: Array<{ keywords: string[]; answer: string }> = [
       "Once a plan is generated you can swap out any stop for one of the suggested alternatives. The visiting order and route itself are worked out automatically from real driving distances, not manually reordered.",
   },
   {
-    keywords: ["save my trip", "edit a saved trip", "trip history", "past trip", "previous trip"],
-    answer: "Trip History keeps every plan you've generated and saved, so you can revisit or reuse them later.",
+    keywords: ["live tracking", "track my trip", "track the trip", "navigate my trip", "start tracking"],
+    answer:
+      "Live tracking follows you stop by stop with your real location, ticking off each place as you reach it. Start it with \"Start live tracking\" on a freshly generated plan in the Trip Planner, or on any saved trip in your Profile → Trips.",
   },
   {
-    keywords: ["share my trip", "share this trip"],
+    keywords: ["save my trip", "edit a saved trip", "trip history", "past trip", "previous trip", "saved trip"],
     answer:
-      "You can share a generated plan via your phone's share sheet (WhatsApp, Instagram, etc.) or copy it — it sends a text summary plus a Google Maps link for the route. There's no collaborative/editable shared-link feature yet.",
+      "Save a generated plan with \"Save trip\" — it appears in your Profile → Trips, where you can open the route in Google Maps or start live tracking. Trip History keeps the plans you've generated.",
   },
   {
-    keywords: ["group trip", "vote on places", "friends vote", "group of"],
+    keywords: ["share my trip", "share this trip", "share my cart", "share the cart", "share my route"],
     answer:
-      "Saafera doesn't have built-in group voting on places. For a group trip, set the traveller count in the Budget Planner and share the resulting plan with your group to decide together.",
+      "Tap Share on a generated plan or in your Trip Cart — it opens your phone's share sheet (WhatsApp, Instagram, etc.) with the list of stops and one Google Maps link for the whole route. On a computer it opens WhatsApp, or copies the text.",
+  },
+  {
+    keywords: ["regenerate", "same plan", "different plan", "new plan", "other places"],
+    answer:
+      "Tap Regenerate on your plan — each new plan steers away from the places you've already been shown for the same choices, so you get a genuinely different set until the options in that area run out. Widening the distance or adding place types gives it more to choose from.",
+  },
+  {
+    keywords: ["group trip", "vote on places", "friends vote", "group of", "trip with friends", "join code"],
+    answer:
+      "Use the Group Trip Planner: create a trip (the destination state is optional), share the join code or invite link with friends, let everyone suggest places and vote, then generate one shared itinerary from the places the group picked.",
   },
   {
     keywords: ["live budget", "cost breakdown"],
@@ -1024,7 +1035,13 @@ const FAQ: Array<{ keywords: string[]; answer: string }> = [
   },
   {
     keywords: ["trip cart", "add to cart", "cart"],
-    answer: "Trip Cart lets you save individual places you like while browsing, so you can build up a shortlist before turning it into a full plan.",
+    answer:
+      "Trip Cart collects places you like while browsing. It maps them as one route starting from where you are, lets you open that route in Google Maps, and share it with friends. For a full budget and day-by-day plan, use the Trip Planner.",
+  },
+  {
+    keywords: ["near by places", "nearby places", "places around", "what's around"],
+    answer:
+      "Near By Places lists what's around your current location — restaurants, cafés, temples, parks, museums, viewpoints and more — sorted by distance, with a radius from 2 to 50 km. Allow location access, or set your location manually if your device's location is off.",
   },
   {
     keywords: ["favourite", "favorite", "wishlist", "saved tourist places"],
@@ -1043,9 +1060,9 @@ const FAQ: Array<{ keywords: string[]; answer: string }> = [
     answer: "Yes — you can message other travellers directly from Community.",
   },
   {
-    keywords: ["rate a tourist place", "review a tourist place", "reviews from other travellers"],
+    keywords: ["rate a tourist place", "review a tourist place", "reviews from other travellers", "write a review", "add a review"],
     answer:
-      "Saafera doesn't have a user-submitted star-rating/review system — ratings shown on a place come from Google (synced periodically by the admin team), not from other travellers in the app.",
+      "Open any place and go to its Reviews section to add your own review — you can edit or delete it later, and everyone can read reviews from other travellers there. The star rating shown at the top of a place comes from Google.",
   },
   {
     keywords: ["report an incorrect place", "report a permanently closed place", "report a duplicate", "tell other users that a place is currently open"],
@@ -1057,8 +1074,9 @@ const FAQ: Array<{ keywords: string[]; answer: string }> = [
     answer: "You can't add a new destination to the main catalogue yourself yet — the catalogue is curated by the Saafera team.",
   },
   {
-    keywords: ["add a local festival", "suggest a festival"],
-    answer: "Yes — you can suggest a local festival from the Festivals page; an admin reviews it before it appears for everyone.",
+    keywords: ["add a local festival", "suggest a festival", "festivals page", "festival calendar"],
+    answer:
+      "The Festivals section has been removed from Saafera. I can still tell you about well-known festivals if you ask about one by name.",
   },
   {
     keywords: ["dark mode"],
@@ -1141,8 +1159,8 @@ const ATTRIBUTE_FOLLOWUP_WORDS = [
 
 const ABOUT_SAAFERA = [
   "Saafera is a budget travel planning app for trips in India. The core feature is the Budget Planner: give it a starting point, budget, hours/days, number of travellers, a vehicle, a search radius and the kinds of places you want, and it builds a real day-plan — which places to visit and in what order, real driving distances/times, entry fees and food cost, and a full cost breakdown.",
-  "It also has a catalogue of thousands of curated Destinations across India, Trip Cart and Trip History to save places and plans, Favourites, a Community feed, and a Festivals calendar.",
-  "I'm the Saafera Assistant, built into the app — I can look up real places by category/area/season/budget/location, tell you about a specific destination, check on your saved trips, and answer how-to questions about the app.",
+  "It also has a Group Trip Planner (invite friends, vote on places, one shared itinerary), a catalogue of thousands of curated Tourist Places across India with traveller reviews, Near By Places around your live location, a shareable Trip Cart, saved trips with live tracking, Favourites, and a Community feed.",
+  "I'm Pip, the Saafera Assistant — I can look up real places by category/area/season/budget/location, plan a quick trip, tell you about a specific destination, check on your saved trips, and answer how-to questions about the app.",
   "Saafera doesn't book flights, hotels or cars, and doesn't take payments — it's a planning tool, not a booking service.",
 ].join("\n\n");
 
@@ -1153,7 +1171,7 @@ const HELP_MESSAGE = [
   '- Budget & location: "which places can I visit with ₹5,000", "what\'s near me", "places within 30 km"',
   '- A specific place: "tell me about Hampi", "entry fee for Mysore Palace", "how far is Coorg from Bengaluru"',
   '- Your trips: "my trip plans"',
-  '- Festivals: "festivals this month"',
+  '- Group trips: "how do group trips work"',
   '- The app itself: "how does the budget planner work", "how do I save a trip"',
 ].join("\n");
 
@@ -1190,7 +1208,7 @@ function reply(text: string, opts: { place?: string | null; suggestions?: string
 const SUGG_DISCOVER = "Best places to visit this month";
 const SUGG_NEARME = "What's near me?";
 const SUGG_TRIPS = "My trip plans";
-const SUGG_FEST = "Festivals this month";
+const SUGG_FEST = "Plan a 2 day trip to Coorg";
 
 function placeSuggestions(name: string): string[] {
   return [`What's near ${name}?`, "How far is it from me?"];

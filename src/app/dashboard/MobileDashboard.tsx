@@ -7,7 +7,7 @@ import {
   ArrowRight,
   MapPin,
   Wallet,
-  CalendarClock,
+  Compass,
   Users,
   Sparkles,
   Route,
@@ -136,7 +136,7 @@ export function MobileDashboard({ firstName, stats, citySeed, popularTrips }: Pr
       <div className="grid grid-cols-2 gap-3">
         <QuickAction href="/budget-planner" icon={<Wallet className="h-5 w-5" />} title="Trip Planner" sub="Plan within budget" />
         <QuickAction href="/destinations" icon={<MapPin className="h-5 w-5" />} title="By State" sub="Top places by state" />
-        <QuickAction href="/festivals" icon={<CalendarClock className="h-5 w-5" />} title="Festivals" sub="Events near you" />
+        <QuickAction href="/explore-bangalore" icon={<Compass className="h-5 w-5" />} title="Near By" sub="Places around you" />
         <QuickAction href="/community" icon={<Users className="h-5 w-5" />} title="Community" sub="Tips & hidden gems" />
       </div>
 

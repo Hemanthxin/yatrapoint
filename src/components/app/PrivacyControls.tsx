@@ -86,7 +86,7 @@ export function PrivacyControls() {
 
         <p className="text-xs text-slate-500">
           To withdraw your agreement to the Privacy Policy altogether, delete your account — Saafera can&apos;t work without it.{" "}
-          <a href="#danger-zone" className="font-semibold text-rose-600 underline underline-offset-2">
+          <a href="#delete-account" className="font-semibold text-rose-600 underline underline-offset-2">
             Go to Delete account
           </a>
           .

@@ -10,11 +10,11 @@ import { formatINR } from "@/lib/format";
 import type { DashboardStats, UpcomingTrip } from "@/lib/queries/trip-plans";
 import { MountainScape, DAWN_LAYERS, MOONLIT_LAYERS } from "@/components/storybook/MountainScape";
 import { Bear, Cloud } from "@/components/story/scenes";
-import { Fox, Butterfly } from "@/components/app/journey/characters";
+import { Fox, Owl } from "@/components/app/journey/characters";
 import { Basecamp } from "@/components/app/journey/stations";
 import { useLiveWeather } from "@/components/app/dashboard3d/WeatherModule";
 import { useNearbyPlaces } from "@/components/app/dashboard3d/NearbyModule";
-import type { JourneyFestival } from "@/components/app/journey/JourneyStory";
+
 import { CampGround, LanternString, SignPost, type SignLink } from "./camp";
 import { CinemaWorld } from "@/components/cinema/CinemaWorld";
 import { useCinemaSupport } from "@/components/cinema/useCinemaSupport";
@@ -71,7 +71,7 @@ const WHO = ["Teddy", "Juno", "Pip"] as const;
 const SIGNS: SignLink[] = [
   { href: "/budget-planner", label: "Plan a trip", emoji: "🗺️", hint: { who: 1, text: "Shall I unroll a fresh map?" } },
   { href: "/destinations", label: "Explore places", emoji: "🏞️", hint: { who: 0, text: "Ooh — places we've never seen!" } },
-  { href: "/festivals", label: "Festivals", emoji: "🪔", hint: { who: 2, text: "Hoo! Lanterns and sweets!" } },
+  { href: "/explore-bangalore", label: "Near by", emoji: "🧭", hint: { who: 2, text: "Hoo! What's just around the corner?" } },
   { href: "/community", label: "Community", emoji: "🧭", hint: { who: 0, text: "Fellow wanderers — with tales!" } },
 ];
 
@@ -79,11 +79,10 @@ interface Props {
   firstName: string;
   stats: DashboardStats;
   upcoming: UpcomingTrip[];
-  festival: JourneyFestival | null;
 }
 
 /** The dashboard's welcome: a painted basecamp that knows the time of day and what you've been up to. */
-export function DashboardHome({ firstName, stats, upcoming, festival }: Props) {
+export function DashboardHome({ firstName, stats, upcoming }: Props) {
   const weather = useLiveWeather();
 
   // Real-time 3D camp when the device can run it; the painted 2D camp below is the fallback.
@@ -144,14 +143,14 @@ export function DashboardHome({ firstName, stats, upcoming, festival }: Props) {
       },
       { who: 2, text: saved > 0 ? `${formatINR(saved)} saved so far. Clink, clink!` : "Plan on a budget and I'll start the coin jar." },
     ];
-    if (festival) l.push({ who: 1, text: `${festival.name} is ${festival.days != null && festival.days >= 0 ? `${festival.days} days` : "coming"} away — shall we go?` });
+
     if (weather) {
       const t = weather.temp;
       l.push({ who: 2, text: `${t}°C out there — ${t >= 32 ? "carry plenty of water!" : t <= 18 ? "bring a jacket!" : "lovely weather for travelling!"}` });
     }
     l.push({ who: 0, text: subline });
     return l;
-  }, [h, firstName, trips, nextTrip, saved, festival, weather, subline]);
+  }, [h, firstName, trips, nextTrip, saved, weather, subline]);
 
   const [idx, setIdx] = useState(0);
   const [hint, setHint] = useState<SignLink["hint"] | null>(null);
@@ -175,7 +174,6 @@ export function DashboardHome({ firstName, stats, upcoming, festival }: Props) {
     { e: "🎒", t: `${trips} ${trips === 1 ? "trip" : "trips"} planned`, href: "/trip-history" },
     { e: "🔦", t: `${places} ${places === 1 ? "place" : "places"} explored`, href: "/destinations" },
     { e: "🪙", t: `${formatINR(saved)} saved`, href: "/budget-planner" },
-    ...(festival ? [{ e: festival.emoji || "🪔", t: `${festival.name}${festival.days != null && festival.days >= 0 ? ` · ${festival.days}d` : ""}`, href: "/festivals" }] : []),
   ];
 
   const toStory = () => {
@@ -231,7 +229,7 @@ export function DashboardHome({ firstName, stats, upcoming, festival }: Props) {
           </div>
           <div className={`wh-c wh-pip ${say.who === 2 ? "talk" : ""}`} aria-hidden>
             <div className="wh-hover">
-              <Butterfly />
+              <Owl />
             </div>
           </div>
           <div className={`wh-say who-${say.who}`} key={`${say.who}-${say.text}`} role="status" aria-live="polite">

@@ -5,27 +5,19 @@ import Link from "next/link";
 import { useLayoutEffect, useRef, useState } from "react";
 import { gsap } from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
-import { ArrowRight, Binoculars, Briefcase, CalendarClock, Mountain, Users, Wallet } from "lucide-react";
+import { ArrowRight, Binoculars, Briefcase, Compass, Mountain, Users, Wallet } from "lucide-react";
 
 import { formatINR } from "@/lib/format";
 import type { DashboardStats } from "@/lib/queries/trip-plans";
 import { Bear, Bird, Cloud, RoadStrip, WideRidges, roadY } from "@/components/story/scenes";
-import { Fox, Butterfly } from "./characters";
+import { Fox, Owl } from "./characters";
 import { Basecamp, CoinBridge, FestivalVillage, LanternForest, Summit } from "./stations";
 
 gsap.registerPlugin(ScrollTrigger);
 
-export interface JourneyFestival {
-  name: string;
-  dateLabel: string;
-  emoji: string;
-  days: number | null;
-}
-
 interface Props {
   firstName: string;
   stats: DashboardStats;
-  festival: JourneyFestival | null;
 }
 
 const clamp = (v: number, a = 0, b = 1) => Math.min(b, Math.max(a, v));
@@ -57,7 +49,7 @@ function Chars({ text }: { text: string }) {
   );
 }
 
-export function JourneyStory({ firstName, stats, festival }: Props) {
+export function JourneyStory({ firstName, stats }: Props) {
   const root = useRef<HTMLElement>(null);
   const [dims, setDims] = useState<{ vw: number; vh: number } | null>(null);
   const [say, setSay] = useState<{ who: 0 | 1 | 2; text: string } | null>(null);
@@ -106,14 +98,14 @@ export function JourneyStory({ firstName, stats, festival }: Props) {
       icon: Wallet,
     },
     {
-      name: "Festival Village",
-      big: festival?.days != null && festival.days >= 0 ? festival.days : 0,
+      name: "Hidden Village",
+      big: places,
       fmt: "int",
-      unit: festival ? `days to ${festival.name}` : "lanterns all year",
-      text: festival ? `${festival.name} · ${festival.dateLabel}. The bunting is already up.` : "Festivals light up the map all year round.",
-      href: "/festivals",
-      cta: "See the festival calendar",
-      icon: CalendarClock,
+      unit: places === 1 ? "place found" : "places found",
+      text: "Quiet, lesser-known corners off the usual trail — the ones the guidebooks skip.",
+      href: "/hidden-places",
+      cta: "Find hidden places",
+      icon: Compass,
     },
     {
       name: "The Summit",
@@ -132,7 +124,7 @@ export function JourneyStory({ firstName, stats, festival }: Props) {
     ["Warm fire, packed bag — ready!", trips ? `I've drawn ${trips} route${trips === 1 ? "" : "s"} so far.` : "Fresh map, no routes yet. Shall we?", "Pack light. Budgets love light bags."],
     ["Look at all those lanterns!", places ? `${places} place${places === 1 ? "" : "s"} explored — each lights a lantern.` : "Every place you save lights one.", "Hoo — hidden spots are the best ones."],
     ["Careful, it's slippery!", "A good plan crosses cheap rivers.", saved ? `${formatINR(saved)} saved. Clink, clink!` : "No coins yet — but I'm patient."],
-    ["Do I smell sweets?", festival ? `${festival.name} is ${festival.days ?? "a few"} days away!` : "Festivals are best with company.", "Hoo-ray! Lanterns everywhere."],
+    ["Shh — a secret path!", "Hidden spots never make the crowded maps.", "Hoo! The quiet places are the best ones."],
     ["We made it!", nextTrip ? `Next stop: ${nextTrip.name}.` : "Where shall we draw next?", "The view is free. Always."],
   ];
   const intro = [`Hi ${firstName}! I carry the lantern.`, "I'm Juno — I draw your maps.", "Pip here. I count every coin."];
@@ -379,12 +371,12 @@ export function JourneyStory({ firstName, stats, festival }: Props) {
   const T = Math.round(w * 4.8);
   const units = (f: number) => Math.round((w + f * T) / s);
 
-  const arts = [<Basecamp key="a" />, <LanternForest key="b" lit={lit} />, <CoinBridge key="c" ratio={ratio} />, <FestivalVillage key="d" emoji={festival?.emoji ?? "🪔"} />, <Summit key="e" />];
+  const arts = [<Basecamp key="a" />, <LanternForest key="b" lit={lit} />, <CoinBridge key="c" ratio={ratio} />, <FestivalVillage key="d" emoji="🧭" />, <Summit key="e" />];
   const stars = Array.from({ length: 70 }, (_, i) => ({ l: (i * 137.5) % 100, t: (i * 61.8) % 62, d: (i % 9) * 0.4 }));
   const links = [
     { href: "/budget-planner", t: "Trip Planner", d: "Plan a trip within budget", i: Wallet },
     { href: "/destinations", t: "Tourist Places", d: "Explore top places by state", i: Binoculars },
-    { href: "/festivals", t: "Festivals & Events", d: "What's glowing next", i: CalendarClock },
+    { href: "/explore-bangalore", t: "Near By Places", d: "What's around you right now", i: Compass },
     { href: "/community", t: "Community", d: "Share tips & hidden gems", i: Users },
   ];
 
@@ -485,7 +477,7 @@ export function JourneyStory({ firstName, stats, festival }: Props) {
             </div>
             <div className="jr-char jr-pip" aria-hidden>
               <div className="jr-hover">
-                <Butterfly />
+                <Owl />
               </div>
               {say?.who === 2 && (
                 <div className="jr-say" key={say.text}>

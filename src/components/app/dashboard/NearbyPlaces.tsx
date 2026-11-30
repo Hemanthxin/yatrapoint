@@ -91,6 +91,13 @@ interface NearItem {
 
 export function NearbyPlaces({ seed }: { seed: CityPlace[] }) {
   const { coords, status, request } = useLocation();
+  // Without a real fix `coords` is the Bengaluru placeholder, so nothing may be
+  // listed as "near you" until the location is actually known — the old code
+  // showed Bengaluru's popular places to everyone, wherever they were.
+  const located = status === "granted";
+  // ~1 km grid, so GPS refinement ticks don't refetch (and abort) every second.
+  const coordKey = `${coords.lat.toFixed(2)},${coords.lng.toFixed(2)}`;
+  // The Bengaluru seed is only a head start for someone who IS in Bengaluru.
   const [curated, setCurated] = useState<NearPlace[]>(() => seed.map(seedToNear));
   const [live, setLive] = useState<OverpassLite[]>([]);
 
@@ -101,6 +108,7 @@ export function NearbyPlaces({ seed }: { seed: CityPlace[] }) {
 
   // Pull both sources whenever the location changes.
   useEffect(() => {
+    if (!located) return;
     const ctrl = new AbortController();
     const q = `lat=${coords.lat}&lng=${coords.lng}`;
 
@@ -121,13 +129,15 @@ export function NearbyPlaces({ seed }: { seed: CityPlace[] }) {
       .catch(() => {});
 
     return () => ctrl.abort();
-  }, [coords]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [coordKey, located]);
 
   // Haversine (straight-line) shortlist — instant, no network. Wider than the
   // final 4 so there's real choice left for the driving-distance re-rank
   // below to work with (the nearest-as-the-crow-flies place isn't always the
   // nearest by road).
   const shortlist = useMemo(() => {
+    if (!located) return [];
     const items: NearItem[] = [];
 
     for (const p of curated) {
@@ -184,8 +194,10 @@ export function NearbyPlaces({ seed }: { seed: CityPlace[] }) {
       // re-rank below still has real choice.
       if (deduper.size >= 16) break;
     }
-    return deduper.items;
-  }, [curated, live, coords]);
+    // Drop anything beyond 30 km: the seed and a stale response can both hold
+    // places from a different city, and those are not "near by".
+    return deduper.items.filter((p) => p.distanceKm <= 30);
+  }, [located, curated, live, coords]);
 
   // Upgrade the shortlist to real driving distance (Google Distance Matrix),
   // then re-rank and keep the nearest four BY ROAD — falls straight back to
@@ -193,10 +205,11 @@ export function NearbyPlaces({ seed }: { seed: CityPlace[] }) {
   // fails, so this can never leave the widget empty or broken.
   const [refined, setRefined] = useState<NearItem[] | null>(null);
   useEffect(() => {
-    if (shortlist.length === 0) {
-      setRefined(null);
-      return;
-    }
+    // Always forget the previous ranking first. It used to survive a location
+    // change, and if the new driving-distance call failed the card kept
+    // showing the OLD place list (usually Bengaluru) forever.
+    setRefined(null);
+    if (shortlist.length === 0) return;
     const ctrl = new AbortController();
     fetch("/api/driving-distance", {
       method: "POST",
@@ -227,7 +240,9 @@ export function NearbyPlaces({ seed }: { seed: CityPlace[] }) {
     return (
       <div className="rounded-2xl border border-dashed border-[color:var(--border)] px-4 py-8 text-center">
         <LocationSearchIllustration className="mx-auto h-24 w-24" />
-        <p className="mt-2 text-sm font-semibold text-slate-600">Finding places near you…</p>
+        <p className="mt-2 text-sm font-semibold text-slate-600">
+          {status === "denied" || status === "unavailable" ? "We need your location" : "Finding places near you…"}
+        </p>
         <p className="mt-0.5 text-xs text-slate-400">Allow location access for the closest spots.</p>
       </div>
     );

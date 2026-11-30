@@ -18,11 +18,16 @@ export interface CartItem {
 const KEY = "yatra-point/trip-cart";
 export const CART_EVENT = "yatra-cart-change";
 
+// Group trips no longer belong in the cart (they have their own planner). New
+// ones aren't added any more, and any left over in a traveller's browser from
+// before are filtered out on read.
+const EXCLUDED_KINDS = new Set(["group-trip"]);
+
 function read(): CartItem[] {
   if (typeof window === "undefined") return [];
   try {
     const v = JSON.parse(localStorage.getItem(KEY) || "[]");
-    return Array.isArray(v) ? v : [];
+    return Array.isArray(v) ? v.filter((i: CartItem) => !EXCLUDED_KINDS.has(i?.kind ?? "")) : [];
   } catch {
     return [];
   }

@@ -33,7 +33,7 @@ interface TopbarProps {
 const NOTIFICATIONS = [
   { title: "Your Coorg trip is coming up", time: "2h", href: "/one-day-trips" },
   { title: "New hidden place published near you", time: "5h", href: "/community" },
-  { title: "Festival season starts this month", time: "1d", href: "/festivals" },
+  { title: "Discover places near you", time: "1d", href: "/explore-bangalore" },
 ];
 
 export function Topbar({ userLabel, userImage, onMenu }: TopbarProps) {
@@ -221,7 +221,7 @@ export function Topbar({ userLabel, userImage, onMenu }: TopbarProps) {
                 <div className="px-4 py-8 text-center">
                   <p className="text-2xl">🧺</p>
                   <p className="mt-1 text-sm text-slate-500">Your trip cart is empty.</p>
-                  <p className="mt-0.5 text-xs text-slate-400">Tap “Add to trip” on any place or festival.</p>
+                  <p className="mt-0.5 text-xs text-slate-400">Tap “Add to trip” on any place.</p>
                 </div>
               ) : (
                 <>

@@ -4,7 +4,7 @@ import "./assistant.css";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { X, Send, RotateCcw } from "lucide-react";
 import { useLocation } from "./LocationContext";
-import { Butterfly } from "./journey/characters";
+import { Owl } from "./journey/characters";
 import { MountainScape, type ScapeLayer } from "@/components/storybook/MountainScape";
 
 interface ChatMessage {
@@ -17,12 +17,12 @@ interface ChatMessage {
 
 // These four strings are known-good for the server, so they double as the
 // welcome tiles — the emoji and blurb are decoration only.
-const STARTER_SUGGESTIONS = ["Best places to visit this month", "What's near me?", "My trip plans", "Festivals this month"];
+const STARTER_SUGGESTIONS = ["Best places to visit this month", "What's near me?", "My trip plans", "Plan a 2 day trip to Coorg"];
 const TILES: { q: string; emoji: string; hint: string }[] = [
   { q: STARTER_SUGGESTIONS[0], emoji: "🏞️", hint: "Fresh ideas for now" },
   { q: STARTER_SUGGESTIONS[1], emoji: "📍", hint: "Spots around you" },
   { q: STARTER_SUGGESTIONS[2], emoji: "🗺️", hint: "Your saved plans" },
-  { q: STARTER_SUGGESTIONS[3], emoji: "🎉", hint: "What's glowing soon" },
+  { q: STARTER_SUGGESTIONS[3], emoji: "🧭", hint: "A ready day-by-day plan" },
 ];
 
 const GREETING: ChatMessage = {
@@ -32,7 +32,7 @@ const GREETING: ChatMessage = {
 };
 
 // Little invitations that float out of the launcher now and then.
-const NUDGES = ["Hoo! Need a trip idea?", "Ask me what's near you ✨", "Stuck on the planner? I can help!", "Curious what festival is next?"];
+const NUDGES = ["Hoo! Need a trip idea?", "Ask me what's near you ✨", "Stuck on the planner? I can help!", "Want a ready-made 2-day plan?"];
 const THINKING = ["Pip is flipping through the map…", "Hoo — checking the trail…", "Counting the coins…", "Sniffing out hidden gems…"];
 const NUDGE_KEY = "saafera/assistant-nudges";
 
@@ -198,7 +198,7 @@ export function SaaferaAssistant() {
 
   return (
     <>
-      {/* Launcher — Pip the butterfly in a gold-ringed badge. Wings beat on hover, the
+      {/* Launcher — Pip the owl in a gold-ringed badge. Wings beat on hover, the
           pupils follow your cursor, and a speech bubble floats out now and then.
           Rendered only while CLOSED: the docked panel has its own close button,
           and a launcher on top of the open panel would sit over its Send button. */}
@@ -218,7 +218,7 @@ export function SaaferaAssistant() {
           >
             <span aria-hidden className="sa-fab-ring" />
             <span className="sa-owl sa-hover" aria-hidden>
-              <Butterfly />
+              <Owl />
             </span>
             <span aria-hidden className="sa-dot" />
           </button>
@@ -237,7 +237,7 @@ export function SaaferaAssistant() {
             <div className="sa-head-row">
               <span className={`sa-owl sa-pip ${sending ? "is-busy" : ""}`} aria-hidden>
                 <span className="sa-hover">
-                  <Butterfly />
+                  <Owl />
                 </span>
               </span>
               <div className="sa-title">
@@ -272,7 +272,7 @@ export function SaaferaAssistant() {
               <div className="sa-hero" aria-hidden>
                 <span className="sa-owl sa-hero-pip">
                   <span className="sa-hover">
-                    <Butterfly />
+                    <Owl />
                   </span>
                 </span>
                 <i className="sa-spark sa-s1">✦</i>
@@ -369,7 +369,7 @@ export function SaaferaAssistant() {
 function Avatar({ busy }: { busy?: boolean }) {
   return (
     <span className={`sa-av sa-owl ${busy ? "is-busy" : ""}`} aria-hidden>
-      <Butterfly />
+      <Owl />
     </span>
   );
 }

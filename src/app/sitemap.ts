@@ -10,7 +10,6 @@ const routes = [
   "/dashboard",
   "/destinations",
   "/faq",
-  "/festivals",
   "/multi-stop",
   "/one-day-trips",
   "/privacy",

@@ -8,7 +8,6 @@ import {
   Users,
   Wallet,
   MapPin,
-  CalendarDays,
   Flag,
   Bookmark,
   Settings,
@@ -35,7 +34,7 @@ const NAV: NavItem[] = [
   { href: "/explore-bangalore", label: "Near By Places", icon: MapPin },
   ...(CAR_BOOKING_ENABLED ? [{ href: "/cars", label: "Book a Car", icon: CarFront }] : []),
   { href: "/community", label: "Community", icon: Users },
-  { href: "/festivals", label: "Festivals & Events", icon: CalendarDays },
+
   { href: "/profile", label: "Your Travel Places", icon: Bookmark },
   { href: "/settings", label: "Settings", icon: Settings },
 ];

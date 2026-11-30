@@ -5,13 +5,14 @@ import Link from "next/link";
 import { MapPin, Navigation, Trash2, Calendar, Users, Wallet } from "lucide-react";
 import { formatINR } from "@/lib/format";
 import { placeMapUrl } from "@/lib/maps";
+import { LiveTrackButton } from "@/components/app/LiveTrackButton";
 
 const SAVED_TRIPS_KEY = "yatra-point/saved-trips";
 
 interface SavedTrip {
   id: string;
   name: string;
-  stops: { id: string; name: string; category: string; lat: number; lng: number }[];
+  stops: { id: string; name: string; category: string; lat: number; lng: number; idealMinutes?: number }[];
   totals?: { cost?: number; distanceKm?: number };
   days?: number;
   people?: number;
@@ -139,18 +140,19 @@ export function SavedTrips({ dbPlans, hasDbPlans }: { dbPlans: ReactNode; hasDbP
             ))}
           </ul>
 
-          {t.mapsUrl && (
-            <div className="border-t border-slate-100 p-3">
+          <div className="grid gap-2 border-t border-slate-100 p-3 sm:grid-cols-2">
+            <LiveTrackButton stops={t.stops} />
+            {t.mapsUrl && (
               <a
                 href={t.mapsUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="flex w-full items-center justify-center gap-2 rounded-2xl bg-emerald-600 px-4 py-2.5 text-sm font-bold text-white shadow-lg shadow-emerald-500/30 transition hover:scale-[1.01] active:scale-95"
+                className="flex w-full items-center justify-center gap-2 rounded-2xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-bold text-slate-700 transition hover:bg-slate-50 active:scale-95"
               >
-                <Navigation className="h-4 w-4" /> Open route in Google Maps
+                <Navigation className="h-4 w-4 text-emerald-600" /> Open route in Google Maps
               </a>
-            </div>
-          )}
+            )}
+          </div>
         </article>
       ))}
 

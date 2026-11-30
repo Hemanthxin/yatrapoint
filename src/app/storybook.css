@@ -1,5 +1,5 @@
 /* ═══════════════════════════════════════════════════════════════════════════
-   PAINTED STORYBOOK — desktop (≥1024px) re-skin.
+   PAINTED STORYBOOK — app-wide re-skin (phones, tablets and desktop).
 
    The whole desktop app is dressed as a hand-painted illustrated book:
    parchment paper, sepia ink outlines, watercolour washes and a painted horizon.
@@ -11,7 +11,8 @@
      • Day  = html:not([data-theme="dark"])   → warm parchment, moss green, ochre
      • Night = html[data-theme="dark"]        → indigo midnight, candle gold
 
-   Phones/tablets (<1024px) are intentionally untouched. Imported AFTER
+   This used to stop at 1024px; it now applies at every width so a signed-in
+   phone gets the same look as desktop. Imported AFTER
    globals.css, so equal-specificity rules here win; the unlayered override
    block at the bottom beats Tailwind's @layer utilities by construction.
    ═══════════════════════════════════════════════════════════════════════════ */
@@ -50,7 +51,7 @@ html.lenis body {
   display: none;
 }
 
-@media (min-width: 1024px) {
+@media all {
   /* ───────────────────────── TOKENS — DAY ───────────────────────── */
   html:root:not([data-theme="dark"]) {
     /* Moss / sage brand scale, replaces the saturated emerald. */
@@ -563,7 +564,7 @@ html.lenis body {
 }
 
 /* ───────────────────────── PAINTED PAGE BANNER (<PageHero/>) ───────────────────────── */
-@media (min-width: 1024px) {
+@media all {
   .sb-hero {
     min-height: 15rem;
     color: var(--text);
@@ -633,7 +634,7 @@ html.lenis body {
 .sb-world {
   display: none;
 }
-@media (min-width: 1024px) {
+@media all {
   .sb-world {
     display: block;
     position: absolute;
@@ -709,7 +710,7 @@ html.lenis body {
 }
 
 /* ───────────────────────── "Your journey story" cue on the dashboard scene ───────────────────────── */
-@media (min-width: 1024px) {
+@media all {
   .sb-journey-cue {
     display: inline-flex;
     flex-direction: column;
@@ -743,7 +744,7 @@ html.lenis body {
 }
 
 /* ───────────────────────── COMMUNITY POST CARD — a travel postcard ───────────────────────── */
-@media (min-width: 1024px) {
+@media all {
   .sb-post {
     padding-bottom: 0.4rem;
   }

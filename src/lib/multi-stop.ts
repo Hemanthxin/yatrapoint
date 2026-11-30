@@ -411,7 +411,7 @@ export function planMultiStop(input: PlannerInput): PlannerResult {
   // Shuffling the pool too means ties in the ratio below resolve differently
   // across runs, not just the score itself.
   const jitter = new Map<string, number>();
-  for (const c of pool) jitter.set(c.id, 0.8 + Math.random() * 0.4);
+  for (const c of pool) jitter.set(c.id, 0.7 + Math.random() * 0.6);
   for (let i = pool.length - 1; i > 0; i--) {
     const j = Math.floor(Math.random() * (i + 1));
     [pool[i], pool[j]] = [pool[j], pool[i]];

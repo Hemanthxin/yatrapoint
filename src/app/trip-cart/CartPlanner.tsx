@@ -3,14 +3,13 @@
 import Link from "next/link";
 import dynamic from "next/dynamic";
 import { useEffect, useMemo, useState } from "react";
-import { Loader2, MapPin, Navigation, Trash2, ShoppingBag, Wallet, ExternalLink, Minus, Plus, Ticket, BedDouble } from "lucide-react";
+import { Loader2, MapPin, Navigation, Trash2, ShoppingBag, Wallet, ExternalLink, Share2, Check } from "lucide-react";
 
 import { useCart, removeFromCart } from "@/lib/cart";
 import { useLocation } from "@/components/app/LocationContext";
 import { resolveTripStops, type TripStop } from "@/lib/actions/trip-cart";
 import { placeMapUrl } from "@/lib/maps";
 import { haversineKm } from "@/lib/geo";
-import { formatINR } from "@/lib/format";
 import { EmptyState } from "@/components/app/EmptyState";
 import { EmptyCartIllustration } from "@/components/illustrations";
 import { Reveal } from "@/components/app/Reveal";
@@ -30,27 +29,9 @@ export function CartPlanner() {
   const live = useLocation();
   const [stops, setStops] = useState<TripStop[] | null>(null);
   const [loading, setLoading] = useState(false);
-  const [travellers, setTravellers] = useState(1);
+  const [copied, setCopied] = useState(false);
 
   const sig = cart.map((c) => c.id).join(",");
-
-  // Estimated budget from the catalogue places in the cart. `budgetPerDay` is a
-  // per-person mid-range figure covering stay, food & local travel; entry fees
-  // are per person too. Festivals / places without catalogue budget data are
-  // simply not counted (and we say so). A stop we couldn't locate, or one that
-  // is permanently closed, is never costed — the estimate must describe the
-  // places actually shown on the route (BUG-14).
-  const budgetStops = (stops ?? []).filter(
-    (s) => s.budgetPerDay != null && !s.unlocated && !s.closed
-  );
-  const entryPerPerson = budgetStops.reduce((a, s) => a + (s.entryFee ?? 0), 0);
-  const dailyPerPerson = budgetStops.reduce(
-    (a, s) => a + (s.budgetPerDay ?? 0) * (s.recommendedDays ?? 1),
-    0
-  );
-  const totalDays = budgetStops.reduce((a, s) => a + (s.recommendedDays ?? 1), 0);
-  const perPerson = entryPerPerson + dailyPerPerson;
-  const grandTotal = perPerson * travellers;
 
   // Ask for location once so the route can start from where the traveller is.
   useEffect(() => {
@@ -131,18 +112,53 @@ export function CartPlanner() {
     return `https://www.google.com/maps/dir/?${params.toString()}`;
   })();
 
+  // Share the whole cart (stop list + one Google Maps link for the route) to
+  // any app via the native share sheet; WhatsApp on desktop; clipboard as the
+  // last resort.
+  async function shareCart() {
+    const list: { name: string; label: string }[] =
+      orderedStops.length > 0
+        ? orderedStops.map((s) => ({ name: s.name, label: s.label ?? "" }))
+        : cart.map((c) => ({ name: c.name, label: c.subtitle ?? "" }));
+    const lines = list.map((s, i) => `${i + 1}. ${s.name}${s.label ? ` (${s.label})` : ""}`).join("\n");
+    const hasRoute = locatedStops.length > 0;
+    const text =
+      `🧳 My Saafera trip — ${list.length} ${list.length === 1 ? "stop" : "stops"}\n${lines}` +
+      (hasRoute ? `\n\nRoute in Google Maps:\n${googleMapsUrl}` : "") +
+      `\n\n— Planned with Saafera`;
+    const data: ShareData = hasRoute ? { title: "My trip", text, url: googleMapsUrl } : { title: "My trip", text };
+    if (typeof navigator !== "undefined" && typeof navigator.share === "function" && (navigator.canShare?.(data) ?? true)) {
+      try {
+        await navigator.share(data);
+      } catch {
+        // sheet dismissed
+      }
+      return;
+    }
+    const win = window.open(`https://wa.me/?text=${encodeURIComponent(text)}`, "_blank", "noopener,noreferrer");
+    if (!win) {
+      try {
+        await navigator.clipboard.writeText(text);
+        setCopied(true);
+        setTimeout(() => setCopied(false), 2500);
+      } catch {
+        // nothing more we can do
+      }
+    }
+  }
+
   if (cart.length === 0) {
     return (
       <EmptyState
         illustration={EmptyCartIllustration}
         title="Your trip cart is empty."
-        description="Tap “Plan a trip” on any festival or place to add it here."
+        description="Tap “Plan a trip” on any place to add it here."
         action={
           <Link
-            href="/festivals"
+            href="/destinations"
             className="inline-flex items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-emerald-500 to-green-600 px-5 py-3 text-sm font-bold text-white shadow-lg shadow-emerald-500/40 transition hover:scale-[1.03] active:scale-95"
           >
-            Browse festivals
+            Browse places
           </Link>
         }
       />
@@ -183,27 +199,45 @@ export function CartPlanner() {
             {/* Desktop (≥ lg): header row with inline CTA — unchanged */}
             <div className="mb-3 hidden flex-wrap items-center justify-between gap-2 lg:flex">
               <h2 className="text-xl font-extrabold tracking-tight text-slate-900">Your trip route</h2>
-              <a
-                href={googleMapsUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-emerald-500 to-green-600 px-4 py-2 text-sm font-bold text-white shadow-lg shadow-emerald-500/40 transition hover:scale-[1.03] active:scale-95"
-              >
-                <Navigation className="h-4 w-4" /> Open in Google Maps
-              </a>
+              <div className="flex flex-wrap items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => void shareCart()}
+                  className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-2xl border border-slate-200 bg-white px-4 py-2 text-sm font-bold text-slate-700 shadow-sm transition hover:bg-slate-50 active:scale-95"
+                >
+                  {copied ? <Check className="h-4 w-4 text-emerald-600" /> : <Share2 className="h-4 w-4 text-emerald-600" />}
+                  {copied ? "Copied" : "Share"}
+                </button>
+                <a
+                  href={googleMapsUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-emerald-500 to-green-600 px-4 py-2 text-sm font-bold text-white shadow-lg shadow-emerald-500/40 transition hover:scale-[1.03] active:scale-95"
+                >
+                  <Navigation className="h-4 w-4" /> Open in Google Maps
+                </a>
+              </div>
             </div>
 
-            {/* Mobile (< lg): section heading only */}
-            <h2 className="mb-2 text-base font-extrabold tracking-tight text-slate-900 lg:hidden">
-              Your trip route
-            </h2>
+            {/* Mobile (< lg): section heading + share */}
+            <div className="mb-2 flex items-center justify-between gap-2 lg:hidden">
+              <h2 className="text-base font-extrabold tracking-tight text-slate-900">Your trip route</h2>
+              <button
+                type="button"
+                onClick={() => void shareCart()}
+                className="inline-flex min-h-[40px] items-center gap-1.5 rounded-full border border-slate-200 bg-white px-3.5 text-xs font-bold text-slate-700 shadow-sm transition active:scale-95"
+              >
+                {copied ? <Check className="h-3.5 w-3.5 text-emerald-600" /> : <Share2 className="h-3.5 w-3.5 text-emerald-600" />}
+                {copied ? "Copied" : "Share"}
+              </button>
+            </div>
 
             {/* Framed map on mobile; bare on desktop */}
             <div className="overflow-hidden rounded-3xl border border-slate-200 bg-white p-1.5 shadow-sm lg:border-0 lg:bg-transparent lg:p-0 lg:shadow-none">
               <TripMap origin={origin} stops={mapStops} mode="flight" height={440} />
             </div>
             <p className="mt-2 px-1 text-xs text-slate-500 lg:px-0">
-              Dotted arcs connect your saved festivals & places in order. The green pin is your location.
+              Dotted arcs connect your saved places in order. The green pin is your location.
             </p>
           </Reveal>
 
@@ -259,12 +293,12 @@ export function CartPlanner() {
                   </p>
                   {s.closed && (
                     <p className="mt-0.5 text-[11px] font-semibold text-rose-600">
-                      Permanently closed — not included in the estimate.
+                      Permanently closed.
                     </p>
                   )}
                   {s.unlocated && !s.closed && (
                     <p className="mt-0.5 text-[11px] font-semibold text-amber-600">
-                      Couldn’t pin this on the map — not included in the route or estimate.
+                      Couldn’t pin this on the map — not included in the route.
                     </p>
                   )}
                 </div>
@@ -296,86 +330,6 @@ export function CartPlanner() {
         <div className="rounded-3xl border border-amber-200 bg-amber-50 p-5 text-sm font-semibold text-amber-800">
           Couldn’t locate any of your cart items on the map. Try adding places with a known location.
         </div>
-      )}
-
-      {/* Estimated budget for the selected places */}
-      {!loading && budgetStops.length > 0 && (
-        <Reveal as="section" className="rounded-3xl border border-slate-200 bg-white p-5 shadow-sm">
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <h3 className="flex items-center gap-2 text-base font-extrabold tracking-tight text-slate-900">
-              <span className="grid h-8 w-8 place-items-center rounded-xl bg-emerald-50 text-emerald-600">
-                <Wallet className="h-4 w-4" />
-              </span>
-              Estimated budget
-            </h3>
-            {/* Travellers stepper — scales the whole estimate. */}
-            <div className="flex items-center gap-2">
-              <span className="text-xs font-semibold text-slate-500">Travellers</span>
-              <div className="flex items-center gap-1 rounded-full border border-slate-200 p-1">
-                <button
-                  type="button"
-                  onClick={() => setTravellers((n) => Math.max(1, n - 1))}
-                  className="grid h-7 w-7 place-items-center rounded-full text-slate-600 transition hover:bg-slate-100 active:scale-90 disabled:opacity-40"
-                  disabled={travellers <= 1}
-                  aria-label="Fewer travellers"
-                >
-                  <Minus className="h-3.5 w-3.5" />
-                </button>
-                <span className="w-6 text-center text-sm font-bold tabular-nums text-slate-900">{travellers}</span>
-                <button
-                  type="button"
-                  onClick={() => setTravellers((n) => Math.min(20, n + 1))}
-                  className="grid h-7 w-7 place-items-center rounded-full text-slate-600 transition hover:bg-slate-100 active:scale-90"
-                  aria-label="More travellers"
-                >
-                  <Plus className="h-3.5 w-3.5" />
-                </button>
-              </div>
-            </div>
-          </div>
-
-          <dl className="mt-4 space-y-2.5">
-            <div className="flex items-center justify-between gap-3">
-              <dt className="flex items-center gap-2 text-sm text-slate-600">
-                <Ticket className="h-4 w-4 text-slate-400" /> Entry fees
-              </dt>
-              <dd className="text-sm font-semibold tabular-nums text-slate-900">
-                {entryPerPerson === 0 ? "Free" : formatINR(entryPerPerson * travellers)}
-              </dd>
-            </div>
-            <div className="flex items-center justify-between gap-3">
-              <dt className="flex items-center gap-2 text-sm text-slate-600">
-                <BedDouble className="h-4 w-4 text-slate-400" /> Stay, food &amp; local travel
-                <span className="text-xs text-slate-400">· {totalDays} {totalDays === 1 ? "day" : "days"}</span>
-              </dt>
-              <dd className="text-sm font-semibold tabular-nums text-slate-900">
-                {formatINR(dailyPerPerson * travellers)}
-              </dd>
-            </div>
-            <div className="mt-1 flex items-center justify-between gap-3 border-t border-slate-100 pt-3">
-              <dt className="text-sm font-bold text-slate-900">
-                Estimated total
-                <span className="ml-1 text-xs font-medium text-slate-400">
-                  · {travellers} {travellers === 1 ? "traveller" : "travellers"}
-                </span>
-              </dt>
-              <dd className="text-lg font-extrabold tabular-nums text-emerald-700">{formatINR(grandTotal)}</dd>
-            </div>
-            {travellers > 1 && (
-              <div className="flex items-center justify-between gap-3">
-                <dt className="text-xs font-medium text-slate-400">Per person</dt>
-                <dd className="text-xs font-semibold tabular-nums text-slate-500">{formatINR(perPerson)}</dd>
-              </div>
-            )}
-          </dl>
-
-          <p className="mt-3 text-xs leading-relaxed text-slate-500">
-            Mid-range estimate for {budgetStops.length} {budgetStops.length === 1 ? "place" : "places"}
-            {stops && budgetStops.length < stops.length
-              ? ` (festivals & unpriced stops not included)`
-              : ""}. Excludes intercity travel between places — get an exact multi-stop cost with routes below.
-          </p>
-        </Reveal>
       )}
 
       {/* Also plan the budget for these */}

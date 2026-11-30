@@ -810,7 +810,9 @@ export function WizardForm({ initial }: WizardFormProps) {
       </div>
     </Reveal>
 
-    {snapshot && <LivePlan key={planKey} {...snapshot} />}
+    {/* planKey 0 = the plan restored on coming back to the page; every submit
+        bumps it, and a submit must always generate a fresh plan. */}
+    {snapshot && <LivePlan key={planKey} {...snapshot} restoreCached={planKey === 0} />}
     </>
   );
 }

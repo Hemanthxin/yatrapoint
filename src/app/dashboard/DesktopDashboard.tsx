@@ -7,7 +7,7 @@ import {
   ChevronRight,
   MapPin,
   Wallet,
-  CalendarClock,
+  Compass,
   Users,
   Heart,
   Briefcase,
@@ -53,7 +53,7 @@ export function DesktopDashboard({ stats, citySeed, upcoming, heroImageUrl }: Pr
   const features = [
     { title: "Trip Planner", desc: "Plan your trip within budget", href: "/budget-planner", tone, icon: <Wallet className="h-5 w-5" /> },
     { title: "By State Places", desc: "Explore top places by state", href: "/destinations", tone, icon: <MapPin className="h-5 w-5" /> },
-    { title: "Festivals & Events", desc: "Upcoming festivals & events", href: "/festivals", tone, icon: <CalendarClock className="h-5 w-5" /> },
+    { title: "Near By Places", desc: "What's around you right now", href: "/explore-bangalore", tone, icon: <Compass className="h-5 w-5" /> },
     { title: "Community", desc: "Share tips, hidden gems & more", href: "/community", tone, icon: <Users className="h-5 w-5" /> },
   ];
   const statCards = [
@@ -67,7 +67,7 @@ export function DesktopDashboard({ stats, citySeed, upcoming, heroImageUrl }: Pr
   const heroOrbitStats = [
     { icon: Briefcase, value: Math.round(stats.tripsPlanned).toString().padStart(2, "0"), label: "Trips planned", href: "/one-day-trips" },
     { icon: Binoculars, value: Math.round(stats.placesExplored).toString(), label: "Places explored", href: "/destinations" },
-    { icon: CalendarClock, value: "New", label: "Festivals & events", href: "/festivals" },
+    { icon: Compass, value: "Go", label: "Near by places", href: "/explore-bangalore" },
     { icon: Users, value: "Join", label: "Community", href: "/community" },
   ];
 

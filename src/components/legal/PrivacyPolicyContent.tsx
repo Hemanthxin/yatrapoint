@@ -80,7 +80,7 @@ export function PrivacyPolicyContent() {
             "You can view and update your profile details at any time in Settings.",
             "You can remove favourites, delete trips, and delete community posts you created.",
             "You can turn location off in Settings → Privacy & consent, or revoke the permission in your browser or device settings.",
-            "You can permanently delete your account and all associated data at any time from Settings → Danger Zone.",
+            "You can permanently delete your account and all associated data at any time from Settings → Delete account.",
           ]}
         />
       </InfoSection>
@@ -90,7 +90,7 @@ export function PrivacyPolicyContent() {
           items={[
             "We use your personal data only with your consent, which you give by ticking the Privacy Policy box when you sign up or when we ask you to review it.",
             "We keep a record of when you agreed and which version of this policy you agreed to.",
-            "You can withdraw your consent for location at any time in Settings → Privacy & consent. Withdrawing your agreement to this policy altogether means we can no longer provide the service, so you would delete your account from Settings → Danger Zone.",
+            "You can withdraw your consent for location at any time in Settings → Privacy & consent. Withdrawing your agreement to this policy altogether means we can no longer provide the service, so you would delete your account from Settings → Delete account.",
             "Withdrawing consent does not affect what we did with your data before you withdrew it.",
           ]}
         />
