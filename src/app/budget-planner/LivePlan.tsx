@@ -61,6 +61,8 @@ import { groupsToOverpass } from "@/lib/catalog/place-groups";
 import { Reveal } from "@/components/app/Reveal";
 import { QuestLoader } from "./quest/QuestLoader";
 import { TripStory } from "./quest/TripStory";
+import { PlanBuildingLoader } from "./PlanBuildingLoader";
+import { useIsDesktop } from "@/components/app/useIsDesktop";
 
 const TripMap = dynamic(() => import("@/components/map/TripMap"), {
   ssr: false,
@@ -228,6 +230,7 @@ export function LivePlan({
 }: LivePlanProps) {
   const router = useRouter();
   const live = useLocation();
+  const isDesktop = useIsDesktop() === true;
 
   // The route + map ALWAYS start from the traveller's LIVE location (the green
   // pin). In area mode the chosen area's centre is used only to DISCOVER places
@@ -924,7 +927,11 @@ export function LivePlan({
       </section>
 
       {((loading && !plan) || (!plan && !error && (status === "prompting" || status === "idle"))) && (
-        <QuestLoader budget={budget} people={people} days={days} stops={maxStops} />
+        isDesktop ? (
+          <PlanBuildingLoader budget={budget} people={people} stops={maxStops} />
+        ) : (
+          <QuestLoader budget={budget} people={people} days={days} stops={maxStops} />
+        )
       )}
 
       {error && !loading && (

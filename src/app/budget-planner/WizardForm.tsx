@@ -7,7 +7,7 @@ import {
   Heart,
   Users,
   UsersRound,
-  Car,
+  Car,
   Bike,
   CheckCircle2,
   Check,
@@ -461,16 +461,28 @@ export function WizardForm({ initial }: WizardFormProps) {
     <Reveal as="form" onSubmit={onSubmit} className="mx-auto max-w-3xl space-y-5">
       {/* Title — desktop only; mobile uses the page hero above. */}
       <header className="hidden text-center lg:block">
-        <p className="sb-eyebrow justify-center text-base">A trip, told as a story</p>
-        <h1 className="mt-1 font-serif text-5xl font-semibold leading-[1.05] tracking-tight text-slate-900">
-          Plan your <span className="italic">adventure</span>
+        <p className="sb-eyebrow justify-center">Trip planner</p>
+        <h1 className="d-rise mt-2 text-5xl font-extrabold leading-[1.05] tracking-tight text-slate-900">
+          Plan your next <span className="text-emerald-600">trip</span>
         </h1>
-        <p className="mt-2 text-base text-slate-600">{STEPS.length} chapters, three friends, one trip that fits your budget.</p>
+        <p className="mt-3 text-base text-slate-500">Set your budget, days and style — we&rsquo;ll build a route that fits.</p>
       </header>
 
-      {/* The companions' scene for this chapter, and the trail of chapters */}
-      <QuestGuide step={step} who={quip.who} text={quip.text} />
-      <QuestPath
+      {/* Mobile: the companions' scene for this chapter, and the trail of chapters */}
+      <div className="space-y-5 lg:hidden">
+        <QuestGuide step={step} who={quip.who} text={quip.text} />
+        <QuestPath
+          step={step}
+          onJump={(i) => {
+            if (i > step) return;
+            setStepDir(i < step ? -1 : 1);
+            setStep(i);
+          }}
+        />
+      </div>
+
+      {/* Desktop: clean stepper with a progress bar that slides between steps */}
+      <DesktopStepper
         step={step}
         onJump={(i) => {
           if (i > step) return;
@@ -902,5 +914,52 @@ function Chip({
     >
       {children}
     </button>
+  );
+}
+
+/** Desktop-only step indicator: numbered steps joined by a track whose green
+ *  fill slides to the current step; completed steps are clickable. */
+function DesktopStepper({ step, onJump }: { step: number; onJump: (i: number) => void }) {
+  const pct = (step / (STEPS.length - 1)) * 100;
+  return (
+    <nav aria-label="Planner steps" className="card hidden px-8 py-6 lg:block">
+      <ol className="relative grid" style={{ gridTemplateColumns: `repeat(${STEPS.length}, minmax(0, 1fr))` }}>
+        {/* Track + animated fill, running between the first and last dot centres */}
+        <span aria-hidden className="absolute top-5 h-1 rounded-full bg-slate-100" style={{ left: `${50 / STEPS.length}%`, right: `${50 / STEPS.length}%` }}>
+          <motion.span
+            className="absolute inset-y-0 left-0 rounded-full bg-gradient-to-r from-emerald-500 to-emerald-600"
+            initial={false}
+            animate={{ width: `${pct}%` }}
+            transition={{ type: "spring", stiffness: 120, damping: 20 }}
+          />
+        </span>
+        {STEPS.map((label, i) => {
+          const done = i < step;
+          const on = i === step;
+          return (
+            <li key={label} className="relative flex flex-col items-center">
+              <button
+                type="button"
+                disabled={i > step}
+                onClick={() => onJump(i)}
+                aria-current={on ? "step" : undefined}
+                className={`relative z-10 grid h-10 w-10 place-items-center rounded-full text-sm font-bold transition-all duration-500 ${
+                  on
+                    ? "scale-110 bg-emerald-600 text-white shadow-[0_0_0_6px_rgba(16,185,129,0.18)]"
+                    : done
+                      ? "bg-emerald-600 text-white hover:scale-110"
+                      : "bg-white text-slate-400 ring-2 ring-slate-200"
+                } disabled:cursor-default`}
+              >
+                {done ? <Check className="h-4 w-4" /> : i + 1}
+              </button>
+              <span className={`mt-2.5 text-xs font-semibold transition-colors ${on ? "text-slate-900" : done ? "text-emerald-700" : "text-slate-400"}`}>
+                {label}
+              </span>
+            </li>
+          );
+        })}
+      </ol>
+    </nav>
   );
 }

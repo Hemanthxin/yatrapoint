@@ -1,11 +1,12 @@
 import type { Metadata, Viewport } from "next";
 import localFont from "next/font/local";
 import "./globals.css";
-import "./storybook.css";
+// Clean modern desktop skin (≥1024px only) — replaced the painted storybook.
+import "./desktop.css";
 import { Providers } from "@/components/Providers";
 import { SEO_KEYWORDS } from "@/lib/seo";
+// Hidden SVG filter defs still referenced by the mobile illustrations.
 import { PaintDefs } from "@/components/storybook/PaintDefs";
-import { StorybookEffects } from "@/components/storybook/StorybookEffects";
 
 // The four typefaces are self-hosted (src/app/fonts, latin subset, from Google Fonts, SIL OFL).
 // Fetching them from Google at build time broke deploys when Google changed what it returned.
@@ -49,23 +50,6 @@ const serif = localFont({
     { path: "./fonts/fraunces-normal-700.woff2", weight: "700", style: "normal" },
   ],
   variable: "--font-serif",
-  display: "swap",
-});
-
-// Hand-lettered storybook sans for the painted desktop theme (storybook.css
-// points --font-sans at this on screens ≥1024px; phones keep Inter).
-const ui = localFont({
-  src: [
-    { path: "./fonts/alegreya-italic-400.woff2", weight: "400", style: "italic" },
-    { path: "./fonts/alegreya-italic-500.woff2", weight: "500", style: "italic" },
-    { path: "./fonts/alegreya-italic-700.woff2", weight: "700", style: "italic" },
-    { path: "./fonts/alegreya-italic-800.woff2", weight: "800", style: "italic" },
-    { path: "./fonts/alegreya-normal-400.woff2", weight: "400", style: "normal" },
-    { path: "./fonts/alegreya-normal-500.woff2", weight: "500", style: "normal" },
-    { path: "./fonts/alegreya-normal-700.woff2", weight: "700", style: "normal" },
-    { path: "./fonts/alegreya-normal-800.woff2", weight: "800", style: "normal" },
-  ],
-  variable: "--font-ui",
   display: "swap",
 });
 
@@ -138,7 +122,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }) {
   return (
-    <html lang="en" className={`${sans.variable} ${script.variable} ${serif.variable} ${ui.variable}`} data-theme="light">
+    <html lang="en" className={`${sans.variable} ${script.variable} ${serif.variable}`} data-theme="light">
       <head>
         {/* Apply the saved theme before first paint to avoid a flash. */}
         <script
@@ -150,7 +134,6 @@ export default function RootLayout({
       <body className="min-h-screen">
         <PaintDefs />
         <Providers>{children}</Providers>
-        <StorybookEffects />
       </body>
     </html>
   );

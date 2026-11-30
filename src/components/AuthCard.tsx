@@ -196,16 +196,10 @@ export function AuthCard({ googleClientId }: { googleClientId?: string }) {
       transition={{ duration: 0.6, ease: [0.16, 1, 0.3, 1] }}
       className="relative w-full max-w-md"
     >
-      {/* Glow aura */}
-      <div
-        aria-hidden
-        className="absolute -inset-1 rounded-[2rem] bg-gradient-to-br from-amber-300/45 via-orange-200/20 to-transparent blur-2xl"
-      />
-
-      <div className="sb-auth relative overflow-hidden rounded-[1.85rem] border border-white/60 bg-white/90 shadow-[0_30px_80px_-20px_rgba(0,0,0,0.55)] backdrop-blur-2xl">
-        {/* Gradient banner */}
-        <div className="sb-auth-banner relative overflow-hidden bg-gradient-to-br from-emerald-500 via-green-500 to-teal-600 px-7 pb-8 pt-7 text-white">
-          <span aria-hidden className="sheen-overlay animate-sheen" />
+      <div className="relative overflow-hidden rounded-[1.75rem] bg-white shadow-[0_40px_80px_-30px_rgba(0,0,0,0.6)] ring-1 ring-black/5">
+        {/* Banner */}
+        <div className="relative overflow-hidden bg-gradient-to-br from-emerald-600 via-emerald-700 to-emerald-900 px-7 pb-7 pt-7 text-white">
+          <span aria-hidden className="absolute -right-10 -top-16 h-44 w-44 rounded-full bg-white/10 blur-2xl" />
           <div className="relative">
             <span className="inline-flex items-center gap-1.5 rounded-full bg-white/20 px-3 py-1 text-xs font-bold uppercase tracking-wide backdrop-blur">
               <Sparkles className="h-3.5 w-3.5" /> Your journey starts here

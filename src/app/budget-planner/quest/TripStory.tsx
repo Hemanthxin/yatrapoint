@@ -7,6 +7,7 @@ import { motion } from "framer-motion";
 import { PlaceImage } from "@/components/app/PlaceImage";
 import { planStopHref } from "@/lib/place-href";
 import { formatINR } from "@/lib/format";
+import { useIsDesktop } from "@/components/app/useIsDesktop";
 import { DAY_NAMES, KIND_EMOJI, KIND_LABEL, assignDays, fmtKm, fmtMinutes, kindOf, teddyLine, type StoryStop } from "./story-text";
 
 interface Totals {
@@ -55,6 +56,8 @@ export function TripStory({
   /** Rendered after the last stop of a day when another day follows (e.g. the night's stay). */
   afterDay?: (day: number) => ReactNode;
 }) {
+  // Desktop reads as a plain, clean itinerary (no story companions); mobile keeps the tale.
+  const plain = useIsDesktop() === true;
   if (stops.length === 0) return null;
   const dayOf = dayOverride && dayOverride.length === stops.length ? dayOverride : assignDays(stops, Math.max(1, days), hours);
   const used = budget > 0 ? Math.min(100, Math.round((totals.cost / budget) * 100)) : 100;
@@ -68,22 +71,28 @@ export function TripStory({
             <i key={i} style={{ left: `${6 + i * 11}%`, animationDelay: `${(i % 5) * 0.45}s` }} />
           ))}
         </div>
-        <p className="ts-ta">Ta-da! Your adventure is ready</p>
-        <h2>The tale of your trip</h2>
+        <p className="ts-ta">{plain ? "Your trip is ready" : "Ta-da! Your adventure is ready"}</p>
+        <h2>{plain ? "Your itinerary" : "The tale of your trip"}</h2>
         <p className="ts-sub">
-          {stops.length} {stops.length === 1 ? "chapter" : "chapters"} · {fmtKm(totals.distanceKm)} of road · {formatINR(totals.cost)} for {people} traveller{people === 1 ? "" : "s"}
+          {stops.length} {plain ? (stops.length === 1 ? "stop" : "stops") : stops.length === 1 ? "chapter" : "chapters"} ·{fmtKm(totals.distanceKm)} of road · {formatINR(totals.cost)} for {people} traveller{people === 1 ? "" : "s"}
         </p>
       </header>
 
       <ol className="ts-trail">
         <motion.li className="ts-node ts-start" variants={rise} initial="hidden" whileInView="show" viewport={{ once: true, amount: 0.4 }} transition={{ duration: 0.6 }}>
-          <span className="ts-dot">🎒</span>
+          <span className="ts-dot">{plain ? "A" : "🎒"}</span>
           <div className="ts-card ts-card-wide">
-            <small>Before the first step</small>
-            <h3>{originLabel ? `The road begins at ${originLabel}` : "The road begins at your door"}</h3>
-            <p>
-              <b>🐻 Teddy</b> laces his boots, <b>🦊 Juno</b> unrolls the map and <b>🦉 Pip</b> checks the purse: {formatINR(budget)} for {people} traveller{people === 1 ? "" : "s"} over {days} {days === 1 ? "day" : "days"}. Off we go!
-            </p>
+            <small>{plain ? "Starting point" : "Before the first step"}</small>
+            <h3>{originLabel ? (plain ? originLabel : `The road begins at ${originLabel}`) : plain ? "Your current location" : "The road begins at your door"}</h3>
+            {plain ? (
+              <p>
+                {formatINR(budget)} budget · {people} traveller{people === 1 ? "" : "s"} · {days} {days === 1 ? "day" : "days"}
+              </p>
+            ) : (
+              <p>
+                <b>🐻 Teddy</b> laces his boots, <b>🦊 Juno</b> unrolls the map and <b>🦉 Pip</b> checks the purse: {formatINR(budget)} for {people} traveller{people === 1 ? "" : "s"} over {days} {days === 1 ? "day" : "days"}. Off we go!
+              </p>
+            )}
           </div>
         </motion.li>
 
@@ -133,18 +142,28 @@ export function TripStory({
                   })()}
                   <div className="ts-txt">
                     <small>
-                      Chapter {i + 1} · {KIND_LABEL[kind]}
+                      {plain ? "Stop" : "Chapter"} {i + 1} · {KIND_LABEL[kind]}
                     </small>
                     <h3>{href ? <Link href={href}>{s.name}</Link> : s.name}</h3>
-                    <p className="ts-teddy">
-                      <span className="ts-who" title="Teddy">🐻</span> {teddyLine(kind, s.name, i)}
-                    </p>
+                    {!plain && (
+                      <p className="ts-teddy">
+                        <span className="ts-who" title="Teddy">🐻</span> {teddyLine(kind, s.name, i)}
+                      </p>
+                    )}
                     <ul className="ts-chips">
-                      <li title="Juno, the navigator">
-                        🦊 {km > 0.05 ? `${fmtKm(km)} · ${fmtMinutes(s.arrivalMinutesFromPrev)} from the last stop` : "right where we are"}
+                      <li title={plain ? "Distance from the previous stop" : "Juno, the navigator"}>
+                        {plain
+                          ? km > 0.05
+                            ? `🚗 ${fmtKm(km)} · ${fmtMinutes(s.arrivalMinutesFromPrev)}`
+                            : "📍 Starting here"
+                          : `🦊 ${km > 0.05 ? `${fmtKm(km)} · ${fmtMinutes(s.arrivalMinutesFromPrev)} from the last stop` : "right where we are"}`}
                       </li>
-                      <li title="Pip, the treasurer">
-                        🦉 {s.stopCost > 0 ? `${formatINR(s.stopCost)} into the ledger` : "free — the coins stay put"}
+                      <li title={plain ? "Cost at this stop" : "Pip, the treasurer"}>
+                        {plain
+                          ? s.stopCost > 0
+                            ? `💳 ${formatINR(s.stopCost)}`
+                            : "🎟 Free entry"
+                          : `🦉 ${s.stopCost > 0 ? `${formatINR(s.stopCost)} into the ledger` : "free — the coins stay put"}`}
                       </li>
                       <li>⏱ about {fmtMinutes(s.idealMinutes)} here</li>
                       {s.rating ? <li>⭐ {s.rating.toFixed(1)}</li> : null}
@@ -167,17 +186,25 @@ export function TripStory({
         })}
 
         <motion.li className="ts-node ts-end" variants={rise} initial="hidden" whileInView="show" viewport={{ once: true, amount: 0.3 }} transition={{ duration: 0.6 }}>
-          <span className="ts-dot">🏡</span>
+          <span className="ts-dot">{plain ? "₹" : "🏡"}</span>
           <div className="ts-card ts-card-wide">
-            <small>Home sweet home</small>
-            <h3>Pip&rsquo;s ledger</h3>
+            <small>{plain ? "Trip total" : "Home sweet home"}</small>
+            <h3>{plain ? "Budget summary" : <>Pip&rsquo;s ledger</>}</h3>
             <div className={`ts-meter ${over ? "is-over" : ""}`} aria-hidden>
               <i style={{ width: `${used}%` }} />
               <b style={{ left: `${used}%` }}>🪙</b>
             </div>
+            {plain ? (
+              <p>
+                {over
+                  ? `This plan is ${formatINR(totals.cost - budget)} over your ${formatINR(budget)} budget.`
+                  : `${formatINR(totals.cost)} of your ${formatINR(budget)} budget — ${formatINR(totals.unspentBudget)} left to spare.`}
+              </p>
+            ) : (
             <p>
               <b>🦉 Pip</b> {over ? `shuffles nervously — this plan runs ${formatINR(totals.cost - budget)} over your ${formatINR(budget)}.` : `tucks ${formatINR(totals.cost)} of your ${formatINR(budget)} into the ledger and keeps ${formatINR(totals.unspentBudget)} safe for chai and souvenirs.`}
             </p>
+            )}
             <ul className="ts-chips">
               <li>⛽ Travel {formatINR(totals.fuelTotal)}</li>
               <li>🎟 Entry {formatINR(totals.entryFeesTotal)}</li>

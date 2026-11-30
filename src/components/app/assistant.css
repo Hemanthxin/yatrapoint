@@ -660,3 +660,119 @@ html:root[data-theme="dark"] .sa-title small {
     transition: none !important;
   }
 }
+
+/* ═══════════════════ DESKTOP (≥1024px) — clean assistant, no mascot ═══════════════════ */
+.sa-mascot-m {
+  display: contents;
+}
+.sa-owl svg.sa-mascot-d,
+.sa-mascot-d {
+  display: none;
+}
+@media (min-width: 1024px) {
+  .sa-mascot-m {
+    display: none;
+  }
+  .sa-owl svg.sa-mascot-d {
+    display: block;
+    width: 52%;
+    height: 52%;
+    margin: auto;
+    color: #fff;
+  }
+  .sa-owl:has(> .sa-mascot-d),
+  .sa-owl:has(> .sa-hover > .sa-mascot-d) {
+    display: grid;
+    place-items: center;
+  }
+  .sa-hover {
+    display: grid;
+    place-items: center;
+    animation: none;
+  }
+
+  /* Launcher — green gradient disc with a soft pulsing halo. */
+  .sa-fab {
+    width: 3.6rem;
+    height: 3.6rem;
+    background: linear-gradient(140deg, #10b981, #047857);
+    box-shadow: 0 12px 28px -8px rgba(4, 120, 87, 0.6), inset 0 1px 0 rgba(255, 255, 255, 0.25);
+    transition: transform 0.35s var(--ease-spring, cubic-bezier(0.34, 1.4, 0.64, 1)), box-shadow 0.3s ease;
+  }
+  .sa-fab:hover {
+    transform: translateY(-3px) scale(1.06) rotate(8deg);
+    box-shadow: 0 18px 36px -10px rgba(4, 120, 87, 0.7);
+  }
+  .sa-fab .sa-owl {
+    width: 100%;
+    height: 100%;
+  }
+  .sa-fab-ring {
+    border-color: rgba(16, 185, 129, 0.55);
+  }
+  .sa-nudge {
+    font-family: var(--font-sans);
+  }
+
+  /* Panel header — solid brand gradient instead of the painted sky. */
+  .sa-head {
+    height: 4.75rem;
+    border-bottom: 0;
+    background: linear-gradient(120deg, #065f46, #047857 55%, #059669);
+  }
+  .sa-sky,
+  .sb-scape.sa-ridges {
+    display: none;
+  }
+  .sa-pip {
+    width: 2.6rem;
+    height: 2.6rem;
+    margin-top: 0;
+    border-radius: 0.85rem;
+    background: rgba(255, 255, 255, 0.16);
+    box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.25);
+    filter: none;
+  }
+  .sa-title p,
+  html:root[data-theme="dark"] .sa-title p {
+    font-family: var(--font-sans);
+    font-size: 1.05rem;
+    font-weight: 700;
+    color: #fff;
+    text-shadow: none;
+  }
+  .sa-title small,
+  html:root[data-theme="dark"] .sa-title small {
+    color: rgba(255, 255, 255, 0.78);
+    text-shadow: none;
+  }
+  .sa-icon {
+    color: #fff;
+    background: rgba(255, 255, 255, 0.14);
+    box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.2);
+  }
+  .sa-icon:not(:disabled):hover {
+    background: rgba(255, 255, 255, 0.26);
+  }
+
+  /* Welcome mark + reply avatar. */
+  .sa-hero-pip {
+    width: 4.25rem;
+    height: 4.25rem;
+    border-radius: 1.4rem;
+    background: linear-gradient(140deg, #10b981, #047857);
+    box-shadow: 0 16px 30px -12px rgba(4, 120, 87, 0.55);
+    filter: none;
+    animation: d-float 6s ease-in-out infinite;
+  }
+  .sa-spark {
+    color: #10b981;
+  }
+  .sa-av {
+    width: 1.9rem;
+    height: 1.9rem;
+    padding: 0;
+    background: linear-gradient(140deg, #10b981, #047857);
+    box-shadow: none;
+  }
+}

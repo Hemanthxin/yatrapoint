@@ -2,7 +2,7 @@
 
 import "./assistant.css";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { X, Send, RotateCcw } from "lucide-react";
+import { X, Send, RotateCcw, Sparkles } from "lucide-react";
 import { useLocation } from "./LocationContext";
 import { Butterfly } from "./journey/characters";
 import { MountainScape, type ScapeLayer } from "@/components/storybook/MountainScape";
@@ -218,7 +218,7 @@ export function SaaferaAssistant() {
           >
             <span aria-hidden className="sa-fab-ring" />
             <span className="sa-owl sa-hover" aria-hidden>
-              <Butterfly />
+              <Mascot />
             </span>
             <span aria-hidden className="sa-dot" />
           </button>
@@ -237,7 +237,7 @@ export function SaaferaAssistant() {
             <div className="sa-head-row">
               <span className={`sa-owl sa-pip ${sending ? "is-busy" : ""}`} aria-hidden>
                 <span className="sa-hover">
-                  <Butterfly />
+                  <Mascot />
                 </span>
               </span>
               <div className="sa-title">
@@ -272,7 +272,7 @@ export function SaaferaAssistant() {
               <div className="sa-hero" aria-hidden>
                 <span className="sa-owl sa-hero-pip">
                   <span className="sa-hover">
-                    <Butterfly />
+                    <Mascot />
                   </span>
                 </span>
                 <i className="sa-spark sa-s1">✦</i>
@@ -369,7 +369,7 @@ export function SaaferaAssistant() {
 function Avatar({ busy }: { busy?: boolean }) {
   return (
     <span className={`sa-av sa-owl ${busy ? "is-busy" : ""}`} aria-hidden>
-      <Butterfly />
+      <Mascot />
     </span>
   );
 }
@@ -456,4 +456,16 @@ function replaceLast(messages: ChatMessage[], patch: Partial<ChatMessage>): Chat
   const copy = [...messages];
   copy[copy.length - 1] = { ...copy[copy.length - 1], role: "assistant", ...patch };
   return copy;
+}
+
+/** Pip the butterfly on phones; a clean sparkle mark on desktop (≥1024px — see assistant.css). */
+function Mascot() {
+  return (
+    <>
+      <span className="sa-mascot-m">
+        <Butterfly />
+      </span>
+      <Sparkles className="sa-mascot-d" strokeWidth={2.2} />
+    </>
+  );
 }

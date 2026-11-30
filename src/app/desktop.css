@@ -1,0 +1,593 @@
+/* ═══════════════════════════════════════════════════════════════════════════
+   SAAFERA DESKTOP — clean, modern travel UI (≥1024px only).
+
+   Replaces the old "painted storybook" skin. Phones/tablets (<1024px) are
+   untouched: every rule here lives inside a min-width:1024px query.
+   Imported AFTER globals.css and unlayered, so it beats both the base
+   neumorphic primitives and Tailwind's @layer utilities.
+
+   Motion language: short, springy and GPU-only (transform + opacity). Every
+   animated thing has a reduced-motion fallback at the bottom of this file.
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+/* Structural layout for the painted <MountainScape/> layers still used by the
+   MOBILE planner/assistant illustrations (carried over from storybook.css —
+   safe at every width, purely positional). */
+.sb-scape,
+.sb-layer {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.sb-layer svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+.sb-backdrop,
+.sb-world {
+  display: none;
+}
+
+/* Shared easing curves (usable at every width; harmless on mobile). */
+:root {
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-spring: cubic-bezier(0.34, 1.4, 0.64, 1);
+}
+
+@media (min-width: 1024px) {
+  /* ───────────────────────── TOKENS — LIGHT ───────────────────────── */
+  html:root:not([data-theme="dark"]) {
+    /* Saafera green, a touch fresher and more saturated for a modern feel. */
+    --br-50: 236 253 245;  --br-100: 209 250 229; --br-200: 167 243 208;
+    --br-300: 110 231 183; --br-400: 52 211 153;  --br-500: 16 185 129;
+    --br-600: 5 150 105;   --br-700: 4 120 87;    --br-800: 6 95 70;
+    --br-900: 6 78 59;     --br-950: 2 44 34;
+
+    --app-bg: #f6f8f7;
+    --surface: #ffffff;
+    --surface-2: #f1f5f3;
+    --text: #0f1a16;
+    --text-soft: #3f4b46;
+    --muted: #6b7a74;
+    --border: #e4e9e6;
+    --accent: #058a63;
+    --accent-2: #04714f;
+    --highlight: #f97316;
+    --nav-bg: rgba(255, 255, 255, 0.86);
+    --ring: rgba(5, 138, 99, 0.18);
+
+    --neu-surface: var(--surface);
+    --neu-light: transparent;
+    --neu-dark: rgba(15, 26, 22, 0.08);
+
+    --d-shadow-sm: 0 1px 2px rgba(15, 26, 22, 0.05), 0 1px 1px rgba(15, 26, 22, 0.03);
+    --d-shadow-md: 0 4px 12px -2px rgba(15, 26, 22, 0.08), 0 2px 4px -2px rgba(15, 26, 22, 0.05);
+    --d-shadow-lg: 0 22px 40px -18px rgba(15, 26, 22, 0.22), 0 8px 16px -8px rgba(15, 26, 22, 0.08);
+
+    color-scheme: light;
+  }
+
+  /* ───────────────────────── TOKENS — DARK ───────────────────────── */
+  html:root[data-theme="dark"] {
+    --br-50: 236 253 245;  --br-100: 209 250 229; --br-200: 167 243 208;
+    --br-300: 110 231 183; --br-400: 52 211 153;  --br-500: 16 185 129;
+    --br-600: 5 150 105;   --br-700: 4 120 87;    --br-800: 6 95 70;
+    --br-900: 6 78 59;     --br-950: 2 44 34;
+
+    --app-bg: #0b1110;
+    --surface: #131b19;
+    --surface-2: #1a2421;
+    --text: #e9f0ed;
+    --text-soft: #c2cec9;
+    --muted: #8a9a94;
+    --border: #24302c;
+    --accent: #34d399;
+    --accent-2: #10b981;
+    --highlight: #fb923c;
+    --nav-bg: rgba(16, 23, 21, 0.86);
+    --ring: rgba(52, 211, 153, 0.22);
+
+    --neu-surface: var(--surface);
+    --neu-light: transparent;
+    --neu-dark: rgba(0, 0, 0, 0.4);
+
+    --d-shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.4);
+    --d-shadow-md: 0 6px 16px -4px rgba(0, 0, 0, 0.5);
+    --d-shadow-lg: 0 24px 44px -18px rgba(0, 0, 0, 0.7);
+
+    color-scheme: dark;
+  }
+
+  /* ───────────────────────── TYPE ───────────────────────── */
+  /* One clean sans everywhere. `font-serif` in older desktop markup now
+     resolves to Inter too, so headings read crisp and app-like. */
+  html:root {
+    --font-serif: var(--font-sans);
+  }
+  body {
+    background-color: var(--app-bg);
+    color: var(--text);
+    letter-spacing: -0.005em;
+    text-rendering: optimizeLegibility;
+  }
+  main h1,
+  main h2 {
+    letter-spacing: -0.025em;
+  }
+  /* Older desktop headings set an accent word in serif italic; with one clean
+     sans that reads as a faux slant, so accents become upright instead. */
+  main :is(h1, h2) .italic,
+  main :is(h1, h2).font-serif .italic {
+    font-style: normal;
+  }
+  ::selection {
+    background: rgb(var(--br-200));
+    color: rgb(var(--br-950));
+  }
+
+  /* ───────────────────────── CANVAS ───────────────────────── */
+  .aurora-canvas {
+    background:
+      radial-gradient(70% 50% at 100% 0%, rgb(var(--br-100) / 0.55), transparent 60%),
+      radial-gradient(50% 40% at 0% 100%, rgba(253, 186, 116, 0.12), transparent 60%),
+      var(--app-bg) !important;
+  }
+  html:root[data-theme="dark"] .aurora-canvas {
+    background:
+      radial-gradient(60% 45% at 100% 0%, rgba(16, 185, 129, 0.12), transparent 60%),
+      var(--app-bg) !important;
+  }
+  .blueprint,
+  .cursor-halo {
+    display: none !important;
+  }
+
+  /* ───────────────────────── CARDS ───────────────────────── */
+  /* The base theme is neumorphic (cream-on-cream double shadows). Desktop
+     gets clean white cards with a hairline border and a soft drop shadow. */
+  .card,
+  :is(
+      .border-slate-100,
+      .border-slate-200,
+      .border-slate-300,
+      .border-emerald-200,
+      .border-emerald-200\/60,
+      .border-emerald-300
+    ).bg-white:not(input):not(textarea):not(select),
+  .border-slate-200.bg-slate-50:not(input):not(textarea):not(select) {
+    background: var(--surface) !important;
+    border: 1px solid var(--border) !important;
+    box-shadow: var(--d-shadow-sm) !important;
+  }
+  .card {
+    border-radius: 1.25rem;
+  }
+  /* Retire the corner "registration ticks" — they read as noise here. */
+  .card::before,
+  .card::after,
+  .ticks::before,
+  .ticks::after {
+    display: none !important;
+  }
+
+  /* Lift-on-hover: rises, shadow deepens, any photo inside zooms gently. */
+  .card-hover {
+    transition: transform 0.45s var(--ease-out), box-shadow 0.45s var(--ease-out), border-color 0.3s ease !important;
+    will-change: transform;
+  }
+  .card-hover:hover {
+    transform: translateY(-4px);
+    box-shadow: var(--d-shadow-lg) !important;
+    border-color: rgb(var(--br-200)) !important;
+  }
+  html:root[data-theme="dark"] .card-hover:hover {
+    border-color: rgb(var(--br-800)) !important;
+  }
+  .card-hover img {
+    transition: transform 0.9s var(--ease-out);
+  }
+  .card-hover:hover img {
+    transform: scale(1.06);
+  }
+
+  /* ───────────────────────── BUTTONS ───────────────────────── */
+  .btn-primary {
+    position: relative;
+    overflow: hidden;
+    isolation: isolate;
+    border-radius: 0.85rem;
+    background: var(--accent);
+    color: #fff;
+    font-weight: 600;
+    box-shadow: 0 1px 2px rgba(5, 80, 58, 0.25), 0 6px 16px -6px rgb(var(--br-600) / 0.55);
+    transition: transform 0.25s var(--ease-spring), box-shadow 0.3s var(--ease-out), background-color 0.2s ease;
+  }
+  html:root[data-theme="dark"] .btn-primary {
+    color: #04261b;
+  }
+  /* Light sweep across the button on hover. */
+  .btn-primary::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background: linear-gradient(110deg, transparent 30%, rgba(255, 255, 255, 0.28) 50%, transparent 70%);
+    transform: translateX(-120%);
+    transition: transform 0.7s var(--ease-out);
+  }
+  .btn-primary:hover {
+    background: var(--accent-2);
+    transform: translateY(-2px);
+    box-shadow: 0 2px 4px rgba(5, 80, 58, 0.2), 0 14px 26px -10px rgb(var(--br-600) / 0.6);
+  }
+  .btn-primary:hover::after {
+    transform: translateX(120%);
+  }
+  .btn-primary:active {
+    transform: translateY(0) scale(0.97);
+  }
+  .btn-secondary {
+    border-radius: 0.85rem;
+    background: var(--surface);
+    color: var(--text);
+    border: 1px solid var(--border);
+    box-shadow: var(--d-shadow-sm);
+    transition: transform 0.25s var(--ease-spring), box-shadow 0.3s var(--ease-out), border-color 0.2s ease, color 0.2s ease;
+  }
+  .btn-secondary:hover {
+    color: var(--accent);
+    border-color: rgb(var(--br-300));
+    transform: translateY(-2px);
+    box-shadow: var(--d-shadow-md);
+  }
+  .btn-secondary:active {
+    transform: scale(0.97);
+    box-shadow: var(--d-shadow-sm);
+  }
+
+  /* ───────────────────────── FIELDS ───────────────────────── */
+  .input,
+  :is(input, textarea, select):is(.border-slate-100, .border-slate-200, .border-slate-300).bg-white,
+  :is(input, textarea, select).border-slate-200.bg-slate-50 {
+    background: var(--surface) !important;
+    color: var(--text);
+    border: 1px solid var(--border) !important;
+    border-radius: 0.8rem;
+    box-shadow: var(--d-shadow-sm) !important;
+    transition: border-color 0.2s ease, box-shadow 0.25s var(--ease-out);
+  }
+  .input:hover,
+  :is(input, textarea, select):is(.border-slate-100, .border-slate-200, .border-slate-300).bg-white:hover {
+    border-color: rgb(var(--br-200)) !important;
+  }
+  .input:focus,
+  :is(input, textarea, select):is(.border-slate-100, .border-slate-200, .border-slate-300).bg-white:focus,
+  :is(input, textarea, select).border-slate-200.bg-slate-50:focus {
+    outline: none;
+    border-color: var(--accent) !important;
+    box-shadow: 0 0 0 4px var(--ring) !important;
+  }
+
+  /* ───────────────────────── CHROME ───────────────────────── */
+  .glass,
+  .glass-strong {
+    background: var(--nav-bg) !important;
+    -webkit-backdrop-filter: saturate(1.6) blur(14px);
+    backdrop-filter: saturate(1.6) blur(14px);
+  }
+  header.glass-strong {
+    box-shadow: none !important;
+    border-bottom: 1px solid var(--border) !important;
+  }
+  /* Slimmer, calmer news ticker. */
+  .marquee-mask {
+    background: linear-gradient(90deg, #04392b, #065f46 50%, #04392b) !important;
+  }
+
+  /* Sidebar — white rail, pill-shaped active item that slides in. */
+  aside.fixed.inset-y-0.left-0 {
+    background: var(--surface) !important;
+    border-right: 1px solid var(--border) !important;
+  }
+  aside.fixed.inset-y-0.left-0 nav a {
+    transition: background-color 0.25s ease, color 0.2s ease, transform 0.3s var(--ease-out);
+  }
+  aside.fixed.inset-y-0.left-0 nav a:hover {
+    transform: translateX(3px);
+  }
+  aside.fixed.inset-y-0.left-0 nav a[aria-current="page"] {
+    background: rgb(var(--br-50));
+    color: var(--accent);
+  }
+  html:root[data-theme="dark"] aside.fixed.inset-y-0.left-0 nav a[aria-current="page"] {
+    background: rgb(var(--br-500) / 0.12);
+  }
+
+  /* ───────────────────────── DETAILS ───────────────────────── */
+  *::-webkit-scrollbar {
+    width: 10px;
+    height: 10px;
+  }
+  *::-webkit-scrollbar-track {
+    background: transparent;
+  }
+  *::-webkit-scrollbar-thumb {
+    background: rgb(var(--br-900) / 0.18);
+    border-radius: 999px;
+    border: 3px solid transparent;
+    background-clip: padding-box;
+  }
+  *::-webkit-scrollbar-thumb:hover {
+    background: rgb(var(--br-700) / 0.4);
+    background-clip: padding-box;
+    border: 3px solid transparent;
+  }
+  :focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+
+  /* Leftover storybook class names render as plain labels. */
+  .sb-eyebrow {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    font-size: 0.75rem;
+    font-weight: 700;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--accent);
+  }
+
+  /* ───────────────────────── TRIP PLANNER RESULT (TripStory) ─────────────────
+     The itinerary keeps its layout but loses the parchment, ribbons and
+     lanterns: white cards, a clean timeline, green step dots. */
+  .ts,
+  .ql,
+  .q-coins,
+  .q-days,
+  .q-people {
+    --q-ink: var(--text);
+    --q-soft: var(--text-soft);
+    --q-ring: var(--border);
+    --q-paper: var(--surface);
+    --q-paper2: var(--surface);
+    --q-accent: var(--accent);
+    --ink: 15 26 22;
+    --shadow: 15 26 22;
+    --gold: var(--br-500);
+  }
+  .ts-head {
+    border-radius: 1.5rem;
+    background:
+      radial-gradient(80% 140% at 100% 0%, rgb(var(--br-100) / 0.8), transparent 60%),
+      var(--surface);
+    border: 1px solid var(--border);
+    box-shadow: var(--d-shadow-sm);
+    text-align: left;
+    padding: 1.75rem 2rem;
+  }
+  .ts-lanterns {
+    display: none;
+  }
+  .ts-ta {
+    font-family: var(--font-sans);
+    font-size: 0.75rem;
+    font-weight: 700;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--accent);
+  }
+  .ts-head h2 {
+    font-weight: 800;
+    letter-spacing: -0.025em;
+  }
+  .ts-sub {
+    font-style: normal;
+  }
+  .ts-trail::before {
+    border-left: 2px dashed rgb(var(--br-300));
+  }
+  .ts-dot {
+    font-style: normal;
+    font-size: 1rem;
+    color: #fff;
+    background: var(--accent);
+    box-shadow: 0 0 0 5px var(--app-bg), 0 0 0 6px rgb(var(--br-200));
+  }
+  .ts-card {
+    border-radius: 1.25rem;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    box-shadow: var(--d-shadow-sm);
+    transition: transform 0.45s var(--ease-out), box-shadow 0.45s var(--ease-out);
+  }
+  .ts-card:hover {
+    transform: translateY(-3px);
+    box-shadow: var(--d-shadow-lg);
+  }
+  .ts-card small {
+    font-style: normal;
+    font-weight: 700;
+    font-size: 0.72rem;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--accent);
+  }
+  .ts-card h3 {
+    font-weight: 700;
+    letter-spacing: -0.015em;
+  }
+  .ts-pic {
+    border-radius: 0.9rem;
+    box-shadow: none;
+    margin: 0;
+  }
+  .ts-pic em {
+    display: none;
+  }
+  .ts-link:hover {
+    transform: none;
+  }
+  .ts-pic img {
+    transition: transform 0.9s var(--ease-out);
+  }
+  .ts-card:hover .ts-pic img {
+    transform: scale(1.07);
+  }
+  .ts-chips li,
+  .ql-chips li {
+    background: var(--surface-2);
+    box-shadow: none;
+    border: 1px solid var(--border);
+    font-weight: 600;
+  }
+  .ts-day span {
+    font-family: var(--font-sans);
+    font-style: normal;
+    font-weight: 700;
+    font-size: 0.85rem;
+    letter-spacing: 0.04em;
+    color: var(--accent);
+    background: rgb(var(--br-50));
+    border: 1px solid rgb(var(--br-200));
+    border-radius: 999px;
+    clip-path: none;
+    padding: 0.35rem 1.1rem;
+  }
+  html:root[data-theme="dark"] .ts-day span {
+    background: rgb(var(--br-500) / 0.12);
+    border-color: rgb(var(--br-800));
+  }
+
+  /* ───────────────────────── MOTION UTILITIES ───────────────────────── */
+  /* Staggered rise-in for hero copy: add .d-rise and a --d (index) var. */
+  .d-rise {
+    animation: d-rise 0.9s var(--ease-out) both;
+    animation-delay: calc(var(--d, 0) * 90ms + 120ms);
+  }
+  @keyframes d-rise {
+    from {
+      opacity: 0;
+      transform: translateY(22px);
+      filter: blur(6px);
+    }
+    to {
+      opacity: 1;
+      transform: none;
+      filter: none;
+    }
+  }
+  /* Gradient-shimmer word for headline accents. */
+  .d-shine {
+    background: linear-gradient(100deg, #6ee7b7 0%, #fde68a 35%, #6ee7b7 70%);
+    background-size: 220% 100%;
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+    animation: d-shine 6s linear infinite;
+  }
+  @keyframes d-shine {
+    to {
+      background-position: -220% 0;
+    }
+  }
+  /* Underline that grows from the left on hover. */
+  .d-link {
+    background: linear-gradient(currentColor, currentColor) 0 100% / 0 1.5px no-repeat;
+    transition: background-size 0.4s var(--ease-out), color 0.2s ease;
+  }
+  .d-link:hover {
+    background-size: 100% 1.5px;
+  }
+  /* Icon tile that pops + tilts on parent hover. */
+  .group:hover .d-pop {
+    transform: translateY(-2px) rotate(-6deg) scale(1.08);
+  }
+  .d-pop {
+    transition: transform 0.45s var(--ease-spring), background-color 0.3s ease, color 0.3s ease;
+  }
+  /* Arrow that nudges right on parent hover. */
+  .group:hover .d-nudge {
+    transform: translateX(4px);
+  }
+  .d-nudge {
+    transition: transform 0.35s var(--ease-spring);
+  }
+  /* Infinite horizontal rail (duplicate the track once). */
+  .d-rail {
+    display: flex;
+    width: max-content;
+    animation: d-rail 48s linear infinite;
+  }
+  .d-rail:hover {
+    animation-play-state: paused;
+  }
+  @keyframes d-rail {
+    to {
+      transform: translateX(-50%);
+    }
+  }
+  /* Soft floating bob for small hero badges. */
+  .d-float {
+    animation: d-float 6s ease-in-out infinite;
+  }
+  @keyframes d-float {
+    50% {
+      transform: translateY(-8px);
+    }
+  }
+  /* Hero slide progress bar. */
+  @keyframes d-progress {
+    from {
+      transform: scaleX(0);
+    }
+    to {
+      transform: scaleX(1);
+    }
+  }
+  /* Scroll cue dot. */
+  .d-cue {
+    animation: d-cue 1.8s var(--ease-out) infinite;
+  }
+  @keyframes d-cue {
+    0% {
+      transform: translateY(0);
+      opacity: 0;
+    }
+    30% {
+      opacity: 1;
+    }
+    100% {
+      transform: translateY(12px);
+      opacity: 0;
+    }
+  }
+}
+
+/* Reduced motion: keep the look, drop the movement. */
+@media (min-width: 1024px) and (prefers-reduced-motion: reduce) {
+  .d-rise,
+  .d-shine,
+  .d-rail,
+  .d-float,
+  .d-cue {
+    animation: none !important;
+  }
+  .card-hover,
+  .card-hover img,
+  .btn-primary,
+  .btn-primary::after,
+  .ts-card,
+  .ts-pic img {
+    transition: none !important;
+  }
+  .card-hover:hover,
+  .card-hover:hover img,
+  .ts-card:hover {
+    transform: none !important;
+  }
+}
