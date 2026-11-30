@@ -107,7 +107,9 @@ const createGroupTripSchema = z.object({
   startLabel: z.string().min(2).max(200),
   startLatitude: z.number().gte(-90).lte(90).optional(),
   startLongitude: z.number().gte(-180).lte(180).optional(),
-  destinationState: z.string().min(1).max(80),
+  // Optional: a group can decide where to go together. The DB column is NOT
+  // NULL, so "no state yet" is stored as an empty string.
+  destinationState: z.string().max(80).optional().default(""),
   destinationDistrict: z.string().max(80).optional(),
   destinationLabel: z.string().min(1).max(200),
   startDate: z.string().max(10).optional(),
@@ -146,7 +148,7 @@ export async function createGroupTrip(
           startLabel: d.startLabel,
           startLatitude: d.startLatitude != null ? String(d.startLatitude) : null,
           startLongitude: d.startLongitude != null ? String(d.startLongitude) : null,
-          destinationState: d.destinationState,
+          destinationState: d.destinationState ?? "",
           destinationDistrict: d.destinationDistrict || null,
           destinationLabel: d.destinationLabel,
           startDate: d.startDate || null,

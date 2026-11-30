@@ -29,7 +29,7 @@ export default async function GroupTripHubPage({ params }: PageProps) {
   const [members, suggestions, popularPlaces] = await Promise.all([
     listMembers(trip.id),
     listSuggestionsWithVotes(trip.id, u.id ?? ""),
-    listDestinations({ state: trip.destinationState, district: trip.destinationDistrict ?? undefined, limit: 20 }),
+    listDestinations({ state: trip.destinationState || undefined, district: trip.destinationDistrict ?? undefined, limit: 20 }),
   ]);
 
   const itinerary = trip.itineraryJson ? JSON.parse(trip.itineraryJson) : null;

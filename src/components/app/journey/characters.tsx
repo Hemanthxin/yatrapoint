@@ -161,3 +161,58 @@ export function Butterfly() {
     </svg>
   );
 }
+
+// Pip as an owl — used ONLY by the Saafera Assistant (chat launcher and
+// replies). Everywhere else in the app Pip is the butterfly above.
+/** Pip the owl — keeps the coins. Hovers; wings beat continuously. */
+export function Owl() {
+  return (
+    <svg viewBox="0 0 140 150" className="jr-char-svg" aria-hidden>
+      <g filter="url(#sb-rough)" stroke="#4a3220" strokeWidth="2" strokeLinejoin="round">
+        {/* wings (behind) */}
+        <g className="ow-wing ow-wing-l" style={{ transformOrigin: "40px 84px" }}>
+          <path d="M42 66C10 70 -2 100 10 126C26 122 44 108 50 92Z" fill="#6f5233" />
+          <path d="M18 112l8 -10M28 106l8 -10" stroke="#9a7a52" strokeWidth="2.4" fill="none" />
+        </g>
+        <g className="ow-wing ow-wing-r" style={{ transformOrigin: "100px 84px" }}>
+          <path d="M98 66C130 70 142 100 130 126C114 122 96 108 90 92Z" fill="#6f5233" />
+          <path d="M122 112l-8 -10M112 106l-8 -10" stroke="#9a7a52" strokeWidth="2.4" fill="none" />
+        </g>
+        {/* body */}
+        <ellipse cx="70" cy="86" rx="37" ry="43" fill="#9a7650" />
+        <ellipse cx="70" cy="100" rx="24" ry="30" fill="#ead3a8" stroke="none" />
+        {[0, 1, 2].map((r) =>
+          [0, 1, 2].map((c) => (
+            <path key={`${r}${c}`} d={`M${54 + c * 16 - (r % 2) * 8} ${88 + r * 12}q8 8 16 0`} fill="none" stroke="#b8985f" strokeWidth="2" />
+          )),
+        )}
+        {/* ear tufts */}
+        <path d="M40 54L36 28L58 46Z" fill="#7a5a3a" />
+        <path d="M100 54L104 28L82 46Z" fill="#7a5a3a" />
+        {/* face */}
+        <circle cx="54" cy="64" r="19" fill="#fff3d6" />
+        <circle cx="86" cy="64" r="19" fill="#fff3d6" />
+        <g className="ow-eyes" style={{ transformOrigin: "70px 64px" }}>
+          {/* .ow-look can be nudged from outside so the owl's gaze follows the pointer */}
+          <g className="ow-look">
+            <circle cx="56" cy="65" r="9" fill="#2a170d" stroke="none" />
+            <circle cx="84" cy="65" r="9" fill="#2a170d" stroke="none" />
+            <circle cx="59" cy="62" r="2.6" fill="#fff" stroke="none" />
+            <circle cx="87" cy="62" r="2.6" fill="#fff" stroke="none" />
+          </g>
+        </g>
+        <path d="M70 72L63 82L70 90L77 82Z" fill="#f09a3a" />
+        {/* coin pouch */}
+        <g>
+          <path d="M70 118c-8 0 -14 4 -14 11h28c0 -7 -6 -11 -14 -11Z" fill="#8a5a2c" />
+          <circle cx="70" cy="126" r="9.5" fill="#f1cf6a" stroke="#8a6a1c" />
+          <text x="70" y="130.5" textAnchor="middle" fontSize="12" fontWeight="700" fill="#7a5a10" stroke="none">
+            ₹
+          </text>
+        </g>
+        {/* feet */}
+        <path d="M54 128l-4 12m4 -12l0 12m4 -12l4 12M86 128l-4 12m4 -12l0 12m4 -12l4 12" stroke="#f09a3a" strokeWidth="3" strokeLinecap="round" fill="none" />
+      </g>
+    </svg>
+  );
+}

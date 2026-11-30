@@ -79,7 +79,7 @@ export function TermsOfServiceContent() {
       <InfoSection title="8. Termination">
         <p>
           You may stop using the Service and delete your account at any time from Settings →
-          Danger Zone. We may suspend or terminate access if you violate these terms or
+          Delete account. We may suspend or terminate access if you violate these terms or
           misuse the Service.
         </p>
       </InfoSection>

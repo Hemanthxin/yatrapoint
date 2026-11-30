@@ -5,11 +5,7 @@ import { AppShell } from "@/components/app/AppShell";
 import { getDashboardStats, listUpcomingTrips } from "@/lib/queries/trip-plans";
 import { listDestinations } from "@/lib/queries/destinations";
 import { listPopularCityPlaces } from "@/lib/queries/city-places";
-import { MobileDashboard } from "./MobileDashboard";
 import { DesktopDashboard } from "./DesktopDashboard";
-import { DashboardIntro } from "@/components/app/dashboard/DashboardIntro";
-import { ResponsiveSwitch } from "@/components/app/ResponsiveSwitch";
-import { daysUntil, festivalsByNextOccurrence, formatFestivalDate } from "@/lib/festivals";
 
 export default async function DashboardPage() {
   const session = await auth();
@@ -30,36 +26,19 @@ export default async function DashboardPage() {
     listUpcomingTrips(u.id ?? ""),
   ]);
 
-  // The genuinely next festival, for the dashboard's festival card.
-  const nextFest = festivalsByNextOccurrence()[0];
-  const festival = nextFest
-    ? { name: nextFest.name, dateLabel: formatFestivalDate(nextFest.nextISO), emoji: nextFest.emoji, days: daysUntil(nextFest.nextISO), iso: nextFest.nextISO }
-    : null;
 
   return (
     <AppShell userLabel={displayName} userImage={u.image}>
-      {/* Only ONE of these ever mounts — a CSS-hidden tree would still run its
-          effects, fire its API calls and preload its images. */}
-      <ResponsiveSwitch
-        mobile={
-          // Mobile (< lg): bespoke app UI, unchanged
-          <>
-            <DashboardIntro />
-            <MobileDashboard firstName={firstName} stats={stats} citySeed={citySeed} popularTrips={popularTrips} />
-          </>
-        }
-        desktop={
-          // Desktop (≥ lg): clean travel dashboard — photo hero with search,
-          // quick actions, popular places, nearby places and a widgets rail.
-          <DesktopDashboard
-            firstName={firstName}
-            stats={stats}
-            citySeed={citySeed}
-            popularTrips={popularTrips}
-            upcoming={upcoming}
-            festival={festival}
-          />
-        }
+      {/* One dashboard on every screen size — the clean travel dashboard
+          (photo hero with search, quick actions, popular and nearby places,
+          widgets). Its classes lay it out for phones and switch to the
+          desktop layout at lg. */}
+      <DesktopDashboard
+        firstName={firstName}
+        stats={stats}
+        citySeed={citySeed}
+        popularTrips={popularTrips}
+        upcoming={upcoming}
       />
     </AppShell>
   );

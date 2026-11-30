@@ -55,6 +55,8 @@ See [.env.example](.env.example). The required ones to start:
 | `OTP_PROVIDER` | yes | `mock` (default) or `msg91` |
 | `VAPID_PUBLIC_KEY` / `VAPID_PRIVATE_KEY` / `VAPID_SUBJECT` | for car-booking push alerts | Web Push keys — generate once with `npx web-push generate-vapid-keys`; subject is `mailto:you@domain`. Without them alerts fall back to polling |
 | `SAAFERA_URL` | driver app only | (set on the Saafera Captain app) the live Saafera origin it talks to |
+| `ANTHROPIC_API_KEY` | optional | Lets Claude write the Saafera Assistant's (Pip's) replies from the app's own lookups — natural follow-ups and replies in the traveller's language. Without it the assistant uses its built-in rule-based answers |
+| `SAAFERA_ASSISTANT_MODEL` | optional | Claude model for the assistant (default `claude-opus-5-5`) |
 
 ### OTP in dev (mock provider)
 

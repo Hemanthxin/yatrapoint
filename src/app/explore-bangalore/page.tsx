@@ -32,7 +32,7 @@ export default async function ExploreBangalorePage() {
           <Sparkles className="h-3 w-3" /> Near you
         </span>
         <h1 className="mt-2 text-2xl font-extrabold tracking-tight text-slate-900">
-          Explore <span className="text-gradient">Bengaluru</span>
+          Places <span className="text-gradient">near you</span>
         </h1>
         <p className="mt-0.5 text-xs font-medium text-slate-500">
           Places near you, sorted by distance.
@@ -44,7 +44,7 @@ export default async function ExploreBangalorePage() {
         <PageHero
           eyebrow="Near you"
           icon={Sparkles}
-          title={<>Explore <span className="italic">Bengaluru</span></>}
+          title={<>Places <span className="italic">near you</span></>}
           subtitle="Restaurants, malls, temples, parks, museums and more — sorted by distance from you."
           backgroundImage="/explore-bangalore-hero-bg.jpg"
         />

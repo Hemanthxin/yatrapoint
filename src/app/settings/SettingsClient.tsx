@@ -230,11 +230,11 @@ export function SettingsClient({ initial }: { initial: Initial }) {
         </div>
       </section>
 
-      {/* Danger Zone — GitHub-style account deletion, gated behind typing a
+      {/* Delete account — GitHub-style account deletion, gated behind typing a
           confirmation phrase so it can't be triggered by a stray click. */}
-      <section id="danger-zone" className="rounded-3xl border border-rose-200 bg-rose-50/50 p-5 shadow-sm sm:p-6">
+      <section id="delete-account" className="rounded-3xl border border-rose-200 bg-rose-50/50 p-5 shadow-sm sm:p-6">
         <h2 className="flex items-center gap-2 text-sm font-extrabold uppercase tracking-wide text-rose-600">
-          <AlertTriangle className="h-4 w-4" /> Danger Zone
+          <AlertTriangle className="h-4 w-4" /> Delete account
         </h2>
 
         {!deleteOpen ? (

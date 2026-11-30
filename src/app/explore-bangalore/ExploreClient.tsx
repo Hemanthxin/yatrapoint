@@ -13,6 +13,7 @@ import {
 } from "lucide-react";
 
 import type { CityPlace } from "@/lib/db/schema";
+import type { NearPlace } from "@/app/api/nearby-places/route";
 import { useLocation } from "@/components/app/LocationContext";
 import { sortByUserDistance } from "@/lib/nearby-utils";
 import { PlaceDeduper, SOURCE_PRIORITY } from "@/lib/place-dedup";
@@ -123,12 +124,32 @@ const OVERPASS_TO_GROUP: Record<string, string> = {
   theatre: "amusement",
 };
 
+// Rows from /api/nearby-places come from the whole catalogue (a destination
+// or a day trip as well as a city place), so each carries the catalogue it
+// belongs to, which decides the detail page it opens. Linking every one to
+// /explore-bangalore/<slug> sent destinations and day trips to a 404.
+type SeedPlace = CityPlace & { source?: NearPlace["source"] };
+
+function detailHref(p: SeedPlace): string {
+  if (p.source === "destination") return `/destinations/${p.slug}`;
+  if (p.source === "nearby") return `/one-day-trips/${p.slug}`;
+  return `/explore-bangalore/${p.slug}`;
+}
+
 interface ExploreClientProps {
   seed: CityPlace[];
 }
 
 export function ExploreClient({ seed }: ExploreClientProps) {
-  const { coords, status, isFallback } = useLocation();
+  const { coords, status } = useLocation();
+  // Only a real fix (device or a manually picked spot) counts. Without one,
+  // `coords` is the Bengaluru placeholder, and listing places around it as
+  // "near you" is exactly the wrong-nearby-places bug.
+  const located = status === "granted";
+  // ~1 km grid: GPS refinement keeps handing out new coords for a few
+  // seconds after a fix, and refetching on every tick aborted each request
+  // before it could land.
+  const coordKey = `${coords.lat.toFixed(2)},${coords.lng.toFixed(2)}`;
   const [group, setGroup] = useState<string>("all");
   const [radiusKm, setRadiusKm] = useState(8);
   const [query, setQuery] = useState("");
@@ -138,12 +159,15 @@ export function ExploreClient({ seed }: ExploreClientProps) {
   // Curated places WITHIN the chosen radius, pulled from the FULL catalogue by a
   // bounding-box API (not the small popularity slice the page ships for first
   // paint). Populated once we have the user's location.
-  const [nearbySeed, setNearbySeed] = useState<CityPlace[] | null>(null);
+  const [nearbySeed, setNearbySeed] = useState<SeedPlace[] | null>(null);
 
   // Pull Overpass data whenever group / location / radius changes (except for
   // "all" — too broad an Overpass query; for "all" we use just the seed).
   useEffect(() => {
-    if (status === "prompting" || status === "idle") return;
+    if (!located) {
+      setOverpass([]);
+      return;
+    }
     const target = GROUPS.find((g) => g.slug === group);
     if (!target || target.overpass.length === 0) {
       setOverpass([]);
@@ -172,14 +196,15 @@ export function ExploreClient({ seed }: ExploreClientProps) {
       })
       .finally(() => setLoading(false));
     return () => ctrl.abort();
-  }, [group, radiusKm, coords.lat, coords.lng, status]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [group, radiusKm, coordKey, located]);
 
   // Pull the full set of curated places WITHIN the chosen radius (bounding-box
   // API) whenever location, radius or category changes — so "within 8 km"
   // really shows everything within 8 km, not just the popularity slice
   // shipped for paint.
   useEffect(() => {
-    if (status === "prompting" || status === "idle") return;
+    if (!located) return;
     const ctrl = new AbortController();
     const kinds = GROUP_TO_SEED_KINDS[group];
     const params = new URLSearchParams({
@@ -196,18 +221,20 @@ export function ExploreClient({ seed }: ExploreClientProps) {
     fetch(`/api/nearby-places?${params}`, { signal: ctrl.signal })
       .then((r) => r.json())
       .then((data) => {
-        if (data?.ok && Array.isArray(data.places)) setNearbySeed(data.places);
+        if (data?.ok && Array.isArray(data.places)) setNearbySeed(data.places as SeedPlace[]);
       })
       .catch(() => {
         /* keep the first-paint seed */
       });
     return () => ctrl.abort();
-  }, [coords.lat, coords.lng, radiusKm, status, group]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [coordKey, radiusKm, located, group]);
 
   // Build a unified list: seed + Overpass, dedup by lat/lng proximity, sort by distance.
   const unified = useMemo(() => {
+    if (!located) return [];
     // Prefer the within-radius set from the API; fall back to the shipped seed.
-    const seedSource = nearbySeed ?? seed;
+    const seedSource: SeedPlace[] = nearbySeed ?? seed;
     const seedFiltered = seedSource.filter((s) => {
       if (group === "all") return true;
       const g = SEED_KIND_TO_GROUP[s.kind];
@@ -262,7 +289,7 @@ export function ExploreClient({ seed }: ExploreClientProps) {
       });
     }
     return withinRadius;
-  }, [seed, nearbySeed, overpass, group, coords, query, radiusKm]);
+  }, [located, seed, nearbySeed, overpass, group, coords, query, radiusKm]);
 
   return (
     <div className="mt-4 flex flex-col">
@@ -321,7 +348,9 @@ export function ExploreClient({ seed }: ExploreClientProps) {
       </div>
 
       <p className="order-3 mt-2 text-xs font-medium text-slate-500">
-        {loading ? (
+        {!located ? (
+          <>Waiting for your location…</>
+        ) : loading ? (
           <span className="inline-flex items-center gap-1">
             <Loader2 className="h-3 w-3 animate-spin" /> Finding places near you…
           </span>
@@ -332,7 +361,18 @@ export function ExploreClient({ seed }: ExploreClientProps) {
         )}
       </p>
 
-      {unified.length === 0 && !loading ? (
+      {!located ? (
+        <EmptyState
+          className="order-4 mt-6"
+          illustration={NoDataIllustration}
+          title={status === "prompting" || status === "idle" ? "Finding where you are…" : "We need your location."}
+          description={
+            status === "prompting" || status === "idle"
+              ? "Nearby places appear as soon as your location is known."
+              : "Allow location access, or set your location manually above, to see what is genuinely near you."
+          }
+        />
+      ) : unified.length === 0 && !loading ? (
         <EmptyState
           className="order-4 mt-6"
           illustration={NoDataIllustration}
@@ -358,7 +398,7 @@ function SeedCard({
   place,
   userDistanceKm,
 }: {
-  place: CityPlace;
+  place: SeedPlace;
   userDistanceKm: number;
 }) {
   const groupSlug = SEED_KIND_TO_GROUP[place.kind] ?? "heritage";
@@ -381,7 +421,7 @@ function SeedCard({
         <div className="flex items-start justify-between gap-2">
           <div className="min-w-0">
             <p className="text-xs font-bold uppercase tracking-wide text-emerald-700">
-              ★ Curated · {place.kind}
+              ★ Curated{place.kind ? ` · ${place.kind.replace(/_/g, " ")}` : ""}
             </p>
             <p className="mt-0.5 text-[15px] font-extrabold tracking-tight text-slate-900 lg:text-base">{place.name}</p>
             <p className="text-xs font-medium text-slate-500">{place.area ?? place.city}</p>
@@ -427,7 +467,7 @@ function SeedCard({
         </div>
         <div className="mt-3 flex flex-wrap gap-2">
           <Link
-            href={`/explore-bangalore/${place.slug}`}
+            href={detailHref(place)}
             className="inline-flex min-h-[44px] items-center rounded-full bg-gradient-to-r from-emerald-500 to-green-600 px-5 text-sm font-bold text-white shadow-md shadow-emerald-500/30 transition hover:scale-[1.03] active:scale-95 lg:h-9 lg:min-h-0 lg:px-4 lg:text-xs"
           >
             Details

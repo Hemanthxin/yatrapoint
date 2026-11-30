@@ -179,6 +179,33 @@ interface PlanResponse {
 
 const PLAN_STORAGE_KEY = "yatra-point/multi-stop-plan";
 const PLAN_CACHE_KEY = "yatra-point/budget-plan-cache";
+// Stop ids shown in recent plans for the SAME inputs. Regenerate used to steer
+// away from only the plan on screen, so it bounced between two plans (A, B, A,
+// B…); remembering the last few plans keeps every new one genuinely different
+// until the pool of candidates is used up.
+const RECENT_STOPS_KEY = "yatra-point/budget-plan-recent";
+const RECENT_STOPS_MAX = 45;
+
+function readRecentStops(sig: string): string[] {
+  try {
+    const raw = sessionStorage.getItem(RECENT_STOPS_KEY);
+    if (!raw) return [];
+    const v = JSON.parse(raw) as { sig?: string; ids?: unknown };
+    return v?.sig === sig && Array.isArray(v.ids) ? v.ids.filter((x): x is string => typeof x === "string") : [];
+  } catch {
+    return [];
+  }
+}
+
+function rememberRecentStops(sig: string, ids: string[]) {
+  try {
+    // Newest first, de-duplicated, capped (the API accepts at most 50).
+    const merged = [...new Set([...ids, ...readRecentStops(sig)])].slice(0, RECENT_STOPS_MAX);
+    sessionStorage.setItem(RECENT_STOPS_KEY, JSON.stringify({ sig, ids: merged }));
+  } catch {
+    // ignore (private mode / quota)
+  }
+}
 const SAVED_TRIPS_KEY = "yatra-point/saved-trips";
 
 export interface LivePlanProps {
@@ -208,6 +235,12 @@ export interface LivePlanProps {
   // the traveller, and the compass direction to head ("any" = full circle).
   minDistanceKm?: number;
   direction?: string;
+  // Restore the plan cached for these inputs instead of generating one. True
+  // only when coming BACK to the page; a fresh "Plan my trip" submit passes
+  // false so it always produces a new plan (it used to silently reload the
+  // cached one whenever the inputs were unchanged — the "same plan again and
+  // again" bug).
+  restoreCached?: boolean;
 }
 
 export function LivePlan({
@@ -227,6 +260,7 @@ export function LivePlan({
   mode = "any",
   minDistanceKm = 0,
   direction = "any",
+  restoreCached = true,
 }: LivePlanProps) {
   const router = useRouter();
   const live = useLocation();
@@ -298,7 +332,9 @@ export function LivePlan({
       // Regenerate: steer away from repeating the same stops when a plan
       // already exists — the backend treats this as a soft preference, so a
       // thin pool still falls back to a repeat rather than losing stops.
-      const excludeIds = planRef.current?.stops.map((s) => s.id) ?? [];
+      const excludeIds = [
+        ...new Set([...(planRef.current?.stops.map((s) => s.id) ?? []), ...readRecentStops(sig)]),
+      ].slice(0, 50);
 
       // Split the actual network call from parsing its body: a real
       // connectivity failure (offline, DNS, CORS) and a server that
@@ -357,11 +393,12 @@ export function LivePlan({
         setPlan(null);
         return;
       }
+      rememberRecentStops(sig, data.stops.map((s) => s.id));
       setPlan(data);
     } finally {
       setLoading(false);
     }
-  }, [start.lat, start.lng, searchCentre.lat, searchCentre.lng, budget, hours, people, vehicle, overpassCategories, placeIds, includeFood, foodBudget, maxStops, radiusKm, minDistanceKm, direction, areaDistricts, mode, days]);
+  }, [sig, start.lat, start.lng, searchCentre.lat, searchCentre.lng, budget, hours, people, vehicle, overpassCategories, placeIds, includeFood, foodBudget, maxStops, radiusKm, minDistanceKm, direction, areaDistricts, mode, days]);
 
   // Restore a previously generated plan on mount (e.g. after visiting a place
   // and pressing Back) so it isn't lost. Only if the inputs still match, AND
@@ -372,6 +409,7 @@ export function LivePlan({
   // why newly-added admin photos never show up. Discarding it here just
   // means the normal auto-generate effect below fetches a fresh plan.
   useEffect(() => {
+    if (!restoreCached) return;
     try {
       const raw = sessionStorage.getItem(PLAN_CACHE_KEY);
       if (raw) {
@@ -514,7 +552,9 @@ export function LivePlan({
       const entry = {
         id: `trip-${plan.stops.map((s) => s.id).join("-").slice(0, 60)}-${plan.totals.cost}`,
         name: label,
-        stops: plan.stops.map((s) => ({ id: s.id, name: s.name, category: s.category, lat: s.lat, lng: s.lng })),
+        // idealMinutes lets "Start live tracking" on the saved trip estimate
+        // arrival times just like the fresh plan does.
+        stops: plan.stops.map((s) => ({ id: s.id, name: s.name, category: s.category, lat: s.lat, lng: s.lng, idealMinutes: s.idealMinutes })),
         totals: plan.totals,
         days,
         people,

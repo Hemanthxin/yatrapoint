@@ -17,8 +17,13 @@ export function useNearbyPlaces(limit = 5) {
   const { coords, status, request } = useLocation();
   const [places, setPlaces] = useState<NearPlace[] | null>(null);
   const [retryTick, setRetryTick] = useState(0);
+  const retries = useRef(0);
   const coordsRef = useRef(coords);
   coordsRef.current = coords;
+  // ~1 km grid. The first fix is often a coarse IP/network estimate that is
+  // replaced by a GPS fix seconds later; keying on the rounded position
+  // refetches for a genuinely different spot but not for metre-level jitter.
+  const coordKey = `${coords.lat.toFixed(2)},${coords.lng.toFixed(2)}`;
 
   useEffect(() => {
     if (status === "idle") request();
@@ -28,6 +33,7 @@ export function useNearbyPlaces(limit = 5) {
   // placeholder fallback coords too (while still "idle"/"prompting") just
   // wastes a request that's immediately superseded once the real fix lands.
   const ready = status === "granted" || status === "denied" || status === "unavailable";
+  const located = status === "granted";
 
   // Deliberately NOT depending on `coords` here: once a fix is granted,
   // LocationContext keeps refining GPS accuracy for up to 15s, handing out a
@@ -39,6 +45,12 @@ export function useNearbyPlaces(limit = 5) {
   // places are "nearby" anyway, so one fetch per location fix is enough.
   useEffect(() => {
     if (!ready) return;
+    // Denied / unavailable: `coords` is only the Bengaluru placeholder, and
+    // listing places around it as "near you" was wrong for everyone else.
+    if (!located) {
+      setPlaces([]);
+      return;
+    }
     const { lat, lng } = coordsRef.current;
     const ctrl = new AbortController();
     fetch(`/api/nearby-places?lat=${lat}&lng=${lng}&radiusKm=30&limit=${limit}`, {
@@ -46,18 +58,25 @@ export function useNearbyPlaces(limit = 5) {
     })
       .then((r) => (r.ok ? r.json() : Promise.reject(new Error(`HTTP ${r.status}`))))
       .then((d) => {
-        if (Array.isArray(d?.places)) setPlaces(d.places as NearPlace[]);
-        else throw new Error("Malformed response");
+        if (Array.isArray(d?.places)) {
+          retries.current = 0;
+          setPlaces(d.places as NearPlace[]);
+        } else throw new Error("Malformed response");
       })
       .catch((err) => {
         if (err?.name === "AbortError") return;
-        // Transient backend hiccups do happen — retry once rather than
-        // leaving the panel stuck on "Finding places near you…" forever.
-        setTimeout(() => setRetryTick((n) => n + 1), 1500);
+        // Transient backend hiccups do happen — retry a couple of times (this
+        // used to retry forever, every 1.5 s), then settle on an empty list.
+        if (retries.current < 2) {
+          retries.current += 1;
+          setTimeout(() => setRetryTick((n) => n + 1), 1500);
+        } else {
+          setPlaces([]);
+        }
       });
     return () => ctrl.abort();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [limit, ready, retryTick]);
+  }, [limit, ready, located, coordKey, retryTick]);
 
   return places;
 }

@@ -8,7 +8,6 @@ import { NumberField } from "@/components/app/NumberField";
 import { useLocation } from "@/components/app/LocationContext";
 import { VEHICLES, type VehicleKind } from "@/lib/budget";
 import { createGroupTrip, listDistrictsForState } from "@/lib/actions/group-trips";
-import { addToCart } from "@/lib/cart";
 
 const VEHICLE_KINDS = Object.keys(VEHICLES) as VehicleKind[];
 
@@ -88,7 +87,6 @@ export function NewGroupTripForm({ states }: { states: string[] }) {
     setError(null);
     if (!name.trim() || name.trim().length < 2) return setError("Give the trip a name.");
     if (!startLabel.trim()) return setError("Add a start location.");
-    if (!destinationState) return setError("Choose a destination state.");
 
     setSubmitting(true);
     try {
@@ -99,7 +97,7 @@ export function NewGroupTripForm({ states }: { states: string[] }) {
         startLongitude: startCoords?.lng,
         destinationState,
         destinationDistrict: destinationDistrict || undefined,
-        destinationLabel: [destinationDistrict, destinationState].filter(Boolean).join(", "),
+        destinationLabel: [destinationDistrict, destinationState].filter(Boolean).join(", ") || "Anywhere in India",
         startDate,
         endDate,
         days,
@@ -111,14 +109,6 @@ export function NewGroupTripForm({ states }: { states: string[] }) {
         setError(res.error || "Could not create the trip.");
         return;
       }
-      addToCart({
-        id: `group-${res.joinCode}`,
-        name: name.trim(),
-        subtitle: [destinationDistrict, destinationState].filter(Boolean).join(", "),
-        href: `/group-trip/${res.joinCode}`,
-        kind: "group-trip",
-        emoji: "👥",
-      });
       router.push(`/group-trip/${res.joinCode}/invite`);
     } catch {
       setError("Network error — check your connection and try again.");
@@ -157,7 +147,7 @@ export function NewGroupTripForm({ states }: { states: string[] }) {
 
       <div className="grid grid-cols-2 gap-3">
         <div>
-          <label className="mb-1.5 block text-xs font-semibold uppercase tracking-wide text-slate-500">Destination state</label>
+          <label className="mb-1.5 block text-xs font-semibold uppercase tracking-wide text-slate-500">Destination state (optional)</label>
           <select
             value={destinationState}
             onChange={(e) => {
@@ -166,7 +156,7 @@ export function NewGroupTripForm({ states }: { states: string[] }) {
             }}
             className="input"
           >
-            <option value="">Choose a state</option>
+            <option value="">Any state</option>
             {states.map((s) => (
               <option key={s} value={s}>
                 {s}

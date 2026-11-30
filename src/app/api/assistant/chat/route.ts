@@ -1,18 +1,22 @@
 import { NextRequest, NextResponse } from "next/server";
 import { auth } from "@/auth";
 import { answerAssistantQuestion } from "@/lib/ai/saafera-assistant";
+import { writeReplyWithClaude, type ChatTurn } from "@/lib/ai/claude-reply";
 
 export const runtime = "nodejs";
+// Room for a database lookup plus the optional Claude reply.
+export const maxDuration = 60;
 
 interface IncomingMessage {
   role?: unknown;
   content?: unknown;
 }
 
-// No external AI API — answers come from a hard-coded, accurate description
-// of the app plus real rows from the `places` table (see
-// @/lib/ai/saafera-assistant), so a reply can never invent a feature or a
-// place that doesn't exist.
+// Facts always come from Saafera itself: a hard-coded, accurate description of
+// the app plus real rows from the `places` table (@/lib/ai/saafera-assistant).
+// When ANTHROPIC_API_KEY is set, Claude then words the reply from that lookup
+// and the conversation so far (@/lib/ai/claude-reply); without it, or if the
+// call fails, the engine's own answer is sent as-is.
 export async function POST(req: NextRequest) {
   let raw: {
     messages?: IncomingMessage[];
@@ -42,11 +46,28 @@ export async function POST(req: NextRequest) {
   const contextPlace = typeof raw.contextPlace === "string" && raw.contextPlace.trim() ? raw.contextPlace.trim() : null;
 
   const session = await auth();
-  const result = await answerAssistantQuestion(lastUser.content.slice(0, 2000), {
+  const question = lastUser.content.slice(0, 2000);
+  const result = await answerAssistantQuestion(question, {
     userId: session?.user?.id ?? null,
     origin,
     contextPlace,
   });
 
-  return NextResponse.json(result);
+  // Everything before the current question, oldest first.
+  const lastUserIdx = incoming.lastIndexOf(lastUser);
+  const history: ChatTurn[] = incoming
+    .slice(0, lastUserIdx)
+    .filter(
+      (m): m is ChatTurn =>
+        (m?.role === "user" || m?.role === "assistant") && typeof m?.content === "string"
+    );
+
+  const written = await writeReplyWithClaude({
+    question,
+    history,
+    lookup: result.reply,
+    locationKnown: origin != null,
+  });
+
+  return NextResponse.json(written ? { ...result, reply: written } : result);
 }

@@ -1,10 +1,10 @@
 /* ═══════════════════════════════════════════════════════════════════════════
-   SAAFERA ASSISTANT — "Pip the butterfly". Works on phones and desktop; colours come
+   SAAFERA ASSISTANT — "Pip the owl". Works on phones and desktop; colours come
    only from tokens that exist on every screen size (--surface, --text …) so the
    light and dark themes both stay readable.
    ═══════════════════════════════════════════════════════════════════════════ */
 
-/* ───────── the butterfly: bobbing, blinking, wing-beats ───────── */
+/* ───────── the owl: bobbing, blinking, wing-beats ───────── */
 .sa-owl {
   display: block;
   line-height: 0;
@@ -67,18 +67,18 @@
 }
 @keyframes sa-flap-l {
   from {
-    transform: scaleX(1);
+    transform: rotate(-24deg);
   }
   to {
-    transform: scaleX(0.38);
+    transform: rotate(12deg);
   }
 }
 @keyframes sa-flap-r {
   from {
-    transform: scaleX(1);
+    transform: rotate(24deg);
   }
   to {
-    transform: scaleX(0.38);
+    transform: rotate(-12deg);
   }
 }
 
@@ -661,25 +661,24 @@ html:root[data-theme="dark"] .sa-title small {
   }
 }
 
-/* ═══════════════════ DESKTOP (≥1024px) — clean assistant, no mascot ═══════════════════ */
-.sa-mascot-m {
-  display: contents;
-}
-.sa-owl svg.sa-mascot-d,
-.sa-mascot-d {
-  display: none;
-}
-@media (min-width: 1024px) {
-  .sa-mascot-m {
-    display: none;
-  }
-  .sa-owl svg.sa-mascot-d {
+/* ═══════════════════ CLEAN TRAVEL ASSISTANT — every screen size ═══════════════════
+   Forest-green discs with a gold rim; Pip the owl sits inside them. (This was
+   desktop-only with a compass mark; phones now share the same look.) */
+@media all {
+  /* Pip the owl, sized to sit inside the round discs below. */
+  .sa-fab .sa-owl .jr-char-svg,
+  .sa-pip .jr-char-svg,
+  .sa-hero-pip .jr-char-svg {
     display: block;
-    width: 72%;
-    height: 72%;
+    width: 80%;
+    height: 80%;
     margin: auto;
-    color: #fffcf6;
-    overflow: visible;
+  }
+  .sa-av .jr-char-svg {
+    display: block;
+    width: 86%;
+    height: 86%;
+    margin: auto;
   }
   .sa-cm-ring {
     transform-origin: 24px 24px;

@@ -4,7 +4,7 @@ import "./assistant.css";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { X, Send, RotateCcw } from "lucide-react";
 import { useLocation } from "./LocationContext";
-import { Butterfly } from "./journey/characters";
+import { Owl } from "./journey/characters";
 import { MountainScape, type ScapeLayer } from "@/components/storybook/MountainScape";
 
 interface ChatMessage {
@@ -17,12 +17,12 @@ interface ChatMessage {
 
 // These four strings are known-good for the server, so they double as the
 // welcome tiles — the emoji and blurb are decoration only.
-const STARTER_SUGGESTIONS = ["Best places to visit this month", "What's near me?", "My trip plans", "Festivals this month"];
+const STARTER_SUGGESTIONS = ["Best places to visit this month", "What's near me?", "My trip plans", "Plan a 2 day trip to Coorg"];
 const TILES: { q: string; emoji: string; hint: string }[] = [
   { q: STARTER_SUGGESTIONS[0], emoji: "🏞️", hint: "Fresh ideas for now" },
   { q: STARTER_SUGGESTIONS[1], emoji: "📍", hint: "Spots around you" },
   { q: STARTER_SUGGESTIONS[2], emoji: "🗺️", hint: "Your saved plans" },
-  { q: STARTER_SUGGESTIONS[3], emoji: "🎉", hint: "What's glowing soon" },
+  { q: STARTER_SUGGESTIONS[3], emoji: "🧭", hint: "A ready day-by-day plan" },
 ];
 
 const GREETING: ChatMessage = {
@@ -32,7 +32,7 @@ const GREETING: ChatMessage = {
 };
 
 // Little invitations that float out of the launcher now and then.
-const NUDGES = ["Hoo! Need a trip idea?", "Ask me what's near you ✨", "Stuck on the planner? I can help!", "Curious what festival is next?"];
+const NUDGES = ["Hoo! Need a trip idea?", "Ask me what's near you ✨", "Stuck on the planner? I can help!", "Want a ready-made 2-day plan?"];
 const THINKING = ["Pip is flipping through the map…", "Hoo — checking the trail…", "Counting the coins…", "Sniffing out hidden gems…"];
 const NUDGE_KEY = "saafera/assistant-nudges";
 
@@ -458,29 +458,7 @@ function replaceLast(messages: ChatMessage[], patch: Partial<ChatMessage>): Chat
   return copy;
 }
 
-/** Pip the butterfly on phones; a compass-rose travel mark on desktop (≥1024px — see assistant.css). */
+/** Pip the owl — the assistant's mascot on every screen size. */
 function Mascot() {
-  return (
-    <>
-      <span className="sa-mascot-m">
-        <Butterfly />
-      </span>
-      <CompassMark />
-    </>
-  );
-}
-
-/** Compass rose: dashed route ring, gold cardinal points and a terracotta north needle that swings on hover. */
-function CompassMark() {
-  return (
-    <svg viewBox="0 0 48 48" className="sa-mascot-d" aria-hidden>
-      <circle cx="24" cy="24" r="20" fill="none" stroke="currentColor" strokeOpacity="0.55" strokeWidth="1.6" strokeDasharray="2.4 3.2" className="sa-cm-ring" />
-      <g className="sa-cm-rose">
-        <path d="M24 9 L26.6 21.4 L39 24 L26.6 26.6 L24 39 L21.4 26.6 L9 24 L21.4 21.4 Z" fill="#e8b04b" opacity="0.95" />
-        <path d="M24 6 L27.4 24 L20.6 24 Z" fill="#e0703a" />
-        <path d="M24 42 L27.4 24 L20.6 24 Z" fill="currentColor" />
-      </g>
-      <circle cx="24" cy="24" r="3" fill="#0f3a2c" stroke="currentColor" strokeWidth="1.6" />
-    </svg>
-  );
+  return <Owl />;
 }
