@@ -7,7 +7,7 @@ import { X } from "lucide-react";
 
 /**
  * Right-hand sheet holding the sign-in card (mounted only while open, so the
- * Google sign-in script loads only when someone actually wants to sign in).
+ * sign-in form mounts only when someone actually wants to sign in).
  * Lenis is paused while open; Esc and the backdrop close it.
  */
 export function SignInDrawer({ open, onClose, note, children }: { open: boolean; onClose: () => void; note?: string | null; children: ReactNode }) {

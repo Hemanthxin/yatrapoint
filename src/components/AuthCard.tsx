@@ -1,8 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import Script from "next/script";
-import { useEffect, useRef, useState, type FormEvent } from "react";
+import { useState, type FormEvent } from "react";
 import { signIn } from "next-auth/react";
 import { motion, AnimatePresence } from "framer-motion";
 import {
@@ -21,34 +20,6 @@ import { Modal } from "@/components/app/Modal";
 import { PrivacyPolicyContent } from "@/components/legal/PrivacyPolicyContent";
 import { TermsOfServiceContent } from "@/components/legal/TermsOfServiceContent";
 
-declare global {
-  interface Window {
-    google?: {
-      accounts: {
-        id: {
-          initialize: (config: {
-            client_id: string;
-            callback: (resp: { credential?: string }) => void;
-            ux_mode?: "popup" | "redirect";
-            auto_select?: boolean;
-          }) => void;
-          renderButton: (
-            parent: HTMLElement,
-            options: {
-              theme?: "outline" | "filled_blue" | "filled_black";
-              size?: "large" | "medium" | "small";
-              text?: "signin_with" | "signup_with" | "continue_with" | "signin";
-              shape?: "rectangular" | "pill" | "circle" | "square";
-              width?: string | number;
-              logo_alignment?: "left" | "center";
-            }
-          ) => void;
-        };
-      };
-    };
-  }
-}
-
 type Mode = "login" | "signup";
 
 // Accept only 10 digits in the phone box.
@@ -56,7 +27,7 @@ function sanitizePhone(v: string) {
   return v.replace(/\D/g, "").slice(0, 10);
 }
 
-export function AuthCard({ googleClientId }: { googleClientId?: string }) {
+export function AuthCard() {
   const router = useRouter();
   const [mode, setMode] = useState<Mode>("login");
   const [name, setName] = useState("");
@@ -71,21 +42,6 @@ export function AuthCard({ googleClientId }: { googleClientId?: string }) {
   const [termsOk, setTermsOk] = useState(false);
   const agreed = privacyOk && termsOk;
   const [legalModal, setLegalModal] = useState<"privacy" | "terms" | null>(null);
-
-  const [gisLoaded, setGisLoaded] = useState(false);
-  const [googleError, setGoogleError] = useState<string | null>(null);
-  const googleBtnRef = useRef<HTMLDivElement>(null);
-
-  // If Google's script never loads (network block, ad blocker, offline) don't
-  // leave the user staring at "Loading Google…" forever — time out and show
-  // a message instead.
-  useEffect(() => {
-    if (!googleClientId || gisLoaded) return;
-    const timer = setTimeout(() => {
-      setGoogleError((prev) => prev ?? "Google sign-in isn't available right now — use your phone number instead.");
-    }, 7000);
-    return () => clearTimeout(timer);
-  }, [googleClientId, gisLoaded]);
 
   function switchMode(m: Mode) {
     setMode(m);
@@ -151,43 +107,6 @@ export function AuthCard({ googleClientId }: { googleClientId?: string }) {
       setSubmitting(false);
     }
   }
-
-  // Google Identity Services button.
-  useEffect(() => {
-    if (!gisLoaded || !googleClientId || !googleBtnRef.current) return;
-    if (!window.google?.accounts?.id) return;
-    try {
-      window.google.accounts.id.initialize({
-        client_id: googleClientId,
-        ux_mode: "popup",
-        auto_select: false,
-        callback: async (resp) => {
-          if (!resp.credential) {
-            setGoogleError("Google didn't return a credential.");
-            return;
-          }
-          setGoogleError(null);
-          const result = await signIn("google-id-token", { credential: resp.credential, redirect: false });
-          if (!result || result.error) {
-            setGoogleError("Google sign-in failed.");
-            return;
-          }
-          router.push("/dashboard");
-          router.refresh();
-        },
-      });
-      window.google.accounts.id.renderButton(googleBtnRef.current, {
-        theme: "outline",
-        size: "large",
-        text: "continue_with",
-        shape: "pill",
-        width: googleBtnRef.current.offsetWidth || 320,
-        logo_alignment: "left",
-      });
-    } catch {
-      setGoogleError("Could not load Google sign-in.");
-    }
-  }, [gisLoaded, googleClientId, router, mode]);
 
   return (
     <motion.div
@@ -395,34 +314,6 @@ export function AuthCard({ googleClientId }: { googleClientId?: string }) {
               {!submitting && <ArrowRight className="relative h-4 w-4 transition group-hover:translate-x-0.5" />}
             </button>
           </motion.form>
-
-          {googleClientId && (
-            <>
-              <div className="my-4 flex items-center gap-3 text-xs font-semibold text-slate-400">
-                <div className="h-px flex-1 bg-slate-200" />
-                OR
-                <div className="h-px flex-1 bg-slate-200" />
-              </div>
-              <Script
-                src="https://accounts.google.com/gsi/client"
-                strategy="afterInteractive"
-                onLoad={() => setGisLoaded(true)}
-                onError={() => setGoogleError("Couldn't load Google sign-in — use your phone number instead.")}
-              />
-              {/* While signing up, Google stays locked until both agreements are ticked. */}
-              <div
-                ref={googleBtnRef}
-                className={`flex w-full justify-center transition ${mode === "signup" && !agreed ? "pointer-events-none opacity-40" : ""}`}
-                aria-label="Continue with Google"
-                aria-disabled={mode === "signup" && !agreed}
-              />
-              {mode === "signup" && !agreed && (
-                <p className="mt-2 text-center text-xs text-slate-400">Tick both boxes above to continue with Google.</p>
-              )}
-              {!gisLoaded && !googleError && <p className="mt-2 text-center text-xs text-slate-400">Loading Google…</p>}
-              {googleError && <p className="mt-2 text-center text-xs text-rose-500">{googleError}</p>}
-            </>
-          )}
 
           <p className="mt-5 flex items-center justify-center gap-1.5 text-center text-[11px] text-slate-400">
             <ShieldCheck className="h-3.5 w-3.5" /> Secured — we never share your details.
