@@ -5,7 +5,7 @@ import Link from "next/link";
 import { Wallet, Fuel, Ticket, Utensils, MapPin, Clock, Route } from "lucide-react";
 
 import type { GroupTrip } from "@/lib/db/schema";
-import type { GeneratedItinerary } from "@/lib/itinerary";
+import { arrivalTimes, type GeneratedItinerary } from "@/lib/itinerary";
 import { formatINR } from "@/lib/format";
 import { formatKm, formatMinutes } from "@/lib/geo";
 
@@ -81,11 +81,12 @@ export function ItineraryTab({
           <div key={d.day} className="card p-4">
             <p className="mb-3 text-sm font-extrabold text-slate-900">Day {d.day}</p>
             <ol className="relative space-y-3 border-l-2 border-emerald-100 pl-4">
-              {d.stops.map((s) => (
+              {d.stops.map((s, i) => (
                 <li key={s.placeId} className="relative">
                   <span className="absolute -left-[21px] top-1 h-3 w-3 rounded-full border-2 border-white bg-emerald-500" />
                   <p className="text-sm font-bold text-slate-900">{s.name}</p>
                   <p className="text-xs text-slate-500">
+                    {trip.startTime && `${arrivalTimes(d.stops, trip.startTime)[i]} · `}
                     {s.arrivalKmFromPrev > 0 && `${formatKm(s.arrivalKmFromPrev)} · ${formatMinutes(s.arrivalMinutesFromPrev)} drive · `}
                     ~{Math.round(s.idealMinutes / 60) || 1}h visit
                     {s.entryFeePerPerson > 0 ? ` · ${formatINR(s.entryFeePerPerson)}/person` : " · Free"}

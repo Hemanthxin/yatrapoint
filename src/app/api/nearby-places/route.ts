@@ -116,6 +116,12 @@ export async function GET(req: NextRequest) {
             : undefined
         )
       )
+      // Nearest first IN SQL. Without this the 2000-row cap kept an arbitrary
+      // 2000 of a dense city's places, so the ones actually next door could be
+      // missing before the distance sort below ever ran.
+      .orderBy(
+        sql`power(CAST(${places.latitude} AS double precision) - ${lat}, 2) + power((CAST(${places.longitude} AS double precision) - ${lng}) * ${Math.cos((lat * Math.PI) / 180)}, 2)`
+      )
       .limit(2000);
 
     // The place's most specific catalogue decides which detail page it links
@@ -162,9 +168,16 @@ export async function GET(req: NextRequest) {
 
     // Images only ever get fetched for the final shortlist, not the up-to-2000
     // bounding-box candidates above — that's the whole point of the split.
+    // And inline (base64) ones only for the nearest 60: hundreds of them can
+    // exceed the database's response limit and fail the whole list. Plain links
+    // are small, so every place keeps those.
     if (result.length > 0) {
+      const inline = result.slice(0, 60).map((p) => p.id);
       const imageRows = await db
-        .select({ id: places.id, imageUrl: places.imageUrl })
+        .select({
+          id: places.id,
+          imageUrl: sql<string | null>`CASE WHEN length(${places.imageUrl}) < 2000 OR ${inArray(places.id, inline)} THEN ${places.imageUrl} END`,
+        })
         .from(places)
         .where(inArray(places.id, result.map((p) => p.id)));
       const imageById = new Map(imageRows.map((r) => [r.id, r.imageUrl]));

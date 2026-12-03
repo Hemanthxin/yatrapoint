@@ -82,6 +82,8 @@ export async function GET(req: NextRequest) {
       radius: parsed.data.radius,
       categories: wanted,
       limit: parsed.data.limit,
+      cap: 400,
+      nearFirst: true,
     });
     return NextResponse.json({ ok: true, count: places.length, places });
   } catch (err) {

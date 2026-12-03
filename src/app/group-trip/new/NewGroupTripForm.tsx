@@ -40,6 +40,8 @@ export function NewGroupTripForm({ states }: { states: string[] }) {
 
   const [startDate, setStartDate] = useState(todayISO());
   const [endDate, setEndDate] = useState(addDaysISO(todayISO(), 2));
+  const [startTime, setStartTime] = useState("");
+  const [endTime, setEndTime] = useState("");
   const days = useMemo(() => daysBetween(startDate, endDate), [startDate, endDate]);
 
   const [travellers, setTravellers] = useState(4);
@@ -88,6 +90,8 @@ export function NewGroupTripForm({ states }: { states: string[] }) {
     if (!name.trim() || name.trim().length < 2) return setError("Give the trip a name.");
     if (!startLabel.trim()) return setError("Add a start location.");
 
+    if (startTime && endTime && endTime <= startTime) return setError("End time must be after the start time.");
+
     setSubmitting(true);
     try {
       const res = await createGroupTrip({
@@ -100,6 +104,8 @@ export function NewGroupTripForm({ states }: { states: string[] }) {
         destinationLabel: [destinationDistrict, destinationState].filter(Boolean).join(", ") || "Anywhere in India",
         startDate,
         endDate,
+        startTime: startTime || undefined,
+        endTime: endTime || undefined,
         days,
         travellers,
         totalBudget,
@@ -192,7 +198,17 @@ export function NewGroupTripForm({ states }: { states: string[] }) {
           <input type="date" value={endDate} min={startDate} onChange={(e) => setEndDate(e.target.value)} className="input" />
         </div>
       </div>
-      <p className="-mt-3 text-[11px] text-slate-400">{days} day{days > 1 ? "s" : ""} total</p>
+      <div className="grid grid-cols-2 gap-3">
+        <div>
+          <label htmlFor="gt-start-time" className="mb-1.5 block text-xs font-semibold uppercase tracking-wide text-slate-500">Start time (optional)</label>
+          <input id="gt-start-time" type="time" value={startTime} onChange={(e) => setStartTime(e.target.value)} className="input" />
+        </div>
+        <div>
+          <label htmlFor="gt-end-time" className="mb-1.5 block text-xs font-semibold uppercase tracking-wide text-slate-500">End time (optional)</label>
+          <input id="gt-end-time" type="time" value={endTime} onChange={(e) => setEndTime(e.target.value)} className="input" />
+        </div>
+      </div>
+      <p className="-mt-3 text-[11px] text-slate-400">{days} day{days > 1 ? "s" : ""} total. Times apply to each day.</p>
 
       <NumberField label="Travellers" value={travellers} onChange={setTravellers} min={1} max={30} />
       <NumberField label="Total budget" value={totalBudget} onChange={setTotalBudget} min={500} max={10_000_000} step={500} prefix="₹" />

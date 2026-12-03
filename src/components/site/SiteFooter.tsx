@@ -9,7 +9,6 @@ const COLS: { title: string; links: { label: string; href: string }[] }[] = [
       { label: "Destinations", href: "/#destinations" },
       { label: "Trip types", href: "/#trips" },
       { label: "How it works", href: "/#how" },
-      { label: "Festivals", href: "/#festivals" },
     ],
   },
   {

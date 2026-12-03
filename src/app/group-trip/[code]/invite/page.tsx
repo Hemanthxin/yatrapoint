@@ -6,6 +6,7 @@ import { auth } from "@/auth";
 import { AppShell } from "@/components/app/AppShell";
 import { getGroupTripByJoinCode, getMembership } from "@/lib/queries/group-trips";
 import { formatINR } from "@/lib/format";
+import { formatTime } from "@/lib/itinerary";
 import { InviteActions } from "./InviteActions";
 
 interface PageProps {
@@ -40,6 +41,8 @@ export default async function GroupTripInvitePage({ params }: PageProps) {
             <span className="flex items-center gap-1">
               <Calendar className="h-3.5 w-3.5 text-emerald-600" />
               {trip.startDate ?? "—"} → {trip.endDate ?? "—"} ({trip.days} day{trip.days > 1 ? "s" : ""})
+              {(trip.startTime || trip.endTime) &&
+                ` · ${[trip.startTime, trip.endTime].map((t) => (t ? formatTime(t) : "…")).join(" – ")}`}
             </span>
             <span className="flex items-center gap-1">
               <Users className="h-3.5 w-3.5 text-emerald-600" /> {trip.travellers} people

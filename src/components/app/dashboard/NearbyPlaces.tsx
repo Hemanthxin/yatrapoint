@@ -12,6 +12,7 @@ import { MapPin, Heart } from "lucide-react";
 import type { CityPlace } from "@/lib/db/schema";
 import type { NearPlace } from "@/app/api/nearby-places/route";
 import { useLocation } from "@/components/app/LocationContext";
+import { useLiveCoords } from "@/components/app/useLiveCoords";
 import { haversineKm, formatKm } from "@/lib/geo";
 import { PlaceDeduper, SOURCE_PRIORITY } from "@/lib/place-dedup";
 import { placeMapUrl } from "@/lib/maps";
@@ -90,13 +91,9 @@ interface NearItem {
 }
 
 export function NearbyPlaces({ seed }: { seed: CityPlace[] }) {
-  const { coords, status, request } = useLocation();
-  // Without a real fix `coords` is the Bengaluru placeholder, so nothing may be
-  // listed as "near you" until the location is actually known — the old code
-  // showed Bengaluru's popular places to everyone, wherever they were.
-  const located = status === "granted";
-  // ~1 km grid, so GPS refinement ticks don't refetch (and abort) every second.
-  const coordKey = `${coords.lat.toFixed(2)},${coords.lng.toFixed(2)}`;
+  const { request } = useLocation();
+  // Nothing is listed as "near you" until the location is actually known.
+  const { coords, located, status } = useLiveCoords();
   // The Bengaluru seed is only a head start for someone who IS in Bengaluru.
   const [curated, setCurated] = useState<NearPlace[]>(() => seed.map(seedToNear));
   const [live, setLive] = useState<OverpassLite[]>([]);
@@ -129,8 +126,7 @@ export function NearbyPlaces({ seed }: { seed: CityPlace[] }) {
       .catch(() => {});
 
     return () => ctrl.abort();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [coordKey, located]);
+  }, [coords, located]);
 
   // Haversine (straight-line) shortlist — instant, no network. Wider than the
   // final 4 so there's real choice left for the driving-distance re-rank

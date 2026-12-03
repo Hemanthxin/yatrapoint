@@ -323,10 +323,22 @@ function buildQuery(
   centre: LatLng,
   radius: number,
   categories: OverpassCategory[],
-  cap = 60
+  cap = 60,
+  nearFirst = false
 ): string {
-  const around = `around:${radius},${centre.lat},${centre.lng}`;
+  const full = outputFor(`around:${radius},${centre.lat},${centre.lng}`, categories, cap);
+  // Overpass returns elements by id, not by distance, so in a busy area its cap
+  // keeps an arbitrary few and can drop the place next door. Asking for a small
+  // inner circle first guarantees the closest ones are in the answer.
+  const NEAR_M = 1200;
+  const near =
+    nearFirst && radius > NEAR_M * 1.5
+      ? outputFor(`around:${NEAR_M},${centre.lat},${centre.lng}`, categories, cap)
+      : "";
+  return `[out:json][timeout:20];${near}${full}`;
+}
 
+function outputFor(around: string, categories: OverpassCategory[], cap: number): string {
   const clauses: string[] = [];
   for (const cat of categories) {
     const filters = CATEGORY_FILTERS[cat];
@@ -340,7 +352,7 @@ function buildQuery(
     }
   }
 
-  return `[out:json][timeout:20];(${clauses.join("")});out tags center ${cap};`;
+  return `(${clauses.join("")});out tags center ${cap};`;
 }
 
 interface OverpassResponse {
@@ -369,6 +381,8 @@ export interface FetchOptions {
   // Max elements Overpass itself returns. Higher = more candidate diversity for
   // trip planning. Default 60 keeps nearby/explore queries snappy.
   cap?: number;
+  // "Near me" lists: make sure the closest places survive the cap.
+  nearFirst?: boolean;
 }
 
 // Junk names we never want as trip stops (schools, civic infra, transit, etc.).
@@ -402,7 +416,7 @@ export async function fetchOverpassPlaces(
   const { centre, categories, signal } = opts;
   const radius = opts.radius ?? DEFAULT_RADIUS_M;
   const limit = opts.limit ?? 80;
-  const query = buildQuery(centre, radius, categories, opts.cap ?? 60);
+  const query = buildQuery(centre, radius, categories, opts.cap ?? 60, opts.nearFirst);
 
   const now = Date.now();
   const hit = cache.get(query);
@@ -472,7 +486,8 @@ export async function fetchOverpassPlaces(
   // De-dup by osmId.
   const dedup = new Map<string, OverpassPlace>();
   for (const p of places) dedup.set(p.osmId, p);
-  const out = [...dedup.values()];
+  // Nearest first, so `limit` keeps the closest places.
+  const out = [...dedup.values()].sort((a, b) => haversineKm(centre, a) - haversineKm(centre, b));
 
   cache.set(query, { at: now, value: out });
   if (cache.size > 50) {

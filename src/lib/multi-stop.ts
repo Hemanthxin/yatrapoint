@@ -161,6 +161,7 @@ export interface PlannerInput {
   // different set of places when the pool has real alternatives, while still
   // falling back to a repeat rather than shrinking the stop count when it
   // doesn't (e.g. a thin rural pool with only a handful of real candidates).
+  // Order matters: most recently shown first, which is penalised hardest.
   excludeIds?: string[];
   // The traveller's ACTUAL picked interests (before the caller auto-widens
   // to also include tourist_attraction as filler — see route.ts). Without
@@ -322,7 +323,8 @@ export function planMultiStop(input: PlannerInput): PlannerResult {
   // (see preferredCategories above) — decisive enough to win over filler
   // regardless of the visit-duration disadvantage a longer category has in
   // the ratio below.
-  const excludeIds = new Set(input.excludeIds ?? []);
+  const shown = input.excludeIds ?? [];
+  const excludeIds = new Map(shown.map((id, i) => [id, 0.005 + 0.045 * (i / shown.length)]));
   const valueOf = (c: Candidate, covered: Set<string>) => {
     let val = 10 + (c.popularity ?? 50);
     if (!covered.has(c.category)) val += 60;
@@ -336,7 +338,7 @@ export function planMultiStop(input: PlannerInput): PlannerResult {
     // Regenerate: a place from the previous plan is heavily deprioritised —
     // still pickable as a last resort (thin pools), but any fresh alternative
     // with a comparable detour wins instead.
-    if (excludeIds.has(c.id)) val *= 0.05;
+    val *= excludeIds.get(c.id) ?? 1;
     return val;
   };
 

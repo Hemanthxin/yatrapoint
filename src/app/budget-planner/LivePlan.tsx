@@ -3,6 +3,7 @@
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import { addToCart } from "@/lib/cart";
+import { showToast } from "@/lib/toast";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
@@ -184,23 +185,40 @@ const PLAN_CACHE_KEY = "yatra-point/budget-plan-cache";
 // B…); remembering the last few plans keeps every new one genuinely different
 // until the pool of candidates is used up.
 const RECENT_STOPS_KEY = "yatra-point/budget-plan-recent";
-const RECENT_STOPS_MAX = 45;
+const RECENT_STOPS_MAX = 90;
 
-function readRecentStops(sig: string): string[] {
+interface ShownStop {
+  id: string;
+  name: string;
+  lat: number;
+  lng: number;
+}
+
+function readRecentStops(sig: string): ShownStop[] {
   try {
     const raw = sessionStorage.getItem(RECENT_STOPS_KEY);
     if (!raw) return [];
     const v = JSON.parse(raw) as { sig?: string; ids?: unknown };
-    return v?.sig === sig && Array.isArray(v.ids) ? v.ids.filter((x): x is string => typeof x === "string") : [];
+    return v?.sig === sig && Array.isArray(v.ids)
+      ? v.ids.filter((x): x is ShownStop => typeof x?.id === "string" && typeof x.name === "string" && Number.isFinite(x.lat) && Number.isFinite(x.lng))
+      : [];
   } catch {
     return [];
   }
 }
 
-function rememberRecentStops(sig: string, ids: string[]) {
+// Newest first, each place once, capped (the API accepts at most 100).
+function mergeShown(newer: ShownStop[], older: ShownStop[]): ShownStop[] {
+  const byId = new Map<string, ShownStop>();
+  for (const { id, name, lat, lng } of [...newer, ...older]) {
+    if (!byId.has(id)) byId.set(id, { id, name, lat, lng });
+  }
+  return [...byId.values()].slice(0, RECENT_STOPS_MAX);
+}
+
+function rememberRecentStops(sig: string, stops: ShownStop[]) {
   try {
-    // Newest first, de-duplicated, capped (the API accepts at most 50).
-    const merged = [...new Set([...ids, ...readRecentStops(sig)])].slice(0, RECENT_STOPS_MAX);
+    const merged = mergeShown(stops, readRecentStops(sig));
     sessionStorage.setItem(RECENT_STOPS_KEY, JSON.stringify({ sig, ids: merged }));
   } catch {
     // ignore (private mode / quota)
@@ -332,9 +350,7 @@ export function LivePlan({
       // Regenerate: steer away from repeating the same stops when a plan
       // already exists — the backend treats this as a soft preference, so a
       // thin pool still falls back to a repeat rather than losing stops.
-      const excludeIds = [
-        ...new Set([...(planRef.current?.stops.map((s) => s.id) ?? []), ...readRecentStops(sig)]),
-      ].slice(0, 50);
+      const excludeStops = mergeShown(planRef.current?.stops ?? [], readRecentStops(sig));
 
       // Split the actual network call from parsing its body: a real
       // connectivity failure (offline, DNS, CORS) and a server that
@@ -365,7 +381,7 @@ export function LivePlan({
             areaDistricts,
             mode,
             days,
-            excludeIds,
+            excludeStops,
           }),
         });
       } catch {
@@ -393,7 +409,12 @@ export function LivePlan({
         setPlan(null);
         return;
       }
-      rememberRecentStops(sig, data.stops.map((s) => s.id));
+      const seenIds = new Set(excludeStops.map((s) => s.id));
+      const picked = data.stops.filter((s) => !placeIds.some((id) => s.id === `dest:${id}`));
+      if (picked.length > 0 && picked.every((s) => seenIds.has(s.id))) {
+        showToast("No new places left here. Try a longer distance or more place types.", "🧭");
+      }
+      rememberRecentStops(sig, data.stops);
       setPlan(data);
     } finally {
       setLoading(false);

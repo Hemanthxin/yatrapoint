@@ -1,13 +1,16 @@
 import { and, desc, eq, inArray, sql } from "drizzle-orm";
 import { db } from "@/lib/db";
+import { ensureGroupTripTimes } from "@/lib/db/ensure-group-trips";
 import { groupTrips, groupTripMembers, groupTripPlaces, groupTripVotes, places, users, type GroupTrip } from "@/lib/db/schema";
 
 export async function getGroupTripByJoinCode(joinCode: string): Promise<GroupTrip | null> {
+  await ensureGroupTripTimes();
   const [row] = await db.select().from(groupTrips).where(eq(groupTrips.joinCode, joinCode.trim().toUpperCase())).limit(1);
   return row ?? null;
 }
 
 export async function getGroupTripById(id: string): Promise<GroupTrip | null> {
+  await ensureGroupTripTimes();
   const [row] = await db.select().from(groupTrips).where(eq(groupTrips.id, id)).limit(1);
   return row ?? null;
 }
@@ -53,6 +56,7 @@ export async function listMembers(groupTripId: string): Promise<GroupTripMemberR
 // Trips the traveller either created or joined, newest first — for the
 // /group-trip landing list.
 export async function listMyGroupTrips(userId: string): Promise<GroupTrip[]> {
+  await ensureGroupTripTimes();
   const rows = await db
     .select({ trip: groupTrips })
     .from(groupTripMembers)

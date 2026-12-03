@@ -13,6 +13,7 @@ import { haversineKm } from "@/lib/geo";
 import { EmptyState } from "@/components/app/EmptyState";
 import { EmptyCartIllustration } from "@/components/illustrations";
 import { Reveal } from "@/components/app/Reveal";
+import { shareText } from "@/lib/share";
 import { motion } from "framer-motion";
 
 const TripMap = dynamic(() => import("@/components/map/TripMap"), {
@@ -23,6 +24,29 @@ const TripMap = dynamic(() => import("@/components/map/TripMap"), {
     </div>
   ),
 });
+
+// Share ONE thing in the cart. A plan generated in the Trip Planner shares its
+// own stops and route (kept with the saved trips); a place shares its map link.
+function shareItem(s: TripStop) {
+  let plan: { name?: string; stops?: { name: string }[]; mapsUrl?: string } | undefined;
+  try {
+    const saved = JSON.parse(localStorage.getItem("yatra-point/saved-trips") || "[]");
+    if (Array.isArray(saved)) plan = saved.find((t) => t?.id === s.id);
+  } catch {
+    // unreadable storage: share it as a place
+  }
+  const lines = plan?.stops?.length
+    ? [
+        `🧳 ${plan.name ?? s.name}`,
+        ...plan.stops.map((p, i) => `${i + 1}. ${p.name}`),
+        ...(plan.mapsUrl ? ["", `Route in Google Maps:\n${plan.mapsUrl}`] : []),
+      ]
+    : [
+        `📍 ${s.name}${s.label && s.label !== s.name ? ` (${s.label})` : ""}`,
+        ...(s.unlocated ? [] : [placeMapUrl({ name: s.name, latitude: s.lat, longitude: s.lng })]),
+      ];
+  void shareText(s.name, [...lines, "", "— Planned with Saafera"].join("\n"));
+}
 
 export function CartPlanner() {
   const cart = useCart();
@@ -313,6 +337,13 @@ export function CartPlanner() {
                     <ExternalLink className="h-4 w-4" />
                   </a>
                 )}
+                <button
+                  onClick={() => shareItem(s)}
+                  aria-label={`Share ${s.name}`}
+                  className="grid h-11 w-11 shrink-0 place-items-center rounded-xl text-slate-400 transition hover:bg-slate-100 hover:text-emerald-600 lg:h-9 lg:w-9 lg:rounded-lg"
+                >
+                  <Share2 className="h-4 w-4" />
+                </button>
                 <button
                   onClick={() => removeFromCart(s.id)}
                   aria-label="Remove"

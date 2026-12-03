@@ -1,4 +1,4 @@
-import { desc, eq } from "drizzle-orm";
+import { desc, eq, sql } from "drizzle-orm";
 import { db } from "@/lib/db";
 import { ensureReviewsTable } from "@/lib/db/ensure-reviews";
 import { placeReviews, users } from "@/lib/db/schema";
@@ -10,6 +10,8 @@ export interface ReviewItem {
   authorImage: string | null;
   rating: number;
   body: string;
+  /** Photo URLs (served one at a time, see /api/reviews/[id]/images/[n]). */
+  images: string[];
   createdAt: string;
   edited: boolean;
 }
@@ -34,6 +36,7 @@ export async function getPlaceReviews(placeId: string): Promise<PlaceReviewSumma
       userId: placeReviews.userId,
       rating: placeReviews.rating,
       body: placeReviews.body,
+      imageCount: sql<number>`jsonb_array_length(${placeReviews.images})`.mapWith(Number),
       createdAt: placeReviews.createdAt,
       updatedAt: placeReviews.updatedAt,
       name: users.name,
@@ -62,6 +65,10 @@ export async function getPlaceReviews(placeId: string): Promise<PlaceReviewSumma
       authorImage: r.image,
       rating: r.rating,
       body: r.body,
+      images: Array.from(
+        { length: r.imageCount },
+        (_, i) => `/api/reviews/${encodeURIComponent(r.id)}/images/${i}?v=${r.updatedAt.getTime()}`
+      ),
       createdAt: r.createdAt.toISOString(),
       // updatedAt is set on every save; a gap of more than a minute from
       // createdAt means the review was genuinely edited after posting.

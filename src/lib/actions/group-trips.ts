@@ -6,12 +6,13 @@ import { and, eq, sql } from "drizzle-orm";
 
 import { auth } from "@/auth";
 import { db } from "@/lib/db";
+import { ensureGroupTripTimes } from "@/lib/db/ensure-group-trips";
 import { groupTrips, groupTripMembers, groupTripPlaces, groupTripVotes, places } from "@/lib/db/schema";
 import type { VehicleKind } from "@/lib/budget";
 import { travelCostFor, isBengaluru } from "@/lib/transport";
 import { fetchTrip } from "@/lib/routing";
 import { haversineKm, type LatLng } from "@/lib/geo";
-import { bucketStopsByDay, GROUP_FOOD_PER_PERSON_PER_DAY, type GeneratedItinerary, type ItineraryStop } from "@/lib/itinerary";
+import { bucketStopsByDay, dayWindowMinutes, GROUP_FOOD_PER_PERSON_PER_DAY, type GeneratedItinerary, type ItineraryStop } from "@/lib/itinerary";
 import { listDistricts } from "@/lib/queries/destinations";
 import { searchPlaces } from "@/lib/queries/places";
 
@@ -114,6 +115,9 @@ const createGroupTripSchema = z.object({
   destinationLabel: z.string().min(1).max(200),
   startDate: z.string().max(10).optional(),
   endDate: z.string().max(10).optional(),
+  // Optional daily window; the itinerary is timed and split by it.
+  startTime: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, "Pick a valid start time.").optional(),
+  endTime: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, "Pick a valid end time.").optional(),
   days: z.number().int().min(1).max(30),
   travellers: z.number().int().min(1).max(30),
   totalBudget: z.number().int().min(500).max(10_000_000),
@@ -132,6 +136,7 @@ export async function createGroupTrip(
   const d = parsed.data;
   for (let attempt = 1; attempt <= 2; attempt++) {
     try {
+      await ensureGroupTripTimes();
       let joinCode = randomJoinCode();
       for (let tries = 0; tries < 6; tries++) {
         const exists = await db.select({ id: groupTrips.id }).from(groupTrips).where(eq(groupTrips.joinCode, joinCode)).limit(1);
@@ -153,6 +158,8 @@ export async function createGroupTrip(
           destinationLabel: d.destinationLabel,
           startDate: d.startDate || null,
           endDate: d.endDate || null,
+          startTime: d.startTime || null,
+          endTime: d.endTime || null,
           days: d.days,
           travellers: d.travellers,
           totalBudget: d.totalBudget,
@@ -355,6 +362,7 @@ export async function generateItinerary(groupTripId: string): Promise<ActionResu
   if (member.role !== "admin") return { ok: false, error: "Only the trip admin can generate the itinerary." };
 
   try {
+    await ensureGroupTripTimes();
     const [trip] = await db.select().from(groupTrips).where(eq(groupTrips.id, groupTripId)).limit(1);
     if (!trip) return { ok: false, error: "Trip not found." };
     if (!trip.startLatitude || !trip.startLongitude) {
@@ -437,7 +445,7 @@ export async function generateItinerary(groupTripId: string): Promise<ActionResu
       arrivalMinutesFromPrev: legs[i]?.durationMinutes ?? 0,
     }));
 
-    const days = bucketStopsByDay(stops, trip.days);
+    const days = bucketStopsByDay(stops, trip.days, dayWindowMinutes(trip.startTime, trip.endTime));
 
     const inBlr = isBengaluru(start);
     const fuelTotal = Math.round(

@@ -2,6 +2,7 @@ import {
   boolean,
   index,
   integer,
+  jsonb,
   pgTable,
   primaryKey,
   real,
@@ -276,6 +277,9 @@ export const groupTrips = pgTable(
     destinationLabel: varchar("destination_label", { length: 200 }).notNull(),
     startDate: varchar("start_date", { length: 10 }), // "YYYY-MM-DD"
     endDate: varchar("end_date", { length: 10 }),
+    // Optional daily window, "HH:MM" 24h (see lib/db/ensure-group-trips.ts).
+    startTime: varchar("start_time", { length: 5 }),
+    endTime: varchar("end_time", { length: 5 }),
     days: integer("days").default(1).notNull(),
     travellers: integer("travellers").notNull(),
     totalBudget: integer("total_budget").notNull(),
@@ -910,6 +914,8 @@ export const placeReviews = pgTable(
       .references(() => users.id, { onDelete: "cascade" }),
     rating: integer("rating").notNull(),
     body: varchar("body", { length: 1000 }).notNull().default(""),
+    // Photos as data URLs; served one by one from /api/reviews/[id]/images/[n].
+    images: jsonb("images").$type<string[]>().notNull().default([]),
     createdAt: timestamp("created_at").defaultNow().notNull(),
     updatedAt: timestamp("updated_at").defaultNow().notNull(),
   },

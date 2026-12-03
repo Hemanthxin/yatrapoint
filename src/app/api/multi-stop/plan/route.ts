@@ -7,7 +7,7 @@ import { places } from "@/lib/db/schema";
 import { fetchOverpassPlaces, findNearestStation, type OverpassCategory } from "@/lib/overpass";
 import { fetchRoute } from "@/lib/routing";
 import { destinationPoint, haversineKm } from "@/lib/geo";
-import { PlaceDeduper, SOURCE_PRIORITY } from "@/lib/place-dedup";
+import { PlaceDeduper, SOURCE_PRIORITY, isSamePlace } from "@/lib/place-dedup";
 import { isVisiblePlace } from "@/lib/place-visibility";
 import { districtInList } from "@/lib/district-match";
 import { PLACE_KINDS, kindsOf, notPermanentlyClosed } from "@/lib/queries/places";
@@ -137,7 +137,20 @@ const bodySchema = z.object({
   // traveller sees a genuinely different set of places when they ask again —
   // not a hard ban (a repeat is still used if nothing else fits the budget/
   // time/distance), just strongly deprioritised.
-  excludeIds: z.array(z.string()).max(50).default([]),
+  // Newest first. Name and position are sent as well as the id because the same
+  // place can come back under another id (catalogue row one time, live map point
+  // the next), which is how "already shown" places slipped through.
+  excludeStops: z
+    .array(
+      z.object({
+        id: z.string().max(200),
+        name: z.string().max(300),
+        lat: z.number().finite(),
+        lng: z.number().finite(),
+      })
+    )
+    .max(100)
+    .default([]),
 });
 
 // Curated `destinations.category` → Overpass category, so hand-picked catalogue
@@ -350,8 +363,10 @@ export async function POST(req: NextRequest) {
           centre: searchCentre,
           categories: wantedCats,
           radius: overpassRadiusKm * 1000,
-          limit: 200,
-          cap: 200,
+          // The map server always returns the same first N for an area, so a
+          // small N meant the same few candidates on every Regenerate.
+          limit: 600,
+          cap: 600,
         }).then(
           (places) => ({ places, error: null as string | null }),
           (err) => ({ places: [] as Awaited<ReturnType<typeof fetchOverpassPlaces>>, error: err instanceof Error ? err.message : "Overpass failed" })
@@ -720,6 +735,24 @@ export async function POST(req: NextRequest) {
   // Fixed costs the planner doesn't itself pick but that land in the final total.
   const reservedCost = mealsBaseline + flightBaseTotal;
 
+  const shown = parsed.data.excludeStops;
+  const excludeIds =
+    shown.length === 0
+      ? []
+      : deduper.items
+          .filter((c) => !c.pinned)
+          .map((c) => ({
+            id: c.id,
+            rank: shown.findIndex(
+              (s) =>
+                s.id === c.id ||
+                (Math.abs(s.lat - c.lat) < 0.02 && Math.abs(s.lng - c.lng) < 0.02 && isSamePlace(s, c))
+            ),
+          }))
+          .filter((x) => x.rank >= 0)
+          .sort((a, b) => a.rank - b.rank)
+          .map((x) => x.id);
+
   // 3) Greedy pick.
   const plan = planMultiStop({
     start: parsed.data.start,
@@ -741,7 +774,7 @@ export async function POST(req: NextRequest) {
     // big radius yields a genuinely wide-ranging trip instead of hugging home.
     maxTripKm: radiusKm * 2.5,
     costPerKm: effCostPerKm,
-    excludeIds: parsed.data.excludeIds,
+    excludeIds,
     preferredCategories: explicitlyWantedCats,
   });
 

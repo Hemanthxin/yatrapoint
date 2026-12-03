@@ -54,7 +54,10 @@ export function LocationProvider({ children }: { children: React.ReactNode }) {
   const refineWatchId = useRef<number | null>(null);
   const refineTimeoutId = useRef<ReturnType<typeof setTimeout> | null>(null);
 
+  const lastFix = useRef<{ accuracy: number; at: number } | null>(null);
+
   const apply = useCallback((pos: GeolocationPosition) => {
+    lastFix.current = { accuracy: pos.coords.accuracy, at: Date.now() };
     setCoords({ lat: pos.coords.latitude, lng: pos.coords.longitude });
     setAccuracyMeters(pos.coords.accuracy);
     setSource("device");
@@ -66,6 +69,18 @@ export function LocationProvider({ children }: { children: React.ReactNode }) {
     (pos: GeolocationPosition) => {
       if (pos.coords.accuracy > bestAccuracyRef.current) return;
       bestAccuracyRef.current = pos.coords.accuracy;
+      apply(pos);
+    },
+    [apply]
+  );
+
+  // While following, a phone that briefly loses GPS reports a network fix that
+  // can be kilometres off. Skip those right after a good fix.
+  const applyWatched = useCallback(
+    (pos: GeolocationPosition) => {
+      const last = lastFix.current;
+      const acc = pos.coords.accuracy;
+      if (last && acc > 150 && acc > last.accuracy * 2 && Date.now() - last.at < 60_000) return;
       apply(pos);
     },
     [apply]
@@ -110,7 +125,17 @@ export function LocationProvider({ children }: { children: React.ReactNode }) {
         refineTimeoutId.current = setTimeout(stopRefine, 15_000);
       },
       (err) => {
-        setStatus(err.code === err.PERMISSION_DENIED ? "denied" : "unavailable");
+        if (err.code === err.PERMISSION_DENIED) {
+          setStatus("denied");
+          return;
+        }
+        // No GPS fix in time (indoors, or a laptop without GPS): take the
+        // device's network location rather than giving up.
+        navigator.geolocation.getCurrentPosition(
+          applyIfBetter,
+          (e) => setStatus(e.code === e.PERMISSION_DENIED ? "denied" : "unavailable"),
+          { enableHighAccuracy: false, timeout: 10_000, maximumAge: 60_000 }
+        );
       },
       { enableHighAccuracy: true, timeout: 10_000, maximumAge: 30_000 }
     );
@@ -124,14 +149,16 @@ export function LocationProvider({ children }: { children: React.ReactNode }) {
     if (watchId.current !== null) return;
     stopRefine();
     watchId.current = navigator.geolocation.watchPosition(
-      apply,
+      applyWatched,
       (err) => {
-        setStatus(err.code === err.PERMISSION_DENIED ? "denied" : "unavailable");
+        // A missed update doesn't invalidate the position we already have.
+        if (err.code === err.PERMISSION_DENIED) setStatus("denied");
+        else setStatus((s) => (s === "granted" ? s : "unavailable"));
       },
       { enableHighAccuracy: true, timeout: 10_000, maximumAge: 5_000 }
     );
     setWatching(true);
-  }, [apply, stopRefine]);
+  }, [applyWatched, stopRefine]);
 
   const stopWatch = useCallback(() => {
     if (watchId.current !== null) {

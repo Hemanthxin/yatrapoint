@@ -14,7 +14,7 @@ import {
 
 import type { CityPlace } from "@/lib/db/schema";
 import type { NearPlace } from "@/app/api/nearby-places/route";
-import { useLocation } from "@/components/app/LocationContext";
+import { useLiveCoords } from "@/components/app/useLiveCoords";
 import { sortByUserDistance } from "@/lib/nearby-utils";
 import { PlaceDeduper, SOURCE_PRIORITY } from "@/lib/place-dedup";
 import { formatINR } from "@/lib/format";
@@ -59,6 +59,9 @@ const GROUPS = [
   { slug: "viewpoints", label: "Viewpoints", emoji: "🌄", overpass: ["viewpoint"] },
   { slug: "amusement", label: "Fun & Zoo", emoji: "🎢", overpass: ["amusement", "zoo"] },
 ];
+
+const ALL_LIVE_CATEGORIES =
+  "restaurant,cafe,temple,church,mosque,park,garden,museum,viewpoint,lake,monument,fort,tourist_attraction,marketplace,mall,nightlife,zoo,amusement";
 
 // Map our seeded `kind` field to a group slug for filtering.
 const SEED_KIND_TO_GROUP: Record<string, string> = {
@@ -141,19 +144,14 @@ interface ExploreClientProps {
 }
 
 export function ExploreClient({ seed }: ExploreClientProps) {
-  const { coords, status } = useLocation();
-  // Only a real fix (device or a manually picked spot) counts. Without one,
-  // `coords` is the Bengaluru placeholder, and listing places around it as
-  // "near you" is exactly the wrong-nearby-places bug.
-  const located = status === "granted";
-  // ~1 km grid: GPS refinement keeps handing out new coords for a few
-  // seconds after a fix, and refetching on every tick aborted each request
-  // before it could land.
-  const coordKey = `${coords.lat.toFixed(2)},${coords.lng.toFixed(2)}`;
+  // Follows the traveller live; changes only on a real move (see the hook).
+  const { coords, located, status } = useLiveCoords();
   const [group, setGroup] = useState<string>("all");
   const [radiusKm, setRadiusKm] = useState(8);
   const [query, setQuery] = useState("");
-  const [loading, setLoading] = useState(false);
+  const [liveLoading, setLoading] = useState(false);
+  const [curatedLoading, setCuratedLoading] = useState(false);
+  const loading = liveLoading || curatedLoading;
   const [error, setError] = useState<string | null>(null);
   const [overpass, setOverpass] = useState<OverpassPlaceClient[]>([]);
   // Curated places WITHIN the chosen radius, pulled from the FULL catalogue by a
@@ -161,27 +159,26 @@ export function ExploreClient({ seed }: ExploreClientProps) {
   // paint). Populated once we have the user's location.
   const [nearbySeed, setNearbySeed] = useState<SeedPlace[] | null>(null);
 
-  // Pull Overpass data whenever group / location / radius changes (except for
-  // "all" — too broad an Overpass query; for "all" we use just the seed).
+  // Pull live map data whenever group / location / radius changes. "All" asks
+  // for a broad set too — our own catalogue is thin outside the big cities —
+  // but over at most 8 km, to keep that larger query quick.
   useEffect(() => {
     if (!located) {
       setOverpass([]);
       return;
     }
     const target = GROUPS.find((g) => g.slug === group);
-    if (!target || target.overpass.length === 0) {
-      setOverpass([]);
-      return;
-    }
+    if (!target) return;
+    const isAll = target.overpass.length === 0;
     const ctrl = new AbortController();
     setLoading(true);
     setError(null);
     const params = new URLSearchParams({
       lat: String(coords.lat),
       lng: String(coords.lng),
-      radius: String(radiusKm * 1000),
-      categories: target.overpass.join(","),
-      limit: "80",
+      radius: String((isAll ? Math.min(8, radiusKm) : radiusKm) * 1000),
+      categories: isAll ? ALL_LIVE_CATEGORIES : target.overpass.join(","),
+      limit: "150",
     });
     fetch(`/api/overpass/places?${params}`, { signal: ctrl.signal })
       .then(async (r) => {
@@ -194,10 +191,12 @@ export function ExploreClient({ seed }: ExploreClientProps) {
         setError(err.message);
         setOverpass([]);
       })
-      .finally(() => setLoading(false));
+      .finally(() => {
+        // A superseded request must not clear the newer one's spinner.
+        if (!ctrl.signal.aborted) setLoading(false);
+      });
     return () => ctrl.abort();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [group, radiusKm, coordKey, located]);
+  }, [group, radiusKm, coords, located]);
 
   // Pull the full set of curated places WITHIN the chosen radius (bounding-box
   // API) whenever location, radius or category changes — so "within 8 km"
@@ -206,6 +205,7 @@ export function ExploreClient({ seed }: ExploreClientProps) {
   useEffect(() => {
     if (!located) return;
     const ctrl = new AbortController();
+    setCuratedLoading(true);
     const kinds = GROUP_TO_SEED_KINDS[group];
     const params = new URLSearchParams({
       lat: String(coords.lat),
@@ -225,10 +225,12 @@ export function ExploreClient({ seed }: ExploreClientProps) {
       })
       .catch(() => {
         /* keep the first-paint seed */
+      })
+      .finally(() => {
+        if (!ctrl.signal.aborted) setCuratedLoading(false);
       });
     return () => ctrl.abort();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [coordKey, radiusKm, located, group]);
+  }, [coords, radiusKm, located, group]);
 
   // Build a unified list: seed + Overpass, dedup by lat/lng proximity, sort by distance.
   const unified = useMemo(() => {

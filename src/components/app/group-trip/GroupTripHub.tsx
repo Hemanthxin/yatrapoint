@@ -2,11 +2,12 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { Users, MapPinPlus, Vote as VoteIcon, ClipboardCheck, Route, Copy, ArrowRight } from "lucide-react";
+import { Users, MapPinPlus, Vote as VoteIcon, ClipboardCheck, Route, Copy, ArrowRight, Share2 } from "lucide-react";
 
 import type { GroupTrip } from "@/lib/db/schema";
 import type { GroupTripMemberRow, SuggestionWithVotes } from "@/lib/queries/group-trips";
-import type { GeneratedItinerary } from "@/lib/itinerary";
+import { arrivalTimes, formatTime, type GeneratedItinerary } from "@/lib/itinerary";
+import { routeUrl, shareText } from "@/lib/share";
 import type { Destination } from "@/lib/db/schema";
 import { showToast } from "@/lib/toast";
 import { MembersTab } from "./MembersTab";
@@ -72,6 +73,30 @@ export function GroupTripHub({
     }
   }
 
+  // The plan itself once there is one, otherwise the trip so far.
+  function sharePlan() {
+    const when = [
+      trip.startDate && trip.endDate ? `${trip.startDate} to ${trip.endDate}` : null,
+      trip.startTime ? `from ${formatTime(trip.startTime)}` : null,
+      trip.endTime ? `until ${formatTime(trip.endTime)}` : null,
+    ].filter(Boolean);
+    const lines = [`👥 ${trip.name}`, `${trip.startLabel} → ${trip.destinationLabel}`];
+    if (when.length > 0) lines.push(when.join(" "));
+
+    for (const d of itinerary?.days ?? []) {
+      const times = trip.startTime ? arrivalTimes(d.stops, trip.startTime) : null;
+      lines.push("", `Day ${d.day}`, ...d.stops.map((s, i) => `${i + 1}. ${times ? `${times[i]} ` : ""}${s.name}`));
+    }
+    const origin =
+      trip.startLatitude && trip.startLongitude
+        ? { lat: Number(trip.startLatitude), lng: Number(trip.startLongitude) }
+        : null;
+    const route = routeUrl(itinerary?.days.flatMap((d) => d.stops) ?? [], origin);
+    if (route) lines.push("", `Route in Google Maps:\n${route}`);
+    lines.push("", `Join this trip on Saafera:\n${window.location.origin}/join/${trip.joinCode}`);
+    void shareText(trip.name, lines.join("\n"));
+  }
+
   return (
     <div className="mt-4">
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
@@ -81,13 +106,22 @@ export function GroupTripHub({
             {trip.startLabel} → {trip.destinationLabel} · {trip.days} day{trip.days > 1 ? "s" : ""} · {members.length}/{trip.travellers} joined
           </p>
         </div>
-        <button
-          type="button"
-          onClick={copyJoinCode}
-          className="flex items-center gap-1.5 rounded-full border border-slate-200 bg-white px-3 py-1.5 text-xs font-bold text-slate-600 transition hover:bg-slate-50"
-        >
-          <Copy className="h-3.5 w-3.5" /> {trip.joinCode}
-        </button>
+        <div className="flex items-center gap-2">
+          <button
+            type="button"
+            onClick={sharePlan}
+            className="flex items-center gap-1.5 rounded-full border border-slate-200 bg-white px-3 py-1.5 text-xs font-bold text-slate-600 transition hover:bg-slate-50"
+          >
+            <Share2 className="h-3.5 w-3.5" /> Share plan
+          </button>
+          <button
+            type="button"
+            onClick={copyJoinCode}
+            className="flex items-center gap-1.5 rounded-full border border-slate-200 bg-white px-3 py-1.5 text-xs font-bold text-slate-600 transition hover:bg-slate-50"
+          >
+            <Copy className="h-3.5 w-3.5" /> {trip.joinCode}
+          </button>
+        </div>
       </div>
 
       <div className="flex gap-1 overflow-x-auto pb-3">

@@ -6,6 +6,12 @@ import { db } from "@/lib/db";
 import { placeReviews } from "@/lib/db/schema";
 import { isAdminSession } from "@/lib/admin";
 import { ensureReviewsTable } from "@/lib/db/ensure-reviews";
+import {
+  MAX_REVIEW_IMAGES,
+  MAX_REVIEW_IMAGE_CHARS,
+  REVIEW_IMAGE_RE,
+  type ReviewImageInput,
+} from "@/lib/review-images";
 
 export interface ReviewResult {
   ok: boolean;
@@ -19,7 +25,8 @@ const MAX_BODY = 1000;
 export async function saveReview(
   placeId: string,
   rating: number,
-  body: string
+  body: string,
+  photos: ReviewImageInput[] = []
 ): Promise<ReviewResult> {
   const session = await auth();
   const userId = session?.user?.id;
@@ -37,13 +44,37 @@ export async function saveReview(
     return { ok: false, error: `Keep your review under ${MAX_BODY} characters.` };
   }
 
+  if (!Array.isArray(photos) || photos.length > MAX_REVIEW_IMAGES) {
+    return { ok: false, error: `You can add up to ${MAX_REVIEW_IMAGES} photos.` };
+  }
+
   await ensureReviewsTable();
+
+  // Photos kept from the saved review are sent as positions, not re-uploaded.
+  let stored: string[] = [];
+  if (photos.some((p) => p && "keep" in p)) {
+    const [row] = await db
+      .select({ images: placeReviews.images })
+      .from(placeReviews)
+      .where(and(eq(placeReviews.placeId, placeId), eq(placeReviews.userId, userId)))
+      .limit(1);
+    stored = row?.images ?? [];
+  }
+  const images: string[] = [];
+  for (const p of photos) {
+    const src = p && "keep" in p ? stored[Number(p.keep)] : p?.data;
+    if (typeof src !== "string" || src.length > MAX_REVIEW_IMAGE_CHARS || !REVIEW_IMAGE_RE.test(src)) {
+      return { ok: false, error: "One of the photos could not be saved. Remove it and try another." };
+    }
+    images.push(src);
+  }
+
   await db
     .insert(placeReviews)
-    .values({ placeId, userId, rating: stars, body: text })
+    .values({ placeId, userId, rating: stars, body: text, images })
     .onConflictDoUpdate({
       target: [placeReviews.placeId, placeReviews.userId],
-      set: { rating: stars, body: text, updatedAt: sql`now()` },
+      set: { rating: stars, body: text, images, updatedAt: sql`now()` },
     });
 
   return { ok: true };

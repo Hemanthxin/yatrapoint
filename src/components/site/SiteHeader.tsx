@@ -13,7 +13,6 @@ const NAV: { label: string; href: string }[] = [
   { label: "Destinations", href: "/#destinations" },
   { label: "Trip types", href: "/#trips" },
   { label: "How it works", href: "/#how" },
-  { label: "Festivals", href: "/#festivals" },
   { label: "About", href: "/about" },
   { label: "FAQ", href: "/faq" },
 ];

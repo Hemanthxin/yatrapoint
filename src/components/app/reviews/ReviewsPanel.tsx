@@ -1,11 +1,13 @@
 "use client";
 
-import { useMemo, useState, useTransition } from "react";
+import { useMemo, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { Loader2, Pencil, Star, Trash2, X } from "lucide-react";
+import { ImagePlus, Loader2, Pencil, Star, Trash2, X } from "lucide-react";
 import { saveReview, deleteReview } from "@/lib/actions/reviews";
 import { showToast } from "@/lib/toast";
 import { timeAgo } from "@/lib/timeAgo";
+import { resizeImageToDataUrl } from "@/lib/image-resize";
+import { MAX_REVIEW_IMAGES, type ReviewImageInput } from "@/lib/review-images";
 import type { PlaceReviewSummary, ReviewItem } from "@/lib/queries/reviews";
 
 const MAX_BODY = 1000;
@@ -40,6 +42,30 @@ export function ReviewsPanel({ placeId, placeName, initial, viewerId, isAdmin, c
   const [hover, setHover] = useState(0);
   const [body, setBody] = useState("");
   const [error, setError] = useState<string | null>(null);
+  const [photos, setPhotos] = useState<{ src: string; input: ReviewImageInput }[]>([]);
+  const [reading, setReading] = useState(false);
+  const fileRef = useRef<HTMLInputElement>(null);
+
+  async function addPhotos(files: FileList | null) {
+    const picked = Array.from(files ?? []).slice(0, MAX_REVIEW_IMAGES - photos.length);
+    if (picked.length === 0) return;
+    setError(null);
+    setReading(true);
+    try {
+      const added = await Promise.all(
+        picked.map(async (f) => {
+          const src = await resizeImageToDataUrl(f, { maxDim: 1100, quality: 0.75 });
+          return { src, input: { data: src } };
+        })
+      );
+      setPhotos((prev) => [...prev, ...added].slice(0, MAX_REVIEW_IMAGES));
+    } catch {
+      setError("Could not read that photo. Try a JPG or PNG.");
+    } finally {
+      setReading(false);
+      if (fileRef.current) fileRef.current.value = "";
+    }
+  }
 
   const formOpen = viewerId != null && (!mine || editing);
 
@@ -47,6 +73,7 @@ export function ReviewsPanel({ placeId, placeName, initial, viewerId, isAdmin, c
     if (!mine) return;
     setRating(mine.rating);
     setBody(mine.body);
+    setPhotos(mine.images.map((src, i) => ({ src, input: { keep: i } })));
     setError(null);
     setEditing(true);
   }
@@ -55,6 +82,7 @@ export function ReviewsPanel({ placeId, placeName, initial, viewerId, isAdmin, c
     setEditing(false);
     setRating(0);
     setBody("");
+    setPhotos([]);
     setError(null);
   }
 
@@ -66,7 +94,10 @@ export function ReviewsPanel({ placeId, placeName, initial, viewerId, isAdmin, c
     }
     setError(null);
     start(async () => {
-      const res = await saveReview(placeId, rating, body);
+      const res = await saveReview(placeId, rating, body, photos.map((p) => p.input)).catch(() => ({
+        ok: false,
+        error: "Could not save your review. Check your connection and try again.",
+      }));
       if (!res.ok) {
         setError(res.error ?? "Could not save your review.");
         return;
@@ -188,10 +219,45 @@ export function ReviewsPanel({ placeId, placeName, initial, viewerId, isAdmin, c
               {body.length}/{MAX_BODY}
             </span>
           </div>
+          <div className="mt-3 flex flex-wrap items-center gap-2">
+            {photos.map((p, i) => (
+              <span key={p.src} className="relative h-20 w-20 overflow-hidden rounded-xl border border-slate-200">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src={p.src} alt={`Photo ${i + 1}`} className="h-full w-full object-cover" />
+                <button
+                  type="button"
+                  onClick={() => setPhotos((prev) => prev.filter((_, k) => k !== i))}
+                  aria-label={`Remove photo ${i + 1}`}
+                  className="absolute right-1 top-1 grid h-6 w-6 place-items-center rounded-full bg-black/60 text-white active:scale-90"
+                >
+                  <X className="h-3.5 w-3.5" />
+                </button>
+              </span>
+            ))}
+            {photos.length < MAX_REVIEW_IMAGES && (
+              <button
+                type="button"
+                onClick={() => fileRef.current?.click()}
+                disabled={reading || pending}
+                className="inline-flex min-h-[44px] items-center gap-1.5 rounded-2xl border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-slate-700 active:scale-95 disabled:opacity-60"
+              >
+                {reading ? <Loader2 className="h-4 w-4 animate-spin" /> : <ImagePlus className="h-4 w-4" />}
+                Add photos ({photos.length}/{MAX_REVIEW_IMAGES})
+              </button>
+            )}
+            <input
+              ref={fileRef}
+              type="file"
+              accept="image/*"
+              multiple
+              hidden
+              onChange={(e) => void addPhotos(e.target.files)}
+            />
+          </div>
           <div className="mt-3 flex flex-wrap gap-2">
             <button
               type="submit"
-              disabled={pending}
+              disabled={pending || reading}
               className="inline-flex min-h-[44px] items-center gap-2 rounded-2xl bg-gradient-to-r from-emerald-500 to-green-600 px-5 py-2 text-sm font-bold text-white shadow-lg shadow-emerald-500/30 transition hover:scale-[1.02] active:scale-95 disabled:opacity-60"
             >
               {pending && <Loader2 className="h-4 w-4 animate-spin" />}
@@ -331,6 +397,16 @@ function ReviewCard({
         <p className="mt-2.5 whitespace-pre-line break-words text-sm leading-relaxed text-slate-700">
           {r.body}
         </p>
+      )}
+      {r.images.length > 0 && (
+        <div className="mt-3 flex flex-wrap gap-2">
+          {r.images.map((src, i) => (
+            <a key={src} href={src} target="_blank" rel="noopener noreferrer" className="block h-24 w-24 overflow-hidden rounded-xl border border-slate-200">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={src} alt={`Photo ${i + 1} by ${r.authorName}`} loading="lazy" className="h-full w-full object-cover" />
+            </a>
+          ))}
+        </div>
       )}
     </article>
   );
