@@ -3,6 +3,7 @@
 import { useMemo, useState } from "react";
 import { Compass, SlidersHorizontal } from "lucide-react";
 import type { NearbyDestination } from "@/lib/db/schema";
+import { Glyph } from "@/components/app/Glyph";
 import { useLocation } from "@/components/app/LocationContext";
 import { sortByUserDistance } from "@/lib/nearby-utils";
 import { NearbyTripCard } from "@/components/app/NearbyTripCard";
@@ -106,7 +107,7 @@ export function MobileTrips({
               active={category === c.slug}
               onClick={() => setCategory(c.slug)}
             >
-              {c.emoji} {c.label}
+              <Glyph e={c.emoji} /> {c.label}
             </Chip>
           ))}
         </div>

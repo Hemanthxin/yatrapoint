@@ -1,5 +1,6 @@
 import Link from "next/link";
 import type { UpcomingTrip } from "@/lib/queries/trip-plans";
+import { Glyph } from "@/components/app/Glyph";
 import { TravelersIllustration } from "@/components/illustrations";
 
 // A trip whose status isn't "draft" counts as Confirmed; drafts are Pending.
@@ -40,8 +41,8 @@ export function UpcomingTrips({ trips }: { trips: UpcomingTrip[] }) {
             const b = badge(t.status);
             return (
               <li key={t.id} className="flex items-center gap-3">
-                <span className="grid h-11 w-11 shrink-0 place-items-center overflow-hidden rounded-xl bg-gradient-to-br from-emerald-400 via-emerald-500 to-green-700 text-base shadow-sm">
-                  🏞️
+                <span className="grid h-11 w-11 shrink-0 place-items-center overflow-hidden rounded-xl bg-gradient-to-br from-emerald-400 via-emerald-500 to-green-700 text-base text-white shadow-sm">
+                  <Glyph e="🏞️" />
                 </span>
                 <div className="min-w-0 flex-1">
                   <p className="truncate text-sm font-bold text-slate-900">{t.name}</p>

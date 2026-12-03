@@ -11,6 +11,7 @@ import {
 } from "lucide-react";
 
 import { auth } from "@/auth";
+import { Glyph } from "@/components/app/Glyph";
 import { AppShell } from "@/components/app/AppShell";
 import { BackButton } from "@/components/app/BackButton";
 import { FavoriteButton } from "@/components/app/FavoriteButton";
@@ -129,7 +130,7 @@ export default async function DestinationPage({ params }: PageProps) {
               <span
                 className={`inline-flex items-center gap-1 rounded-full px-3 py-1 text-xs font-semibold ${chip}`}
               >
-                {cat?.emoji} {cat?.label ?? destination.category}
+                <Glyph e={cat?.emoji} /> {cat?.label ?? destination.category}
               </span>
               {destination.isHidden && (
                 <span className="inline-flex items-center gap-1 rounded-full bg-black/60 px-3 py-1 text-xs font-semibold text-white backdrop-blur">

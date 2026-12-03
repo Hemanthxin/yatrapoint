@@ -16,6 +16,7 @@ import {
 } from "lucide-react";
 
 import { useLocation } from "@/components/app/LocationContext";
+import { Glyph } from "@/components/app/Glyph";
 import { AddToCartButton } from "@/components/app/AddToCartButton";
 import { NumberField } from "@/components/app/NumberField";
 import { fetchDrivingRoute, type RouteResult } from "@/lib/routing";
@@ -190,7 +191,7 @@ export function TripDetail({ trip, gallery = [] }: TripDetailProps) {
           {/* Nothing here is clickable, so taps fall through to the photo. */}
           <div className="pointer-events-none absolute inset-x-0 bottom-0 p-6">
             <span className="inline-flex items-center gap-1 rounded-full bg-white/90 px-3 py-1 text-xs font-semibold text-slate-700 backdrop-blur">
-              {cat?.emoji} {cat?.label ?? trip.category}
+              <Glyph e={cat?.emoji} /> {cat?.label ?? trip.category}
             </span>
             <h1 className="mt-2 text-2xl font-extrabold tracking-tight text-white drop-shadow md:text-3xl">
               {trip.name}
@@ -332,7 +333,7 @@ export function TripDetail({ trip, gallery = [] }: TripDetailProps) {
                       {/* The name, not just the glyph: five vehicle emoji side by
                           side are near-impossible to tell apart, and the label
                           was only in a title/aria attribute where nobody sees it. */}
-                      <span className="block text-lg leading-none">{VEHICLES[k].emoji}</span>
+                      <span className="block text-lg leading-none"><Glyph e={VEHICLES[k].emoji} /></span>
                       <span className="mt-1 block text-[10px] font-semibold leading-tight">
                         {VEHICLES[k].label}
                       </span>

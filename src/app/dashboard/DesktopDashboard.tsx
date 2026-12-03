@@ -100,7 +100,7 @@ export function DesktopDashboard({ firstName, stats, citySeed, popularTrips, upc
     <div className="space-y-8 pb-6 lg:space-y-14">
       {/* ── HERO: greeting + search on the left, photo collage on the right ── */}
       <section className="topo-dark relative overflow-hidden rounded-[26px] border border-[var(--s-line)] bg-[var(--s-paper)] lg:rounded-[34px]">
-        <div className="grid items-center gap-6 px-5 py-7 lg:min-h-[460px] lg:grid-cols-[1.15fr_1fr] lg:gap-8 lg:px-12 lg:py-12">
+        <div className="grid grid-cols-[minmax(0,1fr)] items-center gap-6 px-5 py-7 lg:min-h-[460px] lg:grid-cols-[1.15fr_1fr] lg:gap-8 lg:px-12 lg:py-12">
           <div className="relative z-10">
             <FadeUp onMount y={10}>
               <p className="script -rotate-2 text-[1.6rem] lg:text-[2.1rem]">
@@ -207,10 +207,10 @@ export function DesktopDashboard({ firstName, stats, citySeed, popularTrips, upc
                 <a.icon className="h-5 w-5" />
               </span>
               <span className="min-w-0 flex-1">
-                <span className="display block truncate text-[1rem] leading-tight text-[var(--s-ink)] lg:text-[1.15rem]">{a.title}</span>
-                <span className="block truncate text-[13px] text-[var(--s-muted)]">{a.desc}</span>
+                <span className="display block text-[1rem] leading-tight lg:truncate text-[var(--s-ink)] lg:text-[1.15rem]">{a.title}</span>
+                <span className="hidden truncate text-[13px] text-[var(--s-muted)] sm:block">{a.desc}</span>
               </span>
-              <ArrowUpRight className="h-4 w-4 shrink-0 text-[var(--s-terra)] opacity-0 transition duration-500 group-hover:opacity-100" />
+              <ArrowUpRight className="hidden h-4 w-4 shrink-0 text-[var(--s-terra)] lg:block opacity-0 transition duration-500 group-hover:opacity-100" />
             </Link>
           </FadeUp>
         ))}

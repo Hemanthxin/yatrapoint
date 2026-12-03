@@ -715,3 +715,158 @@ html.lenis body {
     background: #0f3a2c !important;
   }
 }
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   SIGNED-IN APP — POLISH PASS
+   One green, one text ramp, sentence-case labels, calm motion. Scoped to the
+   app shell (.app-desk) so the public site is unaffected. Follows the "polish"
+   rules of unslop (Damir Sokolovsky, CC BY 4.0) and Hallmark.
+   ═══════════════════════════════════════════════════════════════════════════ */
+html:root:not([data-theme="dark"]) .app-desk {
+  /* The emerald utilities used across the screens now ARE the forest green, so
+     old buttons and new ones match. */
+  --br-50: 239 245 239;  --br-100: 219 233 221; --br-200: 186 212 192;
+  --br-300: 137 178 150; --br-400: 82 142 107;  --br-500: 43 116 78;
+  --br-600: 31 107 69;   --br-700: 24 86 56;    --br-800: 19 70 47;
+  --br-900: 15 58 44;    --br-950: 8 36 27;
+  --muted: #626d66; /* 5.2:1 on paper; the old grey was 3.8:1 */
+}
+
+/* Cool slate greys → the warm ink of the paper theme. */
+html:root:not([data-theme="dark"]) .app-desk main :is(.text-slate-900, .text-slate-800) { color: var(--text); }
+html:root:not([data-theme="dark"]) .app-desk main :is(.text-slate-700, .text-slate-600) { color: var(--text-soft); }
+html:root:not([data-theme="dark"]) .app-desk main :is(.text-slate-500, .text-slate-400) { color: var(--muted); }
+html:root:not([data-theme="dark"]) .app-desk main :is(.bg-slate-100, .bg-slate-50) { background-color: var(--surface-2); }
+
+/* Flat buttons instead of a two-green gradient with a coloured glow. */
+.app-desk :is(.from-emerald-500, .from-emerald-600):is(.to-green-600, .to-green-700, .to-emerald-600, .to-emerald-700) {
+  background-image: none;
+  background-color: rgb(var(--br-600));
+}
+.app-desk [class*="shadow-emerald-"] {
+  --tw-shadow-color: rgb(23 33 28 / 0.14) !important;
+  --tw-shadow: 0 6px 14px -8px var(--tw-shadow-color);
+}
+
+/* Labels in sentence case: capitals made every form shout. */
+.app-desk main .uppercase {
+  text-transform: none;
+  letter-spacing: 0;
+}
+.app-desk main .uppercase::first-letter {
+  text-transform: uppercase;
+}
+html:root .app-desk main h2.uppercase:not(.text-rose-600) {
+  color: var(--text);
+}
+.app-desk main h2.uppercase {
+  font-size: 1.125rem;
+}
+.app-desk .text-gradient {
+  background: none;
+  color: var(--accent);
+}
+.app-desk main h2.uppercase.text-rose-600 {
+  color: #be123c;
+}
+
+/* Tiles for places without a photo: faint map contours over an earthy ground. */
+.place-tile {
+  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='320' height='200' viewBox='0 0 320 200'><g fill='none' stroke='%23fffcf6' stroke-opacity='.09' stroke-width='1.2'><path d='M-20 60c60-50 110 30 170-8s110-60 190-10'/><path d='M-20 84c60-50 110 30 170-8s110-60 190-10'/><path d='M-20 160c70 30 110-40 180-16s110 50 180 10'/><path d='M-20 184c70 30 110-40 180-16s110 50 180 10'/></g></svg>");
+  background-size: 320px 200px;
+}
+
+/* Line drawings on empty screens. */
+.line-figure {
+  --hairline-plate: var(--surface);
+  --hairline-hi: var(--highlight);
+  --hairline-edge: rgb(var(--br-700));
+  --hairline-mid: rgb(var(--br-400));
+  --hairline-lo: rgb(var(--br-200));
+  --hairline-stroke: 1.2;
+}
+html:root[data-theme="dark"] .line-figure {
+  --hairline-edge: rgb(var(--br-300));
+  --hairline-mid: rgb(var(--br-600));
+  --hairline-lo: rgb(var(--br-900));
+}
+
+/* Motion only where it says something: no shine running across buttons, and
+   cards and buttons answer a hover with colour and shadow, not by growing. */
+.app-desk .sheen-overlay {
+  display: none;
+}
+.app-desk [class*="hover:scale-"]:hover:not(:active) {
+  --tw-scale-x: 1;
+  --tw-scale-y: 1;
+}
+.app-desk .card-hover:hover {
+  transform: translateY(-2px);
+}
+.app-desk .card-hover:hover img {
+  transform: scale(1.02);
+}
+.app-desk .marquee-mask:hover .animate-marquee {
+  animation-play-state: paused;
+}
+
+/* Figures line up in columns. */
+.app-desk main {
+  font-variant-numeric: tabular-nums;
+}
+
+/* ───────── Dark theme: the paper pieces get night versions ─────────
+   The banners, quick actions and headings use the public site's --s-* colours,
+   which had no dark values: cream slabs on black, and dark headings nobody
+   could read. */
+html:root[data-theme="dark"] .app-desk {
+  --s-cream: #1b2522;
+  --s-paper: #141d1a;
+  --s-sand: #22302b;
+  --s-ink: #f1ede2;
+  --s-soft: #c3cdc6;
+  --s-muted: #95a39b;
+  --s-line: #26332e;
+  --s-green: #7cc79a;
+  --s-terra: #e8804b;
+}
+html:root[data-theme="dark"] .app-desk .text-\[var\(--s-forest\)\] {
+  color: #9fd6b3;
+}
+html:root[data-theme="dark"] .app-desk .bg-\[var\(--s-ink\)\] {
+  background-color: var(--s-forest);
+}
+/* Brand-coloured text and chips need the light end of the scale on dark. */
+html:root[data-theme="dark"] .app-desk main :is([class*="text-emerald-7"], [class*="text-emerald-8"], .text-emerald-600, .text-emerald-700, .text-emerald-800, .text-emerald-900, .text-green-600, .text-green-700) {
+  color: rgb(var(--br-300));
+}
+html:root[data-theme="dark"] .app-desk main :is(.bg-emerald-50, .bg-emerald-100, .bg-green-50, .bg-green-100) {
+  background-color: rgb(var(--br-500) / 0.16);
+}
+/* The weather card's sky wash is a daytime one. */
+html:root[data-theme="dark"] .app-desk .from-sky-100\/60 {
+  display: none;
+}
+html:root[data-theme="dark"] .app-desk main :is(.bg-white\/60, .bg-white\/70) {
+  background-color: rgb(255 255 255 / 0.05);
+}
+html:root[data-theme="dark"] .app-desk .text-\[var\(--s-cream\)\] {
+  color: #f7f2e8;
+}
+html:root[data-theme="dark"] .app-desk header.glass-strong {
+  background: var(--nav-bg) !important;
+  border-bottom-color: var(--border) !important;
+}
+html:root[data-theme="dark"] .app-desk main :is(.divide-slate-100, .divide-slate-200) > * {
+  border-color: var(--border);
+}
+html:root[data-theme="dark"] .app-desk main .bg-rose-50\/50 {
+  background-color: rgb(244 63 94 / 0.1);
+  border-color: rgb(244 63 94 / 0.3);
+}
+html:root[data-theme="dark"] .app-desk main .text-rose-600 {
+  color: #fb7185;
+}
+html:root[data-theme="dark"] .app-desk main :is([class*="bg-emerald-100/"], [class*="bg-emerald-50/"], [class*="bg-emerald-200/"]) {
+  background-color: rgb(var(--br-500) / 0.16);
+}

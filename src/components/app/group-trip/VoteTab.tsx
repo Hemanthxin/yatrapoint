@@ -5,6 +5,7 @@ import Image from "next/image";
 import { ThumbsUp, Star, Check, X, Route, Loader2 } from "lucide-react";
 
 import type { SuggestionWithVotes } from "@/lib/queries/group-trips";
+import { Glyph } from "@/components/app/Glyph";
 import { voteOnSuggestion, decideSuggestion, generateItinerary } from "@/lib/actions/group-trips";
 import { showToast } from "@/lib/toast";
 
@@ -108,7 +109,7 @@ export function VoteTab({
                     s.myVote === o.value ? "border-emerald-500 bg-emerald-50 text-emerald-700" : "border-slate-200 text-slate-600 hover:bg-slate-50"
                   }`}
                 >
-                  {o.emoji} {o.label} · {s.votes[o.value]}
+                  <Glyph e={o.emoji} /> {o.label} · {s.votes[o.value]}
                 </button>
               ))}
               <span className="ml-auto flex items-center gap-1 text-[11px] font-semibold text-slate-400">

@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { Expand } from "lucide-react";
+import { Glyph, tileTone } from "@/components/app/Glyph";
 import { MediaCarousel } from "@/app/community/MediaCarousel";
 import { resolvePlaceImage } from "@/lib/actions/place-image";
 import { PhotoLightbox, type LightboxImage } from "./PhotoLightbox";
@@ -14,7 +15,7 @@ interface HeroPhotoProps {
   alt: string;
   // Category tile shown when the place has no photo at all.
   emoji: string;
-  gradient: string;
+  gradient?: string;
   // Look the place up on Wikipedia when it has no photo of its own. Detail
   // pages render ONE place, so the lookup is cheap here — unlike a catalogue
   // grid, where doing it per card would fire hundreds of requests.
@@ -36,7 +37,6 @@ export function HeroPhoto({
   fallbackImageUrl,
   alt,
   emoji,
-  gradient,
   preferWiki = false,
   hint,
 }: HeroPhotoProps) {
@@ -91,8 +91,11 @@ export function HeroPhoto({
             onError={() => setSingle(null)}
           />
         ) : (
-          <div className={`grid h-full w-full place-items-center bg-gradient-to-br ${gradient}`}>
-            <span className="text-8xl drop-shadow sm:text-9xl">{emoji}</span>
+          <div
+            className="place-tile grid h-full w-full place-items-center text-8xl text-white/60"
+            style={{ backgroundColor: tileTone(emoji) }}
+          >
+            <Glyph e={emoji} className="!h-[1em] !w-[1em] [stroke-width:1]" />
           </div>
         )}
       </div>

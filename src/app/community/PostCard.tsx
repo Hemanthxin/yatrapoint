@@ -439,7 +439,7 @@ export function PostCard({
                 <MapPin className="h-3 w-3 shrink-0" /> <span className="truncate">{post.locationName}</span> ·{" "}
               </>
             )}
-            {timeAgo(post.createdAt)}
+            <span suppressHydrationWarning>{timeAgo(post.createdAt)}</span>
           </p>
         </div>
         {post.rating ? (
@@ -800,7 +800,7 @@ export function PostCard({
                         <div className="min-w-0 flex-1 rounded-2xl bg-slate-50 px-3 py-2">
                           <p className="text-xs font-semibold text-slate-900">
                             {c.authorName ?? "Traveller"}{" "}
-                            <span className="font-normal text-slate-400">· {timeAgo(c.createdAt)}</span>
+                            <span suppressHydrationWarning className="font-normal text-slate-400">· {timeAgo(c.createdAt)}</span>
                           </p>
                           <p className="break-words text-sm text-slate-700">{c.body}</p>
                         </div>

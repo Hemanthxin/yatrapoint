@@ -219,6 +219,7 @@ export default function TripMap({
       ro.disconnect();
       map.remove();
       mapRef.current = null;
+      fittedRef.current = false; // a rebuilt map has to frame the trip again
       userMarkerRef.current = null;
       stopMarkersRef.current = [];
       routeLineRef.current = null;

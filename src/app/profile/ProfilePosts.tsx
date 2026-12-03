@@ -14,6 +14,7 @@ import {
   ImagePlus,
 } from "lucide-react";
 import type { CommunityPost } from "@/lib/db/schema";
+import { Glyph } from "@/components/app/Glyph";
 import type { PostSocial } from "@/lib/queries/community";
 import { deleteCommunityPost } from "@/lib/actions/community";
 
@@ -51,7 +52,7 @@ export function ProfilePosts({ posts, social }: ProfilePostsProps) {
   if (items.length === 0) {
     return (
       <div className="rounded-3xl border border-dashed border-slate-300 bg-white p-10 text-center">
-        <p className="text-4xl">📸</p>
+        <p className="text-4xl text-slate-400"><Glyph e="📸" /></p>
         <p className="mt-3 text-sm font-semibold text-slate-500">
           You haven&apos;t shared any places yet.
         </p>

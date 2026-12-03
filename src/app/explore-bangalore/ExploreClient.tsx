@@ -13,6 +13,7 @@ import {
 } from "lucide-react";
 
 import type { CityPlace } from "@/lib/db/schema";
+import { Glyph } from "@/components/app/Glyph";
 import type { NearPlace } from "@/app/api/nearby-places/route";
 import { useLiveCoords } from "@/components/app/useLiveCoords";
 import { sortByUserDistance } from "@/lib/nearby-utils";
@@ -298,7 +299,7 @@ export function ExploreClient({ seed }: ExploreClientProps) {
       {/* Controls — a prominent, sticky search bar on mobile; an inline row on
           desktop (lg:) exactly as before. Ordered first on mobile, second on lg. */}
       <div
-        className="order-1 -mx-4 sticky z-10 bg-white/90 px-4 py-2 backdrop-blur lg:static lg:order-2 lg:mx-0 lg:mt-3 lg:bg-transparent lg:px-0 lg:py-0 lg:backdrop-blur-none"
+        className="order-1 -mx-4 sticky z-10 bg-[var(--app-bg)] px-4 py-2 backdrop-blur lg:static lg:order-2 lg:mx-0 lg:mt-3 lg:bg-transparent lg:px-0 lg:py-0 lg:backdrop-blur-none"
         style={{ top: "var(--app-header-h)" }}
       >
         <div className="flex flex-col gap-2 lg:flex-row lg:flex-wrap lg:items-center lg:gap-3">
@@ -343,7 +344,7 @@ export function ExploreClient({ seed }: ExploreClientProps) {
                 : "border-slate-200 bg-white text-slate-600 hover:bg-slate-50"
             }`}
           >
-            <span>{g.emoji}</span>
+            <span><Glyph e={g.emoji} /></span>
             {g.label}
           </button>
         ))}
@@ -518,7 +519,7 @@ function OsmCard({
       <div className="flex items-start justify-between gap-2">
         <div className="min-w-0">
           <p className="text-xs font-bold uppercase tracking-wide text-slate-500">
-            {group?.emoji} Live · {place.category.replace("_", " ")}
+            <Glyph e={group?.emoji} /> Live · {place.category.replace("_", " ")}
           </p>
           <p className="mt-0.5 text-[15px] font-extrabold tracking-tight text-slate-900 lg:text-base">{place.name}</p>
           {place.tags.addrFull && (

@@ -2,6 +2,7 @@ import Link from "next/link";
 import { Compass, MapPin, SlidersHorizontal } from "lucide-react";
 
 import { DestinationCard } from "@/components/app/DestinationCard";
+import { Glyph } from "@/components/app/Glyph";
 import { SearchResultCard } from "@/components/app/SearchResultCard";
 import { CATEGORIES, type CategorySlug } from "@/lib/catalog/categories";
 import type { CityPlace, Destination, NearbyDestination } from "@/lib/db/schema";
@@ -102,7 +103,7 @@ export function MobileDestinations({
                   : "border-slate-200 bg-white text-slate-600"
               }`}
             >
-              <span>{c.emoji}</span>
+              <span><Glyph e={c.emoji} /></span>
               {c.label}
             </Link>
           );

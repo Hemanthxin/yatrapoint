@@ -283,7 +283,7 @@ export function CartPlanner() {
                   stiffness: 260,
                   damping: 20,
                 }}
-                className="card-hover flex items-center gap-3 rounded-3xl border border-slate-200 bg-white p-3 shadow-sm"
+                className="card-hover flex flex-wrap items-center gap-x-3 rounded-3xl border border-slate-200 bg-white p-3 shadow-sm sm:flex-nowrap"
               >
                 <motion.span
                   initial={{ scale: 0 }}
@@ -301,7 +301,8 @@ export function CartPlanner() {
                       shows a dash instead of a misleading number. */}
                   {s.unlocated ? "–" : locatedStops.findIndex((l) => l.id === s.id) + 1}
                 </motion.span>
-                <div className="min-w-0 flex-1">
+                {/* On a phone the name gets its own line and the actions sit below it. */}
+                <div className="min-w-0 flex-[1_0_calc(100%-3.5rem)] sm:flex-1">
                   {(() => {
                     const href = cart.find((c) => c.id === s.id)?.href;
                     return href ? (
@@ -333,6 +334,7 @@ export function CartPlanner() {
                     rel="noopener noreferrer"
                     className="grid h-11 w-11 shrink-0 place-items-center rounded-xl text-slate-400 transition hover:bg-slate-100 hover:text-emerald-600 lg:h-9 lg:w-9 lg:rounded-lg"
                     aria-label="Open on map"
+                    title="Open on map"
                   >
                     <ExternalLink className="h-4 w-4" />
                   </a>

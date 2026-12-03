@@ -31,18 +31,18 @@ const PHOTO_SWAP: Record<string, string> = {
 };
 const DEFAULT_PHOTO = "/66245.jpg";
 
-// Desktop-only page banner, same language as the public site: cream paper with
-// map contours, a hand-written kicker, a serif title and an arch-framed photo.
-// Only ever rendered from a page's desktop branch.
+// Page banner, same language as the public site: cream paper with map contours,
+// a hand-written kicker, a serif title and an arch-framed photo. Phones get the
+// words only; the photo needs the width.
 export function PageHero({ eyebrow, title, subtitle, icon: Icon, stats, backgroundImage, action, className = "" }: PageHeroProps) {
   const photo = backgroundImage ? PHOTO_SWAP[backgroundImage] ?? backgroundImage : DEFAULT_PHOTO;
 
   return (
     <section
-      className={`topo-dark relative mb-10 overflow-hidden rounded-[34px] border border-[var(--s-line)] bg-[var(--s-paper)] ${className}`}
+      className={`topo-dark relative mb-6 overflow-hidden rounded-[26px] lg:mb-10 lg:rounded-[34px] border border-[var(--s-line)] bg-[var(--s-paper)] ${className}`}
     >
-      <div className="grid min-h-[300px] grid-cols-[1.4fr_1fr] items-end gap-8 pl-12">
-        <div className="py-12">
+      <div className="grid items-end gap-8 px-5 lg:min-h-[300px] lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)] lg:pl-12 lg:pr-0">
+        <div className="py-7 lg:py-12">
           <FadeUp onMount y={10}>
             <div className="flex items-center gap-3">
               {Icon && (
@@ -50,17 +50,17 @@ export function PageHero({ eyebrow, title, subtitle, icon: Icon, stats, backgrou
                   <Icon className="h-[18px] w-[18px]" />
                 </span>
               )}
-              {eyebrow && <span className="script -rotate-2 text-[1.8rem] lowercase">{eyebrow}</span>}
+              {eyebrow && <span className="script -rotate-2 text-[1.5rem] lowercase lg:text-[1.8rem]">{eyebrow}</span>}
             </div>
           </FadeUp>
           <FadeUp onMount delay={0.08} y={18}>
-            <h1 className="display mt-3 text-[clamp(2.6rem,4vw,3.8rem)] leading-[1] text-[var(--s-ink)] [&_.italic]:font-medium [&_.italic]:italic [&_.italic]:text-[var(--s-terra)] [&_em]:text-[var(--s-terra)]">
+            <h1 className="display mt-3 text-[2.1rem] lg:text-[clamp(2.6rem,4vw,3.8rem)] leading-[1] text-[var(--s-ink)] [&_.italic]:font-medium [&_.italic]:italic [&_.italic]:text-[var(--s-terra)] [&_em]:text-[var(--s-terra)]">
               {title}
             </h1>
           </FadeUp>
           {subtitle && (
             <FadeUp onMount delay={0.16} y={14}>
-              <p className="mt-4 max-w-xl text-[1.05rem] leading-relaxed text-[var(--s-soft)]">{subtitle}</p>
+              <p className="mt-3 max-w-xl text-[0.95rem] leading-relaxed text-[var(--s-soft)] lg:mt-4 lg:text-[1.05rem]">{subtitle}</p>
             </FadeUp>
           )}
           {(stats?.length || action) && (
@@ -79,7 +79,7 @@ export function PageHero({ eyebrow, title, subtitle, icon: Icon, stats, backgrou
         </div>
 
         {/* Arch-framed photo, anchored to the banner's bottom-right */}
-        <FadeUp onMount delay={0.1} y={30} className="relative h-[300px] self-end">
+        <FadeUp onMount delay={0.1} y={30} className="relative hidden h-[300px] self-end lg:block">
           <div className="absolute bottom-0 right-10 h-[92%] w-[70%] overflow-hidden rounded-t-[999px] ring-[8px] ring-[var(--s-cream)]">
             {photo.startsWith("data:") ? (
               // eslint-disable-next-line @next/next/no-img-element

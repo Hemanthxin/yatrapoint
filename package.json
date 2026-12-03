@@ -38,6 +38,7 @@
   "dependencies": {
     "@auth/drizzle-adapter": "^1.7.4",
     "@hookform/resolvers": "^3.9.1",
+    "@lucasmarkes/hairline": "^0.5.1",
     "@neondatabase/serverless": "^0.10.4",
     "@types/three": "^0.170.0",
     "bcryptjs": "^2.4.3",

@@ -47,11 +47,11 @@ export function LocationBanner({
               : loc.source === "manual"
               ? "Using your selected location"
               : "Using your live location"}
-            {loc.accuracyMeters && (
+            {loc.accuracyMeters ? (
               <span className={`text-xs font-medium ${isCoarse ? "text-amber-700/80" : "text-emerald-700/70"}`}>
                 (±{Math.round(loc.accuracyMeters)} m)
               </span>
-            )}
+            ) : null}
           </span>
           <span className="flex flex-wrap items-center gap-2">
             {isCoarse && (

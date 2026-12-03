@@ -42,6 +42,17 @@ export interface NearPlace {
   latitude: string;
   longitude: string;
   distanceKm: number;
+  // What the place cards show besides the name.
+  shortDescription?: string;
+  entryFeePerPerson?: number;
+  avgCostForTwo?: number | null;
+  openTime?: string | null;
+  closeTime?: string | null;
+  idealMinutesAtPlace?: number | null;
+  googleRating?: number | null;
+  googleRatingCount?: number | null;
+  googleWeeklyHours?: string | null;
+  googleBusinessStatus?: string | null;
 }
 
 const numeric = (v: string | null) => {
@@ -176,12 +187,22 @@ export async function GET(req: NextRequest) {
       const imageRows = await db
         .select({
           id: places.id,
+          shortDescription: places.shortDescription,
+          entryFeePerPerson: places.entryFeePerPerson,
+          avgCostForTwo: places.avgCostForTwo,
+          openTime: places.openTime,
+          closeTime: places.closeTime,
+          idealMinutesAtPlace: places.idealMinutesAtPlace,
+          googleRating: places.googleRating,
+          googleRatingCount: places.googleRatingCount,
+          googleWeeklyHours: places.googleWeeklyHours,
+          googleBusinessStatus: places.googleBusinessStatus,
           imageUrl: sql<string | null>`CASE WHEN length(${places.imageUrl}) < 2000 OR ${inArray(places.id, inline)} THEN ${places.imageUrl} END`,
         })
         .from(places)
         .where(inArray(places.id, result.map((p) => p.id)));
-      const imageById = new Map(imageRows.map((r) => [r.id, r.imageUrl]));
-      for (const p of result) p.imageUrl = imageById.get(p.id) ?? null;
+      const extraById = new Map(imageRows.map((r) => [r.id, r]));
+      for (const p of result) Object.assign(p, extraById.get(p.id));
     }
 
     return NextResponse.json({ ok: true, count: result.length, places: result });

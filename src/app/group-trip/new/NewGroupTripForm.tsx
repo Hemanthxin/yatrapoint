@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { LocateFixed, Loader2 } from "lucide-react";
 
 import { NumberField } from "@/components/app/NumberField";
+import { Glyph } from "@/components/app/Glyph";
 import { useLocation } from "@/components/app/LocationContext";
 import { VEHICLES, type VehicleKind } from "@/lib/budget";
 import { createGroupTrip, listDistrictsForState } from "@/lib/actions/group-trips";
@@ -225,7 +226,7 @@ export function NewGroupTripForm({ states }: { states: string[] }) {
                 vehicle === v ? "border-emerald-500 bg-emerald-50 text-emerald-700" : "border-slate-200 text-slate-600 hover:bg-slate-50"
               }`}
             >
-              <span>{VEHICLES[v].emoji}</span> {VEHICLES[v].label}
+              <span><Glyph e={VEHICLES[v].emoji} /></span> {VEHICLES[v].label}
             </button>
           ))}
         </div>
@@ -236,7 +237,7 @@ export function NewGroupTripForm({ states }: { states: string[] }) {
       <button type="submit" disabled={submitting} className="btn-primary w-full rounded-2xl py-3 text-sm disabled:opacity-60">
         {submitting ? "Creating…" : "Create Trip"}
       </button>
-      <p className="text-center text-[11px] text-slate-400">👑 You'll be the trip admin.</p>
+      <p className="text-center text-[11px] text-slate-400">You will be the trip admin</p>
     </form>
   );
 }

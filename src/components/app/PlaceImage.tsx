@@ -3,10 +3,11 @@
 import { useEffect, useState } from "react";
 import { fallbackImageUrl } from "@/lib/place-images";
 import { resolvePlaceImage } from "@/lib/actions/place-image";
+import { Glyph, tileTone } from "@/components/app/Glyph";
 
 // Shows a photo for a place, fast and reliably:
 //   1. a stored image, else
-//   2. a category-coloured gradient tile with an emoji (INSTANT — no network).
+//   2. an earthy tile with the category's line icon (INSTANT — no network).
 //
 // Cards deliberately do NOT hit an external image service: with hundreds of
 // cards on screen, one request each to loremflickr/picsum made the whole app
@@ -19,7 +20,6 @@ export function PlaceImage({
   hint,
   category,
   emoji,
-  gradient,
   className = "",
   emojiClassName = "text-3xl",
   preferWiki = false,
@@ -30,7 +30,8 @@ export function PlaceImage({
   hint?: string;
   category?: string;
   emoji: string;
-  gradient: string;
+  // Kept for the call sites; tiles now take their colour from tileTone().
+  gradient?: string;
   className?: string;
   emojiClassName?: string;
   preferWiki?: boolean;
@@ -96,8 +97,11 @@ export function PlaceImage({
 
   if (!src) {
     return (
-      <div className={`grid place-items-center bg-gradient-to-br ${gradient} ${emojiClassName} ${className}`}>
-        {emoji}
+      <div
+        className={`place-tile grid place-items-center text-white/70 ${emojiClassName} ${className}`}
+        style={{ backgroundColor: tileTone(emoji) }}
+      >
+        <Glyph e={emoji} className="!h-[0.9em] !w-[0.9em] [stroke-width:1.1]" />
       </div>
     );
   }

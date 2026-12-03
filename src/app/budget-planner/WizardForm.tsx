@@ -22,6 +22,7 @@ import {
 } from "lucide-react";
 
 import type { VehicleKind } from "@/lib/budget";
+import { Glyph } from "@/components/app/Glyph";
 import { PLACE_GROUPS, TRIP_GROUPS } from "@/lib/catalog/place-groups";
 import { geocodeArea } from "@/lib/actions/areas";
 import { EMPTY_AREA, type AreaSelection } from "./AreaPicker";
@@ -531,7 +532,7 @@ export function WizardForm({ initial }: WizardFormProps) {
             </div>
 
             <div>
-              <StepLabel icon="💰">Your Budget</StepLabel>
+              <StepLabel icon={<Glyph e="💰" />}>Your Budget</StepLabel>
               <div className="mb-2 flex items-end justify-between gap-3">
                 <p className="text-3xl font-bold tracking-tight text-slate-900">₹{budget.toLocaleString("en-IN")}</p>
                 <CoinStack budget={budget} />
@@ -571,14 +572,14 @@ export function WizardForm({ initial }: WizardFormProps) {
 
             <div className="grid gap-6 sm:grid-cols-2">
               <div>
-                <StepLabel icon="📅">Number of Days</StepLabel>
+                <StepLabel icon={<Glyph e="📅" />}>Number of Days</StepLabel>
                 <div className="flex flex-wrap gap-2">
                   {DAY_OPTIONS.map((d) => (<Chip key={d} active={days === d} onClick={() => setDays(d)}>{d}</Chip>))}
                 </div>
                 <DaySuns days={daysNum} />
               </div>
               <div>
-                <StepLabel icon="👥">Travellers</StepLabel>
+                <StepLabel icon={<Glyph e="👥" />}>Travellers</StepLabel>
                 <div className="flex flex-wrap gap-2">
                   {TRAVELLER_OPTIONS.map((t) => (<Chip key={t} active={travellers === t} onClick={() => pickTravellers(t)} square>{t}</Chip>))}
                 </div>
@@ -593,7 +594,7 @@ export function WizardForm({ initial }: WizardFormProps) {
           <div className="space-y-6">
             <div className="grid gap-6 sm:grid-cols-2">
               <div>
-                <StepLabel icon="📍">Places to Visit</StepLabel>
+                <StepLabel icon={<Glyph e="📍" />}>Places to Visit</StepLabel>
                 <div className="flex flex-wrap gap-2">
                   {PLACES_OPTIONS.map((p) => (<Chip key={p} active={places === p} onClick={() => setPlaces(p)} square>{p}</Chip>))}
                 </div>
@@ -601,7 +602,7 @@ export function WizardForm({ initial }: WizardFormProps) {
               </div>
               {planMode === "around" && (
                 <div>
-                  <StepLabel icon="📏">Distance band (km)</StepLabel>
+                  <StepLabel icon={<Glyph e="📏" />}>Distance band (km)</StepLabel>
                   <div className="flex flex-wrap gap-2">
                     {MIN_DIST_OPTIONS.map((k) => (
                       <Chip key={k} active={km === k} onClick={() => setKm(k)}>
@@ -618,12 +619,12 @@ export function WizardForm({ initial }: WizardFormProps) {
 
             {planMode === "around" && (
               <div>
-                <StepLabel icon="🧭">Which direction?</StepLabel>
+                <StepLabel icon={<Glyph e="🧭" />}>Which direction?</StepLabel>
                 <div className="flex flex-wrap gap-2">
                   {DIRECTIONS.map((d) => (
                     <Chip key={d.key} active={direction === d.key} onClick={() => setDirection(d.key)}>
                       <span className="flex items-center gap-1">
-                        <span>{d.emoji}</span>
+                        <span><Glyph e={d.emoji} /></span>
                         {d.label}
                       </span>
                     </Chip>
@@ -637,7 +638,7 @@ export function WizardForm({ initial }: WizardFormProps) {
 
             {availableTripTypes(travellersNum).length > 0 && (
               <div>
-                <StepLabel icon="🏷️">Trip Type</StepLabel>
+                <StepLabel icon={<Glyph e="🏷️" />}>Trip Type</StepLabel>
                 <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
                   {availableTripTypes(travellersNum).map(({ key, icon: Icon }) => {
                     const active = tripType === key;
@@ -659,7 +660,7 @@ export function WizardForm({ initial }: WizardFormProps) {
                   const on = groups.has(g.slug);
                   return (
                     <button key={g.slug} type="button" onClick={() => toggleGroup(g.slug)} className={`inline-flex min-h-[44px] items-center gap-1.5 rounded-full border px-4 py-2.5 text-[13px] font-semibold transition active:scale-95 lg:min-h-[40px] lg:px-3.5 lg:py-2 lg:text-xs ${on ? "border-transparent bg-emerald-600 text-white shadow-md shadow-emerald-500/30" : "border-slate-200 bg-white text-slate-600 hover:bg-slate-50"}`}>
-                      <span>{g.emoji}</span>{g.label}
+                      <span><Glyph e={g.emoji} /></span>{g.label}
                     </button>
                   );
                 })}
@@ -672,7 +673,7 @@ export function WizardForm({ initial }: WizardFormProps) {
         {step === 2 && (
           <div className="space-y-6">
             <div>
-              <StepLabel icon="🚌">Preferred Transport</StepLabel>
+              <StepLabel icon={<Glyph e="🚌" />}>Preferred Transport</StepLabel>
               <div className="flex flex-wrap gap-2">
                 {TRANSPORT.map(({ key, icon: Icon }) => (
                   <Chip key={key} active={transport === key} onClick={() => setTransport(key)}>
@@ -682,7 +683,7 @@ export function WizardForm({ initial }: WizardFormProps) {
               </div>
             </div>
             <div>
-              <StepLabel icon="🍽️">Preferred Food</StepLabel>
+              <StepLabel icon={<Glyph e="🍽️" />}>Preferred Food</StepLabel>
               <div className="flex flex-wrap gap-2">
                 {FOOD.map((f) => (<Chip key={f} active={food === f} onClick={() => setFood(f)}>{f}</Chip>))}
               </div>

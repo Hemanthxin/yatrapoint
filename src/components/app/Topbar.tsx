@@ -19,6 +19,7 @@ import {
 } from "lucide-react";
 
 import { signOutAction } from "@/lib/actions/auth";
+import { Glyph } from "@/components/app/Glyph";
 import { useCart, removeFromCart, clearCart } from "@/lib/cart";
 import { ThemeToggle } from "@/components/app/ThemeToggle";
 import { searchSuggestions, type SearchSuggestion } from "@/lib/actions/search";
@@ -219,7 +220,7 @@ export function Topbar({ userLabel, userImage, onMenu }: TopbarProps) {
               </div>
               {cart.length === 0 ? (
                 <div className="px-4 py-8 text-center">
-                  <p className="text-2xl">🧺</p>
+                  <ShoppingBag className="mx-auto h-6 w-6 text-slate-400" />
                   <p className="mt-1 text-sm text-slate-500">Your trip cart is empty.</p>
                   <p className="mt-0.5 text-xs text-slate-400">Tap “Add to trip” on any place.</p>
                 </div>
@@ -229,7 +230,7 @@ export function Topbar({ userLabel, userImage, onMenu }: TopbarProps) {
                     {cart.map((it) => (
                       <li key={it.id} className="flex items-center gap-2 px-3 py-2 hover:bg-white/60">
                         <span className="grid h-8 w-8 shrink-0 place-items-center rounded-xl bg-emerald-100 text-base">
-                          {it.emoji ?? "📍"}
+                          <Glyph e={it.emoji ?? "📍"} />
                         </span>
                         <div className="min-w-0 flex-1">
                           <p className="truncate text-sm font-semibold text-slate-900">{it.name}</p>
@@ -271,9 +272,7 @@ export function Topbar({ userLabel, userImage, onMenu }: TopbarProps) {
             aria-label="Notifications"
           >
             <Bell className="h-5 w-5" />
-            <span className="absolute right-2 top-2 h-2 w-2 rounded-full bg-emerald-500 ring-2 ring-white">
-              <span className="absolute inset-0 animate-ping rounded-full bg-emerald-400" />
-            </span>
+            <span className="absolute right-2 top-2 h-2 w-2 rounded-full bg-[var(--highlight)] ring-2 ring-white" />
           </button>
           {openNotif && (
             <div className="fixed inset-x-3 top-[4.25rem] z-50 origin-top animate-slideDown overflow-hidden rounded-2xl border border-white/60 glass-strong shadow-xl sm:absolute sm:inset-x-auto sm:right-0 sm:top-auto sm:mt-2 sm:w-72 sm:origin-top-right">

@@ -61,7 +61,7 @@ export function NumberField({
   return (
     <label className="block text-xs font-medium uppercase tracking-wide text-slate-500">
       {label}
-      <div className="mt-1 flex items-center rounded-lg border border-slate-200 bg-white px-2 py-1.5">
+      <div className="mt-1 flex min-h-11 items-center rounded-[14px] border border-slate-200 bg-white px-3 focus-within:!border-[color:var(--accent)]">
         {prefix && <span className="mr-1 text-sm text-slate-500">{prefix}</span>}
         <input
           type="number"

@@ -238,7 +238,7 @@ export function SettingsClient({ initial }: { initial: Initial }) {
         </h2>
 
         {!deleteOpen ? (
-          <div className="mt-3 flex items-center justify-between gap-3">
+          <div className="mt-3 flex flex-col items-start gap-3 sm:flex-row sm:items-center sm:justify-between">
             <p className="text-sm text-slate-600">
               Permanently delete your account and all associated data — trips, favourites,
               cart, and community posts.

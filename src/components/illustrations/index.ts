@@ -1,8 +1,8 @@
 export { CommunityIllustration } from "./CommunityIllustration";
 export { DestinationsIllustration } from "./DestinationsIllustration";
-export { EmptyCartIllustration } from "./EmptyCartIllustration";
-export { LocationSearchIllustration } from "./LocationSearchIllustration";
-export { NoDataIllustration } from "./NoDataIllustration";
+export { EmptyCartIllustration } from "./LineFigures";
+export { LocationSearchIllustration } from "./LineFigures";
+export { NoDataIllustration } from "./LineFigures";
 export { PageNotFoundIllustration } from "./PageNotFoundIllustration";
 export { PersonalFinanceIllustration } from "./PersonalFinanceIllustration";
 export { ResearchingIllustration } from "./ResearchingIllustration";

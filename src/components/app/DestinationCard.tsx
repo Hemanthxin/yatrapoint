@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { MapPin, Sparkles } from "lucide-react";
 import type { Destination } from "@/lib/db/schema";
+import { Glyph } from "@/components/app/Glyph";
 import {
   CATEGORY_BY_SLUG,
   CATEGORY_CHIP,
@@ -55,7 +56,7 @@ export function DestinationCard({ destination, favored, direction, delay }: Dest
         <span
           className={`absolute left-3 top-3 inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-semibold ${chip}`}
         >
-          {cat?.emoji} {cat?.label ?? destination.category}
+          <Glyph e={cat?.emoji} /> {cat?.label ?? destination.category}
         </span>
         {destination.isHidden && (
           <span className="absolute right-3 top-3 inline-flex items-center gap-1 rounded-full bg-black/60 px-2.5 py-1 text-xs font-semibold text-white backdrop-blur">

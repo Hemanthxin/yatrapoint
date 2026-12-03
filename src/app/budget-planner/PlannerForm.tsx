@@ -93,7 +93,7 @@ export function PlannerForm({ initial }: PlannerFormProps) {
             <option value="">Any category</option>
             {CATEGORIES.map((c) => (
               <option key={c.slug} value={c.slug}>
-                {c.emoji} {c.label}
+                {c.label}
               </option>
             ))}
           </select>

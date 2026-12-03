@@ -2,6 +2,7 @@ import { redirect } from "next/navigation";
 import Link from "next/link";
 import { eq } from "drizzle-orm";
 import { auth } from "@/auth";
+import { Glyph } from "@/components/app/Glyph";
 import { db } from "@/lib/db";
 import { users } from "@/lib/db/schema";
 import { AppShell } from "@/components/app/AppShell";
@@ -132,7 +133,7 @@ export default async function ProfilePage() {
   const savedContent =
     favorited.length === 0 ? (
       <div className="rounded-3xl border border-dashed border-slate-300 bg-white p-10 text-center">
-        <p className="text-4xl">❤️</p>
+        <p className="text-4xl text-slate-400"><Glyph e="❤️" /></p>
         <p className="mt-3 text-sm font-semibold text-slate-500">
           Tap the heart on any destination to save it for later.
         </p>

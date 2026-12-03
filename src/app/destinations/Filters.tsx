@@ -102,7 +102,7 @@ export function Filters({ states, districts, hideCategory = false, initial }: Fi
               <option value="">All categories</option>
               {CATEGORIES.map((c) => (
                 <option key={c.slug} value={c.slug}>
-                  {c.emoji} {c.label}
+                  {c.label}
                 </option>
               ))}
             </select>

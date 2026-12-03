@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { Clock, MapPin, Navigation, Wallet } from "lucide-react";
 import type { NearbyDestination } from "@/lib/db/schema";
+import { Glyph } from "@/components/app/Glyph";
 import {
   CATEGORY_BY_SLUG,
   CATEGORY_GRADIENT,
@@ -55,7 +56,7 @@ export function NearbyTripCard({ destination, userDistanceKm, direction, delay }
           emojiClassName="text-6xl"
         />
         <span className="absolute left-3 top-3 inline-flex items-center gap-1 rounded-full bg-white/90 px-2.5 py-1 text-xs font-semibold text-slate-700 backdrop-blur">
-          {cat?.emoji} {cat?.label ?? destination.category}
+          <Glyph e={cat?.emoji} /> {cat?.label ?? destination.category}
         </span>
         <span className="absolute right-3 top-3 inline-flex items-center gap-1 rounded-full bg-black/50 px-2.5 py-1 text-xs font-bold text-white backdrop-blur">
           <Navigation className="h-3 w-3" />

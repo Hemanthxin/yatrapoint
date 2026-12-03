@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { auth } from "@/auth";
+import { Glyph } from "@/components/app/Glyph";
 import { AppShell } from "@/components/app/AppShell";
 import { DestinationCard } from "@/components/app/DestinationCard";
 import { SearchResultCard } from "@/components/app/SearchResultCard";
@@ -199,7 +200,7 @@ export default async function DestinationsPage({ searchParams }: PageProps) {
                   : "border-slate-200 bg-white text-slate-600 hover:bg-slate-50"
               }`}
             >
-              <span>{c.emoji}</span>
+              <span><Glyph e={c.emoji} /></span>
               {c.label}
             </Link>
           );

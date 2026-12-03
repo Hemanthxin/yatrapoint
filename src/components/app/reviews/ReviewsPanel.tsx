@@ -360,7 +360,7 @@ function ReviewCard({
           <p className="truncate text-sm font-bold text-slate-900">{r.authorName}</p>
           <div className="flex flex-wrap items-center gap-x-2 text-xs text-slate-500">
             <Stars value={r.rating} size="sm" />
-            <span>
+            <span suppressHydrationWarning>
               {timeAgo(r.createdAt)}
               {r.edited && " · edited"}
             </span>

@@ -4,6 +4,7 @@ import { useEffect, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { MapPin, Navigation, Trash2, Calendar, Users, Wallet } from "lucide-react";
 import { formatINR } from "@/lib/format";
+import { Glyph } from "@/components/app/Glyph";
 import { placeMapUrl } from "@/lib/maps";
 import { LiveTrackButton } from "@/components/app/LiveTrackButton";
 
@@ -55,7 +56,7 @@ export function SavedTrips({ dbPlans, hasDbPlans }: { dbPlans: ReactNode; hasDbP
   if (trips.length === 0 && !hasDbPlans) {
     return (
       <div className="rounded-3xl border border-dashed border-slate-300 bg-white p-10 text-center">
-        <p className="text-4xl">🧳</p>
+        <p className="text-4xl text-slate-400"><Glyph e="🧳" /></p>
         <p className="mt-3 text-sm font-semibold text-slate-500">
           You haven&apos;t saved any trip plans yet.
         </p>

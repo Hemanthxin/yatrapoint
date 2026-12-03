@@ -9,7 +9,7 @@ import { MobileNav } from "./MobileNav";
 import { Marquee } from "./Marquee";
 import { ToastHost } from "./ToastHost";
 import { ConsentGate } from "./ConsentGate";
-import { Reveal } from "./Reveal";
+
 import { SaaferaAssistant } from "./SaaferaAssistant";
 
 interface AppShellProps {
@@ -129,8 +129,8 @@ export function AppShell({ userLabel, userImage, location, immersive = false, sp
           </button>
         )}
 
-        <Reveal
-          as="main"
+        {/* Not animated: page content must never wait on a script to be visible. */}
+        <main
           className={
             spatial
               ? // Normal padded/scrollable phone layout (matches the plain
@@ -141,10 +141,9 @@ export function AppShell({ userLabel, userImage, location, immersive = false, sp
                 ? "mx-auto max-w-[1800px] px-0 py-0 pb-32 lg:px-8 lg:py-8 lg:pb-10 2xl:px-10"
                 : "mx-auto max-w-[1800px] px-4 py-5 pb-32 md:px-6 md:py-8 lg:px-8 lg:pb-10 2xl:px-10"
           }
-          amount={0}
         >
           {children}
-        </Reveal>
+        </main>
       </div>
 
       {/* Floating mobile dock — the spatial dashboard's desktop view has its

@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import { Wallet } from "lucide-react";
 
 import { useLocation } from "@/components/app/LocationContext";
+import { Glyph } from "@/components/app/Glyph";
 import { NumberField } from "@/components/app/NumberField";
 import { fetchDrivingRoute } from "@/lib/routing";
 import { formatKm, haversineKm, type LatLng } from "@/lib/geo";
@@ -113,7 +114,7 @@ export function LiveBudget({
       <div className="mt-4 grid gap-3">
         <label className="block text-xs font-medium uppercase tracking-wide text-slate-500">
           Vehicle
-          <div className="mt-1 grid grid-cols-5 gap-1.5">
+          <div className="mt-1 grid grid-cols-[1fr_1.3fr_1fr_1fr_1fr] gap-1.5">
             {(Object.keys(VEHICLES) as VehicleKind[]).map((k) => (
               <button
                 key={k}
@@ -134,8 +135,8 @@ export function LiveBudget({
                     button. Five fixed cells across a phone leave roughly 50px
                     each, and "Hatchback" is wider than that, so it was being
                     cut off mid-word. */}
-                <span className="text-lg leading-none">{VEHICLES[k].emoji}</span>
-                <span className="mt-1 w-full break-words px-0.5 text-center text-[9px] font-semibold leading-[1.15]">
+                <span className="text-lg leading-none"><Glyph e={VEHICLES[k].emoji} /></span>
+                <span className="mt-1 w-full text-center text-[10px] font-semibold leading-[1.15]">
                   {VEHICLES[k].label}
                 </span>
               </button>

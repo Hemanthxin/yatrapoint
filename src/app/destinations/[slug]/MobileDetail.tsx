@@ -23,6 +23,7 @@ import {
 } from "lucide-react";
 
 import type { Destination } from "@/lib/db/schema";
+import { Glyph } from "@/components/app/Glyph";
 import type { GalleryImage } from "@/lib/queries/place-gallery";
 import { formatINR, formatBestMonths, formatDays } from "@/lib/format";
 import { CATEGORY_BY_SLUG, CATEGORY_GRADIENT, type CategorySlug } from "@/lib/catalog/categories";
@@ -202,7 +203,7 @@ export function MobileDetail({ place, gallery, nearby, favored, seededPoi, revie
             opens it full screen. */}
         <div className="pointer-events-none absolute inset-x-0 bottom-0 p-4">
           <span className="inline-flex items-center gap-1 rounded-full bg-white/90 px-2.5 py-1 text-[11px] font-bold text-slate-700 backdrop-blur">
-            {cat?.emoji} {cat?.label ?? place.category}
+            <Glyph e={cat?.emoji} /> {cat?.label ?? place.category}
           </span>
           <h1 className="mt-2 text-[28px] font-extrabold leading-tight tracking-tight text-white drop-shadow">
             {place.name}
@@ -336,7 +337,7 @@ export function MobileDetail({ place, gallery, nearby, favored, seededPoi, revie
               nearby.map((n) => (
                 <Link key={n.id} href={`/destinations/${n.slug}`} className="card card-hover flex items-center gap-3 p-3">
                   <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-emerald-50 text-lg">
-                    {CATEGORY_BY_SLUG[n.category as CategorySlug]?.emoji ?? "📍"}
+                    <Glyph e={CATEGORY_BY_SLUG[n.category as CategorySlug]?.emoji ?? "📍"} />
                   </span>
                   <span className="min-w-0 flex-1">
                     <span className="block truncate text-sm font-bold text-slate-900">{n.name}</span>
