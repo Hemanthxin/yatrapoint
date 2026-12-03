@@ -14,7 +14,7 @@ export default async function HomePage() {
   if (isAdminSession(session?.user)) redirect("/admin/dashboard");
   if (session?.user) redirect("/dashboard");
 
-  const googleClientId = process.env.AUTH_GOOGLE_ID;
+
   // Real catalogue figures and places only — never made-up marketing numbers.
   // Every query degrades to an empty value rather than 500ing the landing page
   // on a DB hiccup; the sections that depend on it simply hide.
@@ -56,8 +56,8 @@ export default async function HomePage() {
 
   return (
     <LoginSwitch
-      mobile={<MobileLogin googleClientId={googleClientId} />}
-      desktop={<DesktopLanding data={data} auth={<AuthCard key="auth" googleClientId={googleClientId} />} />}
+      mobile={<MobileLogin />}
+      desktop={<DesktopLanding data={data} auth={<AuthCard key="auth" />} />}
     />
   );
 }

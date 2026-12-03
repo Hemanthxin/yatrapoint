@@ -124,11 +124,11 @@ function Hero({ data, placesRounded, onPlan }: { data: LandingData; placesRounde
             delay={0.1}
             className="display mt-3 text-[clamp(3.6rem,6.2vw,6rem)] leading-[0.94] text-[var(--s-ink)]"
             lines={[
-              <>Wander more,</>,
+              <>Explore more,</>,
               <>
-                spend{" "}
+                fulfill{" "}
                 <span className="relative inline-block">
-                  <em>less.</em>
+                  <em>soul.</em>
                   <BrushUnderline />
                 </span>
               </>,

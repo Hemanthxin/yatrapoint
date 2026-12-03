@@ -38,7 +38,7 @@ const QA: { q: string; a: React.ReactNode }[] = [
   },
   {
     q: "Do I need to create an account?",
-    a: "Yes — an account (via Google, email or phone) lets us save your trips, favourites and preferences, and show your dashboard. See the Privacy Policy for how your data is handled.",
+    a: "Yes — an account (with your mobile number) lets us save your trips, favourites and preferences, and show your dashboard. See the Privacy Policy for how your data is handled.",
   },
   {
     q: "Can I open a place directly in Google Maps?",
