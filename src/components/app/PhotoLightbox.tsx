@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { ChevronLeft, ChevronRight, X } from "lucide-react";
 
@@ -36,6 +36,9 @@ export function PhotoLightbox({
   const [mounted, setMounted] = useState(false);
   const [index, setIndex] = useState(startIndex);
 
+  const touchX = useRef<number | null>(null);
+  const activeThumb = useRef<HTMLButtonElement>(null);
+
   useEffect(() => setMounted(true), []);
 
   // Re-open on whichever image was clicked.
@@ -65,6 +68,11 @@ export function PhotoLightbox({
       document.body.style.overflow = previous;
     };
   }, [open, onClose, go]);
+
+  // Keep the current thumbnail in view when there are more than fit.
+  useEffect(() => {
+    if (open) activeThumb.current?.scrollIntoView({ block: "nearest", inline: "center" });
+  }, [open, index]);
 
   if (!open || !mounted || count === 0) return null;
 
@@ -98,7 +106,19 @@ export function PhotoLightbox({
         </button>
       </div>
 
-      <div className="relative flex min-h-0 flex-1 items-center justify-center px-4 pb-4">
+      <div
+        className="relative flex min-h-0 flex-1 items-center justify-center px-4 pb-4"
+        // Swipe left/right on phones. Two fingers is a pinch-zoom, not a swipe.
+        onTouchStart={(e) => {
+          touchX.current = e.touches.length === 1 ? e.touches[0].clientX : null;
+        }}
+        onTouchEnd={(e) => {
+          if (touchX.current === null) return;
+          const dx = e.changedTouches[0].clientX - touchX.current;
+          touchX.current = null;
+          if (count > 1 && Math.abs(dx) > 48) go(dx < 0 ? 1 : -1);
+        }}
+      >
         {/* object-contain, not cover: the point of opening this is to see the
             WHOLE photo rather than the cropped strip the hero shows. */}
         {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -118,7 +138,7 @@ export function PhotoLightbox({
                 e.stopPropagation();
                 go(-1);
               }}
-              className="absolute left-3 top-1/2 grid h-12 w-12 -translate-y-1/2 place-items-center rounded-full bg-white/10 text-white transition hover:bg-white/25 active:scale-95"
+              className="absolute left-3 top-1/2 grid h-12 w-12 -translate-y-1/2 place-items-center rounded-full bg-black/55 text-white ring-1 ring-white/25 transition hover:bg-black/75 active:scale-95"
             >
               <ChevronLeft className="h-6 w-6" />
             </button>
@@ -129,7 +149,7 @@ export function PhotoLightbox({
                 e.stopPropagation();
                 go(1);
               }}
-              className="absolute right-3 top-1/2 grid h-12 w-12 -translate-y-1/2 place-items-center rounded-full bg-white/10 text-white transition hover:bg-white/25 active:scale-95"
+              className="absolute right-3 top-1/2 grid h-12 w-12 -translate-y-1/2 place-items-center rounded-full bg-black/55 text-white ring-1 ring-white/25 transition hover:bg-black/75 active:scale-95"
             >
               <ChevronRight className="h-6 w-6" />
             </button>
@@ -147,22 +167,25 @@ export function PhotoLightbox({
       )}
 
       {count > 1 && (
-        <div className="no-scrollbar flex shrink-0 justify-center gap-2 overflow-x-auto px-4 pb-5">
+        // Auto margins on the ends, not justify-center: centring clips the first
+        // thumbnails out of reach once the row is wider than the screen.
+        <div className="no-scrollbar flex shrink-0 gap-2 overflow-x-auto px-4 pb-5 pt-1">
           {images.map((img, i) => (
             <button
               key={i}
+              ref={i === index ? activeThumb : undefined}
               type="button"
               aria-label={`Photo ${i + 1}`}
               onClick={(e) => {
                 e.stopPropagation();
                 setIndex(i);
               }}
-              className={`h-14 w-20 shrink-0 overflow-hidden rounded-lg ring-2 transition ${
+              className={`h-14 w-20 shrink-0 overflow-hidden rounded-lg ring-2 transition first:ml-auto last:mr-auto ${
                 i === index ? "ring-white" : "ring-transparent opacity-60 hover:opacity-100"
               }`}
             >
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={img.url} alt="" className="h-full w-full object-cover" />
+              <img src={img.url} alt="" loading="lazy" className="h-full w-full object-cover" />
             </button>
           ))}
         </div>

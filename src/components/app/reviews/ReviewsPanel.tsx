@@ -4,6 +4,7 @@ import { useMemo, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { ImagePlus, Loader2, Pencil, Star, Trash2, X } from "lucide-react";
 import { saveReview, deleteReview } from "@/lib/actions/reviews";
+import { PhotoLightbox, type LightboxImage } from "@/components/app/PhotoLightbox";
 import { showToast } from "@/lib/toast";
 import { timeAgo } from "@/lib/timeAgo";
 import { resizeImageToDataUrl } from "@/lib/image-resize";
@@ -12,6 +13,9 @@ import type { PlaceReviewSummary, ReviewItem } from "@/lib/queries/reviews";
 
 const MAX_BODY = 1000;
 const PAGE = 8;
+// Thumbnails in the "Traveller photos" row before it ends in "+N".
+const STRIP = 6;
+const MAX_CAPTION = 160;
 const LABELS = ["", "Poor", "Fair", "Good", "Very good", "Excellent"];
 
 interface Props {
@@ -36,6 +40,24 @@ export function ReviewsPanel({ placeId, placeName, initial, viewerId, isAdmin, c
     () => initial.reviews.filter((r) => r.userId !== viewerId),
     [initial.reviews, viewerId]
   );
+
+  // Every photo from every review, in the order the reviews are listed, so one
+  // viewer can step through all of them. firstPhoto maps a review to where its
+  // own photos begin in that list.
+  const { photosAll, firstPhoto } = useMemo(() => {
+    const photosAll: LightboxImage[] = [];
+    const firstPhoto = new Map<string, number>();
+    for (const r of mine ? [mine, ...others] : others) {
+      if (r.images.length === 0) continue;
+      firstPhoto.set(r.id, photosAll.length);
+      const text = r.body.length > MAX_CAPTION ? `${r.body.slice(0, MAX_CAPTION).trimEnd()}…` : r.body;
+      const caption = text ? `${r.authorName}: ${text}` : `Photo by ${r.authorName}`;
+      for (const url of r.images) photosAll.push({ url, caption });
+    }
+    return { photosAll, firstPhoto };
+  }, [mine, others]);
+  const [viewing, setViewing] = useState<number | null>(null);
+  const openPhoto = (r: ReviewItem, i: number) => setViewing((firstPhoto.get(r.id) ?? 0) + i);
 
   const [editing, setEditing] = useState(false);
   const [rating, setRating] = useState(0);
@@ -174,6 +196,35 @@ export function ReviewsPanel({ placeId, placeName, initial, viewerId, isAdmin, c
       </div>
       )}
 
+      {/* All photos together. With one reviewer it would only repeat their card. */}
+      {firstPhoto.size > 1 && (
+        <div className="mt-5">
+          <h3 className="text-sm font-bold text-slate-900">Traveller photos ({photosAll.length})</h3>
+          <div className="mt-2 grid grid-cols-3 gap-2 sm:grid-cols-6">
+            {photosAll.slice(0, STRIP).map((p, i) => {
+              const more = i === STRIP - 1 ? photosAll.length - STRIP : 0;
+              return (
+                <button
+                  key={p.url}
+                  type="button"
+                  onClick={() => setViewing(i)}
+                  aria-label={more > 0 ? `See all ${photosAll.length} photos` : `Open traveller photo ${i + 1}`}
+                  className="relative aspect-square cursor-zoom-in overflow-hidden rounded-xl border border-slate-200"
+                >
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img src={p.url} alt="" loading="lazy" className="h-full w-full object-cover" />
+                  {more > 0 && (
+                    <span className="absolute inset-0 grid place-items-center bg-black/55 text-lg font-bold text-white">
+                      +{more}
+                    </span>
+                  )}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      )}
+
       {/* Write / edit */}
       {formOpen && (
         <form onSubmit={submit} className="mt-5 rounded-2xl border border-emerald-200 bg-emerald-50/60 p-4">
@@ -288,6 +339,7 @@ export function ReviewsPanel({ placeId, placeName, initial, viewerId, isAdmin, c
             pending={pending}
             onEdit={beginEdit}
             onDelete={() => remove(mine)}
+            onPhoto={(i) => openPhoto(mine, i)}
           />
         </div>
       )}
@@ -308,6 +360,7 @@ export function ReviewsPanel({ placeId, placeName, initial, viewerId, isAdmin, c
                 canDelete={isAdmin}
                 pending={pending}
                 onDelete={() => remove(r)}
+                onPhoto={(i) => openPhoto(r, i)}
               />
             </li>
           ))}
@@ -329,6 +382,14 @@ export function ReviewsPanel({ placeId, placeName, initial, viewerId, isAdmin, c
           Show more reviews ({others.length - shown} more)
         </button>
       )}
+
+      <PhotoLightbox
+        images={photosAll}
+        alt={placeName}
+        open={viewing !== null}
+        startIndex={viewing ?? 0}
+        onClose={() => setViewing(null)}
+      />
     </section>
   );
 }
@@ -340,6 +401,7 @@ function ReviewCard({
   pending,
   onEdit,
   onDelete,
+  onPhoto,
 }: {
   r: ReviewItem;
   own?: boolean;
@@ -347,6 +409,7 @@ function ReviewCard({
   pending: boolean;
   onEdit?: () => void;
   onDelete: () => void;
+  onPhoto: (index: number) => void;
 }) {
   return (
     <article
@@ -401,10 +464,15 @@ function ReviewCard({
       {r.images.length > 0 && (
         <div className="mt-3 flex flex-wrap gap-2">
           {r.images.map((src, i) => (
-            <a key={src} href={src} target="_blank" rel="noopener noreferrer" className="block h-24 w-24 overflow-hidden rounded-xl border border-slate-200">
+            <button
+              key={src}
+              type="button"
+              onClick={() => onPhoto(i)}
+              className="block h-24 w-24 cursor-zoom-in overflow-hidden rounded-xl border border-slate-200"
+            >
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img src={src} alt={`Photo ${i + 1} by ${r.authorName}`} loading="lazy" className="h-full w-full object-cover" />
-            </a>
+            </button>
           ))}
         </div>
       )}
