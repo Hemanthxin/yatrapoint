@@ -7,7 +7,9 @@ export function PrivacyPolicyContent() {
     <>
       <InfoSection title="Who we are">
         <p>
-          Saafera is a travel-planning app and website for India, operated by its developer team.
+          Saafera is a travel-planning app and website for India, developed and operated by{" "}
+          <strong>Rexovi Technologies (OPC) Private Limited</strong>, India (&quot;Rexovi&quot;). Rexovi is
+          responsible for your personal data under this policy.
           For support, privacy questions or requests about your data, contact us at{" "}
           <a href="mailto:156cse@gmail.com" className="font-semibold text-emerald-700 hover:underline">
             156cse@gmail.com
@@ -110,6 +112,27 @@ export function PrivacyPolicyContent() {
           the current version. When we make a material change, we will ask you to review and
           agree to the new version before you continue using the app.
         </p>
+      </InfoSection>
+
+      <InfoSection title="Developer">
+        <InfoList
+          items={[
+            <><strong>Developer:</strong> Rexovi Technologies (OPC) Private Limited, India</>,
+            <>
+              <strong>Website:</strong>{" "}
+              <a href="https://rexovi.vercel.app/" target="_blank" rel="noopener noreferrer" className="font-semibold text-emerald-700 hover:underline">
+                rexovi.vercel.app
+              </a>
+            </>,
+            <>
+              <strong>Company email:</strong>{" "}
+              <a href="mailto:saafera@rexovitechnologies.com" className="font-semibold text-emerald-700 hover:underline">
+                saafera@rexovitechnologies.com
+              </a>
+            </>,
+            "This policy covers the Saafera website (saafera.com) and the Saafera apps for Android and iPhone.",
+          ]}
+        />
       </InfoSection>
 
       <InfoSection title="Contact us">

@@ -5,7 +5,7 @@ import { AppShell } from "@/components/app/AppShell";
 import { InfoPage } from "@/components/app/InfoPage";
 import { PublicInfoShell } from "@/components/app/PublicInfoShell";
 import { PrivacyPolicyContent } from "@/components/legal/PrivacyPolicyContent";
-import { POLICY_UPDATED_LABEL } from "@/lib/legal";
+import { PRIVACY_UPDATED_LABEL } from "@/lib/legal";
 
 export const metadata: Metadata = {
   title: "Privacy Policy",
@@ -26,7 +26,7 @@ export default async function PrivacyPage() {
       icon={Lock}
       title="Privacy Policy"
       subtitle="How Saafera collects, uses and protects your information."
-      updated={POLICY_UPDATED_LABEL}
+      updated={PRIVACY_UPDATED_LABEL}
       backFallback={u ? "/settings" : "/"}
     >
       <PrivacyPolicyContent />

@@ -1,0 +1,73 @@
+name: saafera
+description: Saafera, budget travel planning for India.
+publish_to: "none"
+
+# version: <versionName>+<versionCode>. Raise the number after + for every
+# Play Store upload. The old Capacitor/TWA builds used versionCode 1 and 2.
+version: 2.0.0+3
+
+environment:
+  sdk: ^3.6.0
+
+dependencies:
+  flutter:
+    sdk: flutter
+  cached_network_image: ^3.4.1
+  flutter_secure_storage: ^11.2.0
+  geolocator: ^13.0.2
+  http: ^1.2.2
+  provider: ^6.1.2
+  share_plus: ^13.3.1
+  shared_preferences: ^2.3.3
+  url_launcher: ^6.3.1
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^5.0.0
+  flutter_launcher_icons: ^0.14.2
+
+flutter:
+  uses-material-design: true
+  assets:
+    - assets/
+    - assets/images/
+
+  # Same typefaces as saafera.com (all SIL Open Font License).
+  fonts:
+    - family: Inter
+      fonts:
+        - asset: assets/fonts/inter-400-normal.ttf
+          weight: 400
+        - asset: assets/fonts/inter-500-normal.ttf
+          weight: 500
+        - asset: assets/fonts/inter-600-normal.ttf
+          weight: 600
+        - asset: assets/fonts/inter-700-normal.ttf
+          weight: 700
+        - asset: assets/fonts/inter-800-normal.ttf
+          weight: 800
+    - family: Fraunces
+      fonts:
+        - asset: assets/fonts/fraunces-600-normal.ttf
+          weight: 600
+        - asset: assets/fonts/fraunces-700-normal.ttf
+          weight: 700
+        - asset: assets/fonts/fraunces-600-italic.ttf
+          weight: 600
+          style: italic
+    - family: Caveat
+      fonts:
+        - asset: assets/fonts/caveat-600-normal.ttf
+          weight: 600
+        - asset: assets/fonts/caveat-700-normal.ttf
+          weight: 700
+
+flutter_launcher_icons:
+  android: true
+  ios: true
+  remove_alpha_ios: true
+  image_path: assets/icon.png
+  adaptive_icon_background: "#FAF6EC"
+  adaptive_icon_foreground: assets/icon_foreground.png
+  min_sdk_android: 21

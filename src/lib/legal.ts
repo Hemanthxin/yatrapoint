@@ -14,3 +14,6 @@ export const CURRENT_VERSION: Record<ConsentKind, string> = {
 };
 
 export const POLICY_UPDATED_LABEL = "26 October 2026";
+// The privacy page's own date: it changed (developer details added) without
+// needing fresh consent, so PRIVACY_VERSION above stays the same.
+export const PRIVACY_UPDATED_LABEL = "5 December 2026";
