@@ -11,6 +11,8 @@ import '../widgets/common.dart';
 import '../widgets/detail.dart';
 import 'home.dart' show push;
 import 'login.dart';
+import 'trip_cart.dart';
+import '../widgets/media.dart';
 
 const _categories = <(String, String)>[
   ('pilgrimage', '🛕 Pilgrimage'),
@@ -426,6 +428,12 @@ class _DestinationDetailScreenState extends State<DestinationDetailScreen> {
               ),
               ('Entry (adult)', rupees(d.entryFees ?? 0)),
             ]),
+            const SizedBox(height: 14),
+            CartButton(
+                id: 'dest-${d.id}',
+                name: d.name,
+                subtitle: d.location,
+                kind: 'destination'),
             if ((d.description ?? d.shortDescription).isNotEmpty)
               DetailSection(
                   title: 'About',
@@ -466,21 +474,60 @@ class _DestinationDetailScreenState extends State<DestinationDetailScreen> {
                   child: BodyText(d.visitorGuidelines!)),
             DetailSection(
               title: 'Reviews',
-              child: reviewItems.isEmpty
-                  ? Text('No reviews yet.',
-                      style: t.bodyMedium?.copyWith(color: Brand.muted))
-                  : Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        RatingBadge(
-                          rating: (reviews['average'] as num?)?.toDouble() ?? 0,
-                          count: (reviews['count'] as num?)?.toInt(),
-                        ),
-                        const SizedBox(height: 8),
-                        for (final r in reviewItems.take(10))
-                          ReviewTile(review: r),
-                      ],
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  if (reviewItems.isEmpty)
+                    Text('No reviews yet. Be the first to review.',
+                        style: t.bodyMedium?.copyWith(color: Brand.muted))
+                  else ...[
+                    RatingBadge(
+                      rating: (reviews['average'] as num?)?.toDouble() ?? 0,
+                      count: (reviews['count'] as num?)?.toInt(),
                     ),
+                    const SizedBox(height: 8),
+                    for (final r in reviewItems.take(30))
+                      ReviewTile(
+                        review: r,
+                        onDelete: r.mine
+                            ? () async {
+                                try {
+                                  await Api.instance
+                                      .rpc('reviews.deleteReview', [r.id]);
+                                  reload();
+                                } catch (e) {
+                                  if (context.mounted) toast(context, '$e');
+                                }
+                              }
+                            : null,
+                      ),
+                  ],
+                  const SizedBox(height: 8),
+                  OutlinedButton.icon(
+                    icon: const Icon(Icons.rate_review_outlined),
+                    label: Text(reviewItems.any((r) => r.mine)
+                        ? 'Edit your review'
+                        : 'Write a review'),
+                    onPressed: () async {
+                      if (!await requireSignIn(context,
+                          reason: 'Sign in to write a review.')) {
+                        return;
+                      }
+                      if (!context.mounted) return;
+                      final mine = reviewItems.where((r) => r.mine).firstOrNull;
+                      final saved = await showModalBottomSheet<bool>(
+                        context: context,
+                        isScrollControlled: true,
+                        useRootNavigator: true,
+                        showDragHandle: true,
+                        builder: (_) =>
+                            ReviewComposer(placeId: d.id, existing: mine),
+                      );
+                      if (saved == true) reload();
+                    },
+                  ),
+                ],
+              ),
             ),
             if (nearby.isNotEmpty)
               DetailSection(
@@ -512,8 +559,9 @@ class _DestinationDetailScreenState extends State<DestinationDetailScreen> {
 }
 
 class ReviewTile extends StatelessWidget {
-  const ReviewTile({super.key, required this.review});
+  const ReviewTile({super.key, required this.review, this.onDelete});
   final Review review;
+  final VoidCallback? onDelete;
 
   @override
   Widget build(BuildContext context) {
@@ -524,14 +572,7 @@ class ReviewTile extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(children: [
-            CircleAvatar(
-              radius: 16,
-              backgroundImage:
-                  r.authorImage != null ? NetworkImage(r.authorImage!) : null,
-              child: r.authorImage == null
-                  ? Text(r.authorName.characters.first.toUpperCase())
-                  : null,
-            ),
+            UserAvatar(image: r.authorImage, name: r.authorName, size: 32),
             const SizedBox(width: 10),
             Expanded(
                 child: Text(r.authorName,
@@ -547,6 +588,13 @@ class ReviewTile extends StatelessWidget {
                     color: Brand.amber),
               ),
             ),
+            if (onDelete != null)
+              IconButton(
+                tooltip: 'Delete your review',
+                visualDensity: VisualDensity.compact,
+                icon: const Icon(Icons.delete_outline_rounded, size: 20),
+                onPressed: onDelete,
+              ),
           ]),
           if (r.body.isNotEmpty)
             Padding(
@@ -567,6 +615,153 @@ class ReviewTile extends StatelessWidget {
             ),
         ],
       ),
+    );
+  }
+}
+
+/// Write or edit your review: 1–5 stars, a few words and up to 3 photos
+/// (same limits as the website).
+class ReviewComposer extends StatefulWidget {
+  const ReviewComposer({super.key, required this.placeId, this.existing});
+  final String placeId;
+  final Review? existing;
+
+  @override
+  State<ReviewComposer> createState() => _ReviewComposerState();
+}
+
+class _ReviewComposerState extends State<ReviewComposer> {
+  late int _rating = widget.existing?.rating ?? 0;
+  late final _body = TextEditingController(text: widget.existing?.body ?? '');
+  // Kept photos are referred to by their position; new ones carry data.
+  late final List<Map<String, Object>> _photos = [
+    for (var i = 0; i < (widget.existing?.images.length ?? 0); i++)
+      {'keep': i, 'url': widget.existing!.images[i]},
+  ];
+  bool _busy = false;
+
+  @override
+  void dispose() {
+    _body.dispose();
+    super.dispose();
+  }
+
+  Future<void> _save() async {
+    if (_rating == 0) return toast(context, 'Tap the stars to rate it.');
+    setState(() => _busy = true);
+    try {
+      await Api.instance.rpc('reviews.saveReview', [
+        widget.placeId,
+        _rating,
+        _body.text.trim(),
+        [
+          for (final p in _photos)
+            p.containsKey('keep') ? {'keep': p['keep']} : {'data': p['data']}
+        ],
+      ]);
+      if (mounted) Navigator.of(context).pop(true);
+    } catch (e) {
+      if (mounted) toast(context, '$e');
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: EdgeInsets.fromLTRB(
+          20, 0, 20, MediaQuery.viewInsetsOf(context).bottom + 20),
+      child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text(
+                widget.existing == null ? 'Write a review' : 'Edit your review',
+                style: Theme.of(context).textTheme.titleLarge),
+            const SizedBox(height: 8),
+            Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+              for (var i = 1; i <= 5; i++)
+                IconButton(
+                  tooltip: '$i star${i == 1 ? '' : 's'}',
+                  onPressed: () => setState(() => _rating = i),
+                  icon: Icon(
+                      i <= _rating
+                          ? Icons.star_rounded
+                          : Icons.star_outline_rounded,
+                      color: Brand.amber,
+                      size: 38),
+                ),
+            ]),
+            const SizedBox(height: 8),
+            TextField(
+              controller: _body,
+              minLines: 3,
+              maxLines: 6,
+              maxLength: 2000,
+              textCapitalization: TextCapitalization.sentences,
+              decoration: const InputDecoration(
+                  hintText: 'What should other travellers know?'),
+            ),
+            SizedBox(
+              height: 84,
+              child: ListView(scrollDirection: Axis.horizontal, children: [
+                for (var i = 0; i < _photos.length; i++)
+                  Padding(
+                    padding: const EdgeInsets.only(right: 8),
+                    child: Stack(children: [
+                      AnyImage('${_photos[i]['url'] ?? _photos[i]['data']}',
+                          width: 84, height: 84, radius: 12),
+                      Positioned(
+                        right: 2,
+                        top: 2,
+                        child: GestureDetector(
+                          onTap: () => setState(() => _photos.removeAt(i)),
+                          child: const CircleAvatar(
+                              radius: 11,
+                              backgroundColor: Color(0x99000000),
+                              child: Icon(Icons.close,
+                                  size: 13, color: Colors.white)),
+                        ),
+                      ),
+                    ]),
+                  ),
+                if (_photos.length < 3)
+                  InkWell(
+                    borderRadius: BorderRadius.circular(12),
+                    onTap: () async {
+                      final p = await pickPhotos(
+                          max: 3 - _photos.length, maxDim: 1024, quality: 72);
+                      if (p.isNotEmpty) {
+                        setState(
+                            () => _photos.addAll(p.map((d) => {'data': d})));
+                      }
+                    },
+                    child: Container(
+                      width: 84,
+                      decoration: BoxDecoration(
+                        borderRadius: BorderRadius.circular(12),
+                        border: Border.all(
+                            color: Theme.of(context).dividerTheme.color ??
+                                Brand.sand,
+                            width: 1.4),
+                      ),
+                      child: const Column(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            Icon(Icons.add_a_photo_outlined),
+                            SizedBox(height: 4),
+                            Text('Photo', style: TextStyle(fontSize: 12)),
+                          ]),
+                    ),
+                  ),
+              ]),
+            ),
+            const SizedBox(height: 16),
+            FilledButton(
+                onPressed: _busy ? null : _save,
+                child: const Text('Post review')),
+          ]),
     );
   }
 }

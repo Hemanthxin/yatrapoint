@@ -126,3 +126,46 @@ class _SavedTripsState extends State<_SavedTrips>
     );
   }
 }
+
+/// Saved places and saved road trips, for the profile's "Saved" tab.
+class SavedTabs extends StatelessWidget {
+  const SavedTabs({super.key, required this.savedTrips});
+  final List<Map<String, dynamic>> savedTrips;
+
+  @override
+  Widget build(BuildContext context) {
+    return AsyncView<List<Destination>>(
+      load: () async => listOf((await Api.instance.get('/favorites'))['items'],
+          Destination.fromJson),
+      builder: (context, places, _) {
+        final trips = savedTrips.map(LongTrip.fromJson).toList();
+        if (places.isEmpty && trips.isEmpty) {
+          return const EmptyView(
+              icon: Icons.favorite_border_rounded,
+              title: 'Nothing saved yet',
+              message:
+                  'Tap the heart on places and the bookmark on road trips.');
+        }
+        return ListView(padding: const EdgeInsets.all(16), children: [
+          if (places.isNotEmpty) ...[
+            Text('Places', style: Theme.of(context).textTheme.titleMedium),
+            const SizedBox(height: 8),
+            for (final d in places)
+              Padding(
+                  padding: const EdgeInsets.only(bottom: 10),
+                  child: DestinationTile(destination: d)),
+          ],
+          if (trips.isNotEmpty) ...[
+            const SizedBox(height: 8),
+            Text('Road trips', style: Theme.of(context).textTheme.titleMedium),
+            const SizedBox(height: 8),
+            for (final t in trips)
+              Padding(
+                  padding: const EdgeInsets.only(bottom: 10),
+                  child: LongTripTile(trip: t)),
+          ],
+        ]);
+      },
+    );
+  }
+}

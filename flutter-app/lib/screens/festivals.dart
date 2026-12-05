@@ -5,6 +5,7 @@ import '../api/models.dart';
 import '../theme.dart';
 import '../util.dart';
 import '../widgets/common.dart';
+import 'more.dart' show FestivalSuggestScreen;
 
 String _when(Festival f) {
   final d = f.daysUntil;
@@ -122,7 +123,14 @@ class FestivalsScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Festivals')),
+      appBar: AppBar(title: const Text('Festivals'), actions: [
+        TextButton.icon(
+          icon: const Icon(Icons.add_rounded),
+          label: const Text('Suggest'),
+          onPressed: () => Navigator.of(context).push(
+              MaterialPageRoute(builder: (_) => const FestivalSuggestScreen())),
+        ),
+      ]),
       body: AsyncView<List<Festival>>(
         load: () async => listOf(
             (await Api.instance.get('/festivals'))['items'], Festival.fromJson),

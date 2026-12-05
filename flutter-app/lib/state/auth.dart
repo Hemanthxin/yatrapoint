@@ -87,6 +87,13 @@ class AuthState extends ChangeNotifier {
         await _api.post('/auth/otp/verify', {'phone': phone, 'code': code}));
   }
 
+  /// Reloads name/photo from the server (after editing the profile).
+  Future<void> refreshUser() async {
+    final r = await _api.get('/me');
+    await _setUser(AppUser.fromJson(r['user'] as Map<String, dynamic>));
+    notifyListeners();
+  }
+
   Future<void> updateName(String name) async {
     final r = await _api.patch('/me', {'name': name});
     await _setUser(AppUser.fromJson(r['user'] as Map<String, dynamic>));

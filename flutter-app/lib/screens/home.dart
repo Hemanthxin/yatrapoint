@@ -10,6 +10,9 @@ import '../util.dart';
 import '../widgets/common.dart';
 import 'assistant.dart';
 import 'bangalore.dart';
+import 'cabs.dart';
+import 'group_trips.dart';
+import 'trip_cart.dart';
 import 'day_trips.dart';
 import 'destinations.dart';
 import 'festivals.dart';
@@ -33,8 +36,8 @@ class HomeData {
   final List<String> longTripStates;
 }
 
-void push(BuildContext context, Widget screen) =>
-    Navigator.of(context).push(MaterialPageRoute(builder: (_) => screen));
+Future<T?> push<T>(BuildContext context, Widget screen) =>
+    Navigator.of(context).push<T>(MaterialPageRoute(builder: (_) => screen));
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
@@ -69,6 +72,7 @@ class _HomeScreenState extends State<HomeScreen> {
               ),
               const SizedBox(height: 6),
               const _QuickActions(),
+              const _Dashboard(),
               AsyncView<HomeData>(
                 key: _key,
                 load: () async => HomeData(await Api.instance.get('/home')),
@@ -396,6 +400,24 @@ class _QuickActions extends StatelessWidget {
         const Color(0xFFEA580C),
         const FestivalsScreen()
       ),
+      (
+        Icons.groups_2_rounded,
+        'Group trips',
+        const Color(0xFF7C3AED),
+        const GroupTripsScreen()
+      ),
+      (
+        Icons.directions_car_filled_rounded,
+        'Book a car',
+        const Color(0xFF0F766E),
+        const CabsScreen()
+      ),
+      (
+        Icons.luggage_rounded,
+        'Trip cart',
+        const Color(0xFFDB2777),
+        const TripCartScreen()
+      ),
     ];
     return SizedBox(
       height: 108,
@@ -444,4 +466,90 @@ class _QuickActions extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Signed-in travellers' numbers, like the website's dashboard widgets.
+class _Dashboard extends StatelessWidget {
+  const _Dashboard();
+
+  @override
+  Widget build(BuildContext context) {
+    if (!context.watch<AuthState>().signedIn) return const SizedBox.shrink();
+    return AsyncView<Map<String, dynamic>>(
+      load: () async {
+        final r = await Api.instance.rpc('q.dashboard');
+        return r is Map ? Map<String, dynamic>.from(r) : <String, dynamic>{};
+      },
+      builder: (context, data, _) {
+        final s = data['stats'] is Map
+            ? Map<String, dynamic>.from(data['stats'] as Map)
+            : <String, dynamic>{};
+        final upcoming = data['upcoming'] is List
+            ? (data['upcoming'] as List).whereType<Map>().toList()
+            : const <Map>[];
+        num n(Object? v) => v is num ? v : 0;
+        return Padding(
+          padding: const EdgeInsets.fromLTRB(16, 18, 16, 0),
+          child: Card(
+            child: Padding(
+              padding: const EdgeInsets.all(16),
+              child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text('Your travel',
+                        style: Theme.of(context).textTheme.titleMedium),
+                    const SizedBox(height: 12),
+                    Row(children: [
+                      _DashFig('${n(s['tripsPlanned'])}', 'Trips planned',
+                          Icons.map_rounded),
+                      _DashFig('${n(s['placesExplored'])}', 'Places explored',
+                          Icons.place_rounded),
+                      _DashFig(rupees(n(s['totalSaved']).round()),
+                          'Saved vs packages', Icons.savings_rounded),
+                    ]),
+                    if (upcoming.isNotEmpty) ...[
+                      const Divider(height: 26),
+                      Text('Upcoming trips',
+                          style: Theme.of(context).textTheme.labelLarge),
+                      for (final t in upcoming.take(3))
+                        ListTile(
+                          contentPadding: EdgeInsets.zero,
+                          dense: true,
+                          leading: const Icon(Icons.event_available_rounded,
+                              color: Brand.green),
+                          title: Text('${t['name']}',
+                              style:
+                                  const TextStyle(fontWeight: FontWeight.w700)),
+                          subtitle: Text(
+                              '${t['days']} days · ${titleCase('${t['status']}')}'),
+                        ),
+                    ],
+                  ]),
+            ),
+          ),
+        );
+      },
+    );
+  }
+}
+
+class _DashFig extends StatelessWidget {
+  const _DashFig(this.value, this.label, this.icon);
+  final String value, label;
+  final IconData icon;
+  @override
+  Widget build(BuildContext context) => Expanded(
+        child: Column(children: [
+          Icon(icon, color: Theme.of(context).colorScheme.primary, size: 20),
+          const SizedBox(height: 4),
+          Text(value,
+              style: const TextStyle(
+                  fontFamily: Brand.serif,
+                  fontSize: 18,
+                  fontWeight: FontWeight.w700)),
+          Text(label,
+              textAlign: TextAlign.center,
+              style: const TextStyle(fontSize: 11, color: Brand.muted)),
+        ]),
+      );
 }

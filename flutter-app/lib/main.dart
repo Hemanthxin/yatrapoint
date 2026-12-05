@@ -6,12 +6,20 @@ import 'screens/login.dart';
 import 'screens/planner.dart';
 import 'screens/shell.dart';
 import 'state/auth.dart';
+import 'state/cart.dart';
 import 'theme.dart';
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
   final auth = AuthState()..init();
-  runApp(ChangeNotifierProvider.value(value: auth, child: const SaaferaApp()));
+  final cart = CartState()..load();
+  runApp(MultiProvider(
+    providers: [
+      ChangeNotifierProvider.value(value: auth),
+      ChangeNotifierProvider.value(value: cart),
+    ],
+    child: const SaaferaApp(),
+  ));
 }
 
 class SaaferaApp extends StatelessWidget {

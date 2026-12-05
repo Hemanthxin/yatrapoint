@@ -8,7 +8,10 @@ import '../util.dart';
 import '../widgets/common.dart';
 import 'assistant.dart';
 import 'login.dart';
+import 'live_trip.dart';
 import 'long_trips.dart';
+import 'home.dart' show push;
+import '../widgets/trip_story.dart';
 
 // ─────────────────────────── Plan chooser ───────────────────────────
 
@@ -534,7 +537,9 @@ class _BigToggle extends StatelessWidget {
               active ? green.withAlpha(26) : Theme.of(context).cardTheme.color,
           borderRadius: BorderRadius.circular(18),
           border: Border.all(
-              color: active ? green : Theme.of(context).dividerTheme.color ?? Brand.sand,
+              color: active
+                  ? green
+                  : Theme.of(context).dividerTheme.color ?? Brand.sand,
               width: active ? 1.6 : 1),
         ),
         child: Column(children: [
@@ -565,6 +570,75 @@ class _PlanResultScreenState extends State<PlanResultScreen> {
   late Json _plan = widget.plan;
   final List<Json> _seen = [];
   bool _busy = false;
+  bool _story = false;
+
+  @override
+  void initState() {
+    super.initState();
+    // Same as the website: a generated plan shows up in trip history.
+    Api.instance.rpc('longTrips.logTripHistory', [
+      {
+        'kind': 'budget-plan',
+        'title':
+            'Trip plan: ${_stops.length} places, ${rupees((_totals['cost'] as num? ?? 0).round())}'
+      }
+    ]).ignore();
+  }
+
+  /// Saves the catalogue places of this plan as a trip plan on the profile.
+  Future<void> _save() async {
+    final ids = _stops
+        .map((s) => '${s['id']}')
+        .where((id) =>
+            id.startsWith('dest:') ||
+            id.startsWith('seed:') ||
+            id.startsWith('nearby:'))
+        .map((id) => id.substring(id.indexOf(':') + 1))
+        .toSet()
+        .toList();
+    if (ids.isEmpty) {
+      return toast(context,
+          'These places are map spots that can\'t be saved. Try "New places".');
+    }
+    final name = await showDialog<String>(
+      context: context,
+      builder: (ctx) {
+        final c =
+            TextEditingController(text: 'Trip to ${_stops.first['name']}');
+        return AlertDialog(
+          title: const Text('Save trip'),
+          content: TextField(
+              controller: c,
+              decoration: const InputDecoration(hintText: 'Trip name')),
+          actions: [
+            TextButton(
+                onPressed: () => Navigator.pop(ctx),
+                child: const Text('Cancel')),
+            FilledButton(
+                onPressed: () => Navigator.pop(ctx, c.text.trim()),
+                child: const Text('Save')),
+          ],
+        );
+      },
+    );
+    if (name == null || name.isEmpty) return;
+    try {
+      await Api.instance.rpc('tripPlans.saveTripPlan', [
+        {
+          'name': name,
+          'totalBudget': (widget.request['totalBudget'] as num)
+              .round()
+              .clamp(500, 10000000),
+          'days': widget.request['days'] ?? 1,
+          'travellers': widget.request['people'] ?? 1,
+          'destinationIds': ids.take(20).toList(),
+        }
+      ]);
+      if (mounted) toast(context, 'Saved to My profile › Trips');
+    } catch (e) {
+      if (mounted) toast(context, '$e');
+    }
+  }
 
   List<Json> get _stops => (_plan['stops'] as List? ?? const [])
       .whereType<Map>()
@@ -630,6 +704,10 @@ class _PlanResultScreenState extends State<PlanResultScreen> {
       appBar: AppBar(
         title: const Text('Your plan'),
         actions: [
+          IconButton(
+              tooltip: 'Save trip',
+              icon: const Icon(Icons.bookmark_add_outlined),
+              onPressed: _save),
           IconButton(
               tooltip: 'Share',
               icon: const Icon(Icons.share_outlined),
@@ -762,16 +840,62 @@ class _PlanResultScreenState extends State<PlanResultScreen> {
                         icon: Icons.hotel_rounded),
                 ]),
                 const SizedBox(height: 18),
-                Text('Your route',
-                    style: Theme.of(context).textTheme.titleLarge),
-                const SizedBox(height: 12),
-                const _RouteEnd(
-                    label: 'Start from your location',
-                    icon: Icons.trip_origin_rounded),
-                for (var i = 0; i < stops.length; i++)
-                  _StopTile(index: i, stop: stops[i], green: green),
-                const _RouteEnd(
-                    label: 'Back home', icon: Icons.home_rounded, last: true),
+                Row(children: [
+                  Expanded(
+                    child: SegmentedButton<bool>(
+                      segments: const [
+                        ButtonSegment(
+                            value: false,
+                            icon: Icon(Icons.route_rounded),
+                            label: Text('Route')),
+                        ButtonSegment(
+                            value: true,
+                            icon: Icon(Icons.auto_stories_rounded),
+                            label: Text('Story')),
+                      ],
+                      selected: {_story},
+                      onSelectionChanged: (s) =>
+                          setState(() => _story = s.first),
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  IconButton.filledTonal(
+                    tooltip: 'Live track this trip',
+                    icon: const Icon(Icons.radar_rounded),
+                    onPressed: () => push(
+                      context,
+                      LiveTripScreen(
+                        title: 'Live trip',
+                        stops: [
+                          for (final s in stops)
+                            LiveStop(
+                                name: '${s['name']}',
+                                lat: _n(s['lat']).toDouble(),
+                                lng: _n(s['lng']).toDouble()),
+                        ],
+                      ),
+                    ),
+                  ),
+                ]),
+                const SizedBox(height: 14),
+                if (_story)
+                  TripStory(
+                    stops: stops,
+                    days: (widget.request['days'] as num? ?? 1).toInt(),
+                    hours: widget.request['hours'] as num? ?? 9,
+                    people: (widget.request['people'] as num? ?? 1).toInt(),
+                    totalCost: _n(totals['cost']),
+                    totalKm: _n(totals['distanceKm']),
+                  )
+                else ...[
+                  const _RouteEnd(
+                      label: 'Start from your location',
+                      icon: Icons.trip_origin_rounded),
+                  for (var i = 0; i < stops.length; i++)
+                    _StopTile(index: i, stop: stops[i], green: green),
+                  const _RouteEnd(
+                      label: 'Back home', icon: Icons.home_rounded, last: true),
+                ],
               ],
             ),
     );

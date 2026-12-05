@@ -8,6 +8,8 @@ import '../util.dart';
 import '../widgets/common.dart';
 import '../widgets/detail.dart';
 import 'home.dart' show push;
+import 'live_trip.dart';
+import 'trip_cart.dart';
 
 const _distances = <int>[30, 60, 100, 150];
 
@@ -183,12 +185,34 @@ class DayTripDetailScreen extends StatelessWidget {
           bottomBar: SafeArea(
             child: Padding(
               padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
-              child: FilledButton.icon(
-                icon: const Icon(Icons.navigation_rounded),
-                label: const Text('Start navigation'),
-                onPressed: () => openDirections(context,
-                    lat: t.lat, lng: t.lng, name: t.name),
-              ),
+              child: Row(children: [
+                Expanded(
+                  child: OutlinedButton.icon(
+                    icon: const Icon(Icons.radar_rounded),
+                    label: const Text('Live track'),
+                    onPressed: t.lat == null || t.lng == null
+                        ? null
+                        : () => push(
+                            context,
+                            LiveTripScreen(
+                              title: t.name,
+                              plannedMinutes: t.drivingMinutes,
+                              stops: [
+                                LiveStop(name: t.name, lat: t.lat!, lng: t.lng!)
+                              ],
+                            )),
+                  ),
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: FilledButton.icon(
+                    icon: const Icon(Icons.navigation_rounded),
+                    label: const Text('Navigate'),
+                    onPressed: () => openDirections(context,
+                        lat: t.lat, lng: t.lng, name: t.name),
+                  ),
+                ),
+              ]),
             ),
           ),
           children: [
@@ -202,6 +226,12 @@ class DayTripDetailScreen extends StatelessWidget {
               ('Time there', '${t.idealHoursAtPlace} h'),
               ('Entry', rupees(t.entryFeePerPerson)),
             ]),
+            const SizedBox(height: 14),
+            CartButton(
+                id: 'nearby-${t.id}',
+                name: t.name,
+                subtitle: '${t.distanceKm} km from ${t.baseCity}',
+                kind: 'trip'),
             if (t.description.isNotEmpty)
               DetailSection(title: 'About', child: BodyText(t.description)),
             if (t.highlights.isNotEmpty)

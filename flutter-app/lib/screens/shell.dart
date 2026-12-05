@@ -6,11 +6,11 @@ import 'package:flutter/services.dart';
 import 'destinations.dart';
 import 'home.dart';
 import 'planner.dart';
-import 'profile.dart';
-import 'saved.dart';
+import 'community.dart';
+import 'more.dart';
 
 /// Main screen with the floating dock (same as saafera.com on a phone):
-/// Home · Explore · [Plan] · Saved · Profile. Each tab keeps its own back stack.
+/// Home · Explore · [Plan] · Community · More. Each tab keeps its own back stack.
 class Shell extends StatefulWidget {
   const Shell({super.key});
   @override
@@ -24,8 +24,8 @@ class _ShellState extends State<Shell> {
   static const _roots = <Widget>[
     HomeScreen(),
     DestinationsScreen(),
-    SavedScreen(),
-    ProfileScreen(),
+    CommunityScreen(),
+    MoreScreen(),
   ];
 
   void _select(int i) {
@@ -142,13 +142,13 @@ class _Dock extends StatelessWidget {
                                 onTap: () => onSelect(1)),
                             const SizedBox(width: 76),
                             _Tab(
-                                icon: Icons.favorite_border_rounded,
-                                label: 'Saved',
+                                icon: Icons.groups_outlined,
+                                label: 'Community',
                                 active: index == 2,
                                 onTap: () => onSelect(2)),
                             _Tab(
-                                icon: Icons.person_outline_rounded,
-                                label: 'Profile',
+                                icon: Icons.menu_rounded,
+                                label: 'More',
                                 active: index == 3,
                                 onTap: () => onSelect(3)),
                           ]),

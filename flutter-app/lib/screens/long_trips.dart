@@ -170,11 +170,18 @@ class _LongTripDetailScreenState extends State<LongTripDetailScreen> {
   Widget build(BuildContext context) {
     return AsyncView<LongTrip>(
       title: widget.title,
-      load: () async => LongTrip.fromJson(
-        (await Api.instance
+      load: () async {
+        final trip = LongTrip.fromJson((await Api.instance
                 .get('/long-trips/${Uri.encodeComponent(widget.slug)}'))['trip']
-            as Map<String, dynamic>,
-      ),
+            as Map<String, dynamic>);
+        // Same as the website: opening a road trip adds it to trip history.
+        if (Api.instance.token != null) {
+          Api.instance.rpc('longTrips.logTripHistory', [
+            {'kind': 'long-trip', 'refSlug': trip.slug, 'title': trip.title}
+          ]).ignore();
+        }
+        return trip;
+      },
       builder: (context, trip, _) {
         final saved = _saved ?? trip.saved;
         final scheme = Theme.of(context).colorScheme;

@@ -30,6 +30,8 @@ export async function GET(req: Request, { params }: { params: Promise<{ slug: st
       average: reviews.average,
       items: reviews.reviews.slice(0, 30).map((r) => ({
         id: r.id,
+        userId: r.userId,
+        mine: user ? r.userId === user.id : false,
         authorName: r.authorName,
         authorImage: absUrl(req, r.authorImage),
         rating: r.rating,

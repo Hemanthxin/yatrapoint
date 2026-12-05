@@ -268,8 +268,10 @@ class Review {
         rating = _i(j['rating']) ?? 0,
         body = _s(j['body']),
         images = _strings(j['images']),
+        mine = _b(j['mine']),
         createdAt = DateTime.tryParse(_s(j['createdAt']));
 
+  final bool mine;
   final String id, authorName, body;
   final String? authorImage;
   final int rating;

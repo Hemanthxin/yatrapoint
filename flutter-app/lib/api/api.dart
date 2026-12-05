@@ -97,6 +97,21 @@ class Api {
   Future<Json> delete(String path) =>
       _send(() => _client.delete(_uri(path), headers: _headers));
 
+  /// Calls one of the website's own server actions or reads through
+  /// /api/mobile/rpc (see src/app/api/mobile/rpc/route.ts). Returns its result.
+  /// Actions that answer `{ ok: false, error }` are turned into an [ApiException].
+  Future<dynamic> rpc(String fn, [List<Object?> args = const []]) async {
+    final r = await post('/rpc', {'fn': fn, 'args': args});
+    final result = r['result'];
+    if (result is Map && result['ok'] == false) {
+      final e = result['error'];
+      throw ApiException(e is String && e.isNotEmpty
+          ? e
+          : 'Something went wrong. Please try again.');
+    }
+    return result;
+  }
+
   Future<Json> _send(Future<http.Response> Function() request) async {
     http.Response res;
     try {
