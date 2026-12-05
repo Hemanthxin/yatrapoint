@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import 'screens/login.dart';
+import 'screens/planner.dart';
 import 'screens/shell.dart';
 import 'state/auth.dart';
 import 'theme.dart';
@@ -34,7 +35,8 @@ Widget? _previewScreen() {
   if (!kIsWeb) return null;
   return switch (Uri.base.queryParameters['preview']) {
     'login' => const LoginScreen(),
-    'signup' => const SignupScreen(),
+    'planner' => const PlannerScreen(),
+    'signup' => const LoginScreen(startWithSignup: true),
     'shell' => const Shell(),
     _ => null,
   };
@@ -57,6 +59,6 @@ class _AuthGate extends StatelessWidget {
       );
     }
     if (auth.signedIn || auth.guest) return const Shell();
-    return const WelcomeScreen();
+    return const LoginScreen();
   }
 }

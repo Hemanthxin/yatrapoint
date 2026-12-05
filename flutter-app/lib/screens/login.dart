@@ -1,15 +1,11 @@
-import 'dart:async';
-
-import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../config.dart';
 import '../state/auth.dart';
 import '../theme.dart';
-import '../util.dart';
-import '../widgets/ticket.dart';
 
 /// Asks the person to sign in when an action needs an account.
 /// Returns true when they are signed in afterwards.
@@ -22,869 +18,657 @@ Future<bool> requireSignIn(BuildContext context,
   return auth.signedIn;
 }
 
-final _phoneFormatter = [
-  FilteringTextInputFormatter.digitsOnly,
-  LengthLimitingTextInputFormatter(10)
-];
-
-String? _validatePhone(String? v) => RegExp(r'^[6-9]\d{9}$').hasMatch(v ?? '')
-    ? null
-    : 'Enter a valid 10-digit mobile number';
-
-const _slides = <(String image, String place, String line)>[
-  (
-    'assets/images/welcome-1.jpg',
-    'Temple by the lake',
-    'Golden-hour darshans, mapped and budgeted.'
-  ),
-  (
-    'assets/images/welcome-2.jpg',
-    'Coastal hills',
-    'One backpack. A plan that fits your wallet.'
-  ),
-  (
-    'assets/images/welcome-3.jpg',
-    'Every road',
-    'Day trips, road trips and festivals across India.'
-  ),
-];
-
-// ───────────────────────────── Welcome ─────────────────────────────
-
-class WelcomeScreen extends StatefulWidget {
-  const WelcomeScreen({super.key});
-  @override
-  State<WelcomeScreen> createState() => _WelcomeScreenState();
+// Colours taken from the website's mobile login (Tailwind palette).
+class _C {
+  static const bg = Color(0xFFF6F1E7);
+  static const slate900 = Color(0xFF0F172A);
+  static const slate700 = Color(0xFF334155);
+  static const slate600 = Color(0xFF475569);
+  static const slate500 = Color(0xFF64748B);
+  static const slate400 = Color(0xFF94A3B8);
+  static const slate300 = Color(0xFFCBD5E1);
+  static const slate200 = Color(0xFFE2E8F0);
+  static const emerald50 = Color(0xFFECFDF5);
+  static const emerald400 = Color(0xFF34D399);
+  static const emerald600 = Color(0xFF059669);
+  static const emerald700 = Color(0xFF047857);
+  static const red = Color(0xFFE14434);
+  static const rose50 = Color(0xFFFFF1F2);
+  static const rose200 = Color(0xFFFECDD3);
+  static const rose700 = Color(0xFFBE123C);
 }
 
-class _WelcomeScreenState extends State<WelcomeScreen> {
-  int _i = 0;
-  late final Timer _timer;
-
-  @override
-  void initState() {
-    super.initState();
-    _timer = Timer.periodic(const Duration(seconds: 5), (_) {
-      if (mounted) setState(() => _i = (_i + 1) % _slides.length);
-    });
-  }
-
-  @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    for (final s in _slides) {
-      precacheImage(AssetImage(s.$1), context);
-    }
-  }
-
-  @override
-  void dispose() {
-    _timer.cancel();
-    super.dispose();
-  }
-
-  void _open(Widget screen) =>
-      Navigator.of(context).push(MaterialPageRoute(builder: (_) => screen));
-
-  @override
-  Widget build(BuildContext context) {
-    final slide = _slides[_i];
-    return AnnotatedRegion<SystemUiOverlayStyle>(
-      value: SystemUiOverlayStyle.light,
-      child: Scaffold(
-        backgroundColor: Brand.forest,
-        body: Stack(
-          fit: StackFit.expand,
-          children: [
-            // Slow zoom on each photo, cross-fading between them.
-            AnimatedSwitcher(
-              duration: const Duration(milliseconds: 1200),
-              child: TweenAnimationBuilder<double>(
-                key: ValueKey(_i),
-                tween: Tween(begin: 1.0, end: 1.12),
-                duration: const Duration(seconds: 7),
-                builder: (_, scale, child) =>
-                    Transform.scale(scale: scale, child: child),
-                child: Image.asset(slide.$1,
-                    fit: BoxFit.cover,
-                    width: double.infinity,
-                    height: double.infinity),
-              ),
-            ),
-            const DecoratedBox(
-              decoration: BoxDecoration(
-                gradient: LinearGradient(
-                  begin: Alignment.topCenter,
-                  end: Alignment.bottomCenter,
-                  colors: [
-                    Color(0x55000000),
-                    Color(0x00000000),
-                    Color(0xCC0B2A1F),
-                    Color(0xF20B2A1F)
-                  ],
-                  stops: [0, 0.3, 0.62, 1],
-                ),
-              ),
-            ),
-            SafeArea(
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(24, 12, 24, 16),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      children: [
-                        _Glass(
-                          padding: const EdgeInsets.fromLTRB(6, 6, 14, 6),
-                          child: Row(mainAxisSize: MainAxisSize.min, children: [
-                            ClipRRect(
-                              borderRadius: BorderRadius.circular(10),
-                              child: Image.asset('assets/icon.png',
-                                  width: 28, height: 28),
-                            ),
-                            const SizedBox(width: 8),
-                            const Text('Saafera',
-                                style: TextStyle(
-                                    color: Colors.white,
-                                    fontFamily: Brand.serif,
-                                    fontWeight: FontWeight.w700,
-                                    fontSize: 17)),
-                          ]),
-                        ),
-                        const Spacer(),
-                        TextButton(
-                          onPressed: () =>
-                              context.read<AuthState>().continueAsGuest(),
-                          style: TextButton.styleFrom(
-                              foregroundColor: Colors.white),
-                          child: const Text('Skip'),
-                        ),
-                      ],
-                    ),
-                    const Spacer(),
-                    AnimatedSwitcher(
-                      duration: const Duration(milliseconds: 500),
-                      layoutBuilder: _leftAligned,
-                      child: _Glass(
-                        key: ValueKey('p$_i'),
-                        padding: const EdgeInsets.symmetric(
-                            horizontal: 12, vertical: 6),
-                        child: Row(mainAxisSize: MainAxisSize.min, children: [
-                          const Icon(Icons.place_rounded,
-                              size: 15, color: Colors.white),
-                          const SizedBox(width: 5),
-                          Text(slide.$2,
-                              style: const TextStyle(
-                                  color: Colors.white,
-                                  fontWeight: FontWeight.w600,
-                                  fontSize: 13)),
-                        ]),
-                      ),
-                    ),
-                    const SizedBox(height: 16),
-                    const Text(
-                      'Explore more,',
-                      style: TextStyle(
-                        fontFamily: Brand.serif,
-                        fontWeight: FontWeight.w700,
-                        fontSize: 46,
-                        height: 1.0,
-                        letterSpacing: -1,
-                        color: Colors.white,
-                      ),
-                    ),
-                    const Text(
-                      'fulfil soul.',
-                      style: TextStyle(
-                          fontFamily: Brand.script,
-                          fontWeight: FontWeight.w700,
-                          fontSize: 52,
-                          height: 1.05,
-                          color: Brand.sunset),
-                    ),
-                    const SizedBox(height: 12),
-                    AnimatedSwitcher(
-                      duration: const Duration(milliseconds: 500),
-                      layoutBuilder: _leftAligned,
-                      child: Text(
-                        slide.$3,
-                        key: ValueKey('l$_i'),
-                        style: const TextStyle(
-                            color: Color(0xE6FFFFFF),
-                            fontSize: 16,
-                            height: 1.45),
-                      ),
-                    ),
-                    const SizedBox(height: 20),
-                    Row(
-                      children: List.generate(
-                        _slides.length,
-                        (k) => AnimatedContainer(
-                          duration: const Duration(milliseconds: 300),
-                          margin: const EdgeInsets.only(right: 6),
-                          height: 4,
-                          width: k == _i ? 28 : 10,
-                          decoration: BoxDecoration(
-                            color: k == _i
-                                ? Colors.white
-                                : const Color(0x66FFFFFF),
-                            borderRadius: BorderRadius.circular(4),
-                          ),
-                        ),
-                      ),
-                    ),
-                    const SizedBox(height: 28),
-                    SizedBox(
-                      width: double.infinity,
-                      child: FilledButton(
-                        style: FilledButton.styleFrom(
-                            backgroundColor: Brand.green,
-                            foregroundColor: Colors.white),
-                        onPressed: () => _open(const SignupScreen()),
-                        child: const Row(
-                            mainAxisAlignment: MainAxisAlignment.center,
-                            children: [
-                              Text('Start exploring'),
-                              SizedBox(width: 8),
-                              Icon(Icons.arrow_forward_rounded, size: 20),
-                            ]),
-                      ),
-                    ),
-                    const SizedBox(height: 12),
-                    SizedBox(
-                      width: double.infinity,
-                      child: OutlinedButton(
-                        style: OutlinedButton.styleFrom(
-                          foregroundColor: Colors.white,
-                          side: const BorderSide(
-                              color: Color(0x88FFFFFF), width: 1.4),
-                          backgroundColor: const Color(0x1AFFFFFF),
-                        ),
-                        onPressed: () => _open(const LoginScreen()),
-                        child: const Text('I already have an account'),
-                      ),
-                    ),
-                    const SizedBox(height: 6),
-                    Center(
-                      child: TextButton(
-                        style: TextButton.styleFrom(
-                            foregroundColor: const Color(0xD9FFFFFF)),
-                        onPressed: () =>
-                            context.read<AuthState>().continueAsGuest(),
-                        child: const Text('Browse as guest'),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
+String _digits(String v) {
+  final d = v.replaceAll(RegExp(r'\D'), '');
+  return d.length > 10 ? d.substring(0, 10) : d;
 }
 
-class _Glass extends StatelessWidget {
-  const _Glass({super.key, required this.child, required this.padding});
-  final Widget child;
-  final EdgeInsets padding;
-
-  @override
-  Widget build(BuildContext context) => Container(
-        padding: padding,
-        decoration: BoxDecoration(
-          color: const Color(0x33FFFFFF),
-          borderRadius: BorderRadius.circular(30),
-          border: Border.all(color: const Color(0x40FFFFFF)),
-        ),
-        child: child,
-      );
-}
-
-// ───────────────────────── Boarding-pass frame ─────────────────────────
-
-/// Photo header with the ticket card overlapping it.
-class _PassScaffold extends StatelessWidget {
-  const _PassScaffold(
-      {required this.image, required this.ticket, this.note, this.footer});
-  final String image;
-  final Widget ticket;
-  final String? note;
-  final Widget? footer;
-
-  @override
-  Widget build(BuildContext context) {
-    final top = MediaQuery.paddingOf(context).top;
-    return AnnotatedRegion<SystemUiOverlayStyle>(
-      value: SystemUiOverlayStyle.light,
-      child: Scaffold(
-        body: Stack(
-          children: [
-            SizedBox(
-              height: 300 + top,
-              width: double.infinity,
-              child: Stack(fit: StackFit.expand, children: [
-                Image.asset(image,
-                    fit: BoxFit.cover, alignment: const Alignment(0, 0.2)),
-                DecoratedBox(
-                  decoration: BoxDecoration(
-                    gradient: LinearGradient(
-                      begin: Alignment.topCenter,
-                      end: Alignment.bottomCenter,
-                      colors: [
-                        const Color(0x66000000),
-                        const Color(0x22000000),
-                        Theme.of(context).scaffoldBackgroundColor
-                      ],
-                      stops: const [0, 0.55, 1],
-                    ),
-                  ),
-                ),
-              ]),
-            ),
-            SafeArea(
-              child: ListView(
-                padding: const EdgeInsets.fromLTRB(20, 4, 20, 28),
-                children: [
-                  Align(
-                    alignment: Alignment.centerLeft,
-                    child: Material(
-                      color: const Color(0x33FFFFFF),
-                      shape: const CircleBorder(
-                          side: BorderSide(color: Color(0x40FFFFFF))),
-                      child: IconButton(
-                        tooltip: 'Back',
-                        color: Colors.white,
-                        icon: const Icon(Icons.arrow_back_rounded),
-                        onPressed: () => Navigator.of(context).maybePop(),
-                      ),
-                    ),
-                  ),
-                  SizedBox(height: note != null ? 96 : 130),
-                  if (note != null)
-                    Container(
-                      margin: const EdgeInsets.only(bottom: 14),
-                      padding: const EdgeInsets.symmetric(
-                          horizontal: 14, vertical: 10),
-                      decoration: BoxDecoration(
-                        color: Brand.forest.withAlpha(220),
-                        borderRadius: BorderRadius.circular(14),
-                      ),
-                      child: Row(children: [
-                        const Icon(Icons.lock_outline_rounded,
-                            color: Colors.white, size: 18),
-                        const SizedBox(width: 10),
-                        Expanded(
-                            child: Text(note!,
-                                style: const TextStyle(color: Colors.white))),
-                      ]),
-                    ),
-                  ticket,
-                  if (footer != null) ...[const SizedBox(height: 18), footer!],
-                ],
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-/// FROM → TO strip at the top of a pass.
-class _Route extends StatelessWidget {
-  const _Route(
-      {required this.from,
-      required this.to,
-      required this.fromLabel,
-      required this.toLabel});
-  final String from, to, fromLabel, toLabel;
-
-  @override
-  Widget build(BuildContext context) {
-    final green = Theme.of(context).colorScheme.primary;
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.end,
-      children: [
-        TicketField(label: fromLabel, value: from),
-        Expanded(
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(10, 0, 10, 10),
-            child: Row(children: [
-              Expanded(child: _dots(green)),
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 6),
-                child: Transform.rotate(
-                    angle: 1.5708,
-                    child: Icon(Icons.flight_rounded, color: green, size: 22)),
-              ),
-              Expanded(child: _dots(green)),
-            ]),
-          ),
-        ),
-        TicketField(label: toLabel, value: to, end: true),
-      ],
-    );
-  }
-
-  Widget _dots(Color c) => LayoutBuilder(
-        builder: (_, box) => Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-          children: List.generate(
-            (box.maxWidth / 8).floor().clamp(1, 40),
-            (_) => Container(
-                width: 3,
-                height: 3,
-                decoration: BoxDecoration(
-                    color: c.withAlpha(120), shape: BoxShape.circle)),
-          ),
-        ),
-      );
-}
-
-class _Stub extends StatelessWidget {
-  const _Stub({required this.route, required this.title, required this.meta});
-  final Widget route;
-  final String title;
-  final List<(String, String)> meta;
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(22, 22, 22, 6),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(children: [
-            Text('SAAFERA PASS',
-                style: TextStyle(
-                    fontSize: 11,
-                    letterSpacing: 2.4,
-                    fontWeight: FontWeight.w800,
-                    color: Theme.of(context).colorScheme.primary)),
-            const Spacer(),
-            const Icon(Icons.qr_code_2_rounded, size: 22, color: Brand.muted),
-          ]),
-          const SizedBox(height: 14),
-          route,
-          const SizedBox(height: 14),
-          Text(title, style: Theme.of(context).textTheme.titleLarge),
-          const SizedBox(height: 10),
-          Row(
-            children: [
-              for (final (k, v) in meta)
-                Expanded(
-                  child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(k.toUpperCase(),
-                            style: const TextStyle(
-                                fontSize: 9.5,
-                                letterSpacing: 1.4,
-                                fontWeight: FontWeight.w700,
-                                color: Brand.muted)),
-                        const SizedBox(height: 2),
-                        Text(v,
-                            style: const TextStyle(
-                                fontWeight: FontWeight.w700, fontSize: 13.5)),
-                      ]),
-                ),
-            ],
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-/// "+91" phone field with the flag.
-class _PhoneField extends StatelessWidget {
-  const _PhoneField({required this.controller, this.enabled = true});
-  final TextEditingController controller;
-  final bool enabled;
-
-  @override
-  Widget build(BuildContext context) {
-    return TextFormField(
-      controller: controller,
-      enabled: enabled,
-      keyboardType: TextInputType.phone,
-      inputFormatters: _phoneFormatter,
-      autofillHints: const [AutofillHints.telephoneNumberNational],
-      style: const TextStyle(
-          fontSize: 17, fontWeight: FontWeight.w600, letterSpacing: 1),
-      decoration: InputDecoration(
-        hintText: 'Mobile number',
-        hintStyle:
-            const TextStyle(letterSpacing: 0, fontWeight: FontWeight.w400),
-        prefixIcon: Container(
-          margin: const EdgeInsets.only(left: 6, right: 10),
-          padding: const EdgeInsets.symmetric(horizontal: 10),
-          decoration: BoxDecoration(
-              border: Border(
-                  right: BorderSide(color: Theme.of(context).dividerColor))),
-          child: const Row(mainAxisSize: MainAxisSize.min, children: [
-            Text('🇮🇳', style: TextStyle(fontSize: 18)),
-            SizedBox(width: 6),
-            Text('+91',
-                style: TextStyle(fontWeight: FontWeight.w700, fontSize: 16)),
-          ]),
-        ),
-      ),
-      validator: _validatePhone,
-    );
-  }
-}
-
-class _Busy extends StatelessWidget {
-  const _Busy();
-  @override
-  Widget build(BuildContext context) => const SizedBox(
-      width: 22,
-      height: 22,
-      child: CircularProgressIndicator(strokeWidth: 2.4, color: Colors.white));
-}
-
-// ───────────────────────────── Log in ─────────────────────────────
-
+/// The Saafera mobile login, the same as saafera.com on a phone: photo banner
+/// with the logo, "Explore More. Fulfill Soul.", then a white sheet with
+/// Log In / Sign Up.
 class LoginScreen extends StatefulWidget {
-  const LoginScreen({super.key, this.reason});
+  const LoginScreen({super.key, this.reason, this.startWithSignup = false});
   final String? reason;
+  final bool startWithSignup;
+
   @override
   State<LoginScreen> createState() => _LoginScreenState();
 }
 
-class _LoginScreenState extends State<LoginScreen> {
-  bool _otp = false;
+class _LoginScreenState extends State<LoginScreen>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _intro = AnimationController(
+      vsync: this, duration: const Duration(milliseconds: 1400))
+    ..forward();
+
+  late bool _signup = widget.startWithSignup;
+  final _name = TextEditingController();
+  final _phone = TextEditingController();
+  final _password = TextEditingController();
+  final _confirm = TextEditingController();
+  bool _showPw = false;
+  bool _remember = true;
+  bool _privacyOk = false;
+  bool _termsOk = false;
+  bool _submitting = false;
+  String? _error;
+
+  bool get _agreed => _privacyOk && _termsOk;
+
+  @override
+  void dispose() {
+    _intro.dispose();
+    for (final c in [_name, _phone, _password, _confirm]) {
+      c.dispose();
+    }
+    super.dispose();
+  }
+
+  void _switch(bool signup) => setState(() {
+        _signup = signup;
+        _error = null;
+      });
+
+  Future<void> _submit() async {
+    FocusScope.of(context).unfocus();
+    setState(() => _error = null);
+    final phone = _phone.text;
+    final password = _password.text;
+
+    String? problem;
+    if (_signup) {
+      if (!_agreed) {
+        problem =
+            'Please accept both the Privacy Policy and the Terms of Service to continue.';
+      } else if (_name.text.trim().length < 2) {
+        problem = 'Enter your name';
+      }
+    }
+    problem ??= !RegExp(r'^[6-9]\d{9}$').hasMatch(phone)
+        ? 'Enter a valid 10-digit Indian mobile number'
+        : null;
+    if (problem == null && _signup && password.length < 6) {
+      problem = 'Password must be at least 6 characters';
+    }
+    if (problem == null && !_signup && password.isEmpty) {
+      problem = 'Enter your password';
+    }
+    if (problem == null && _signup && password != _confirm.text) {
+      problem = 'Passwords do not match';
+    }
+    if (problem != null) return setState(() => _error = problem);
+
+    setState(() => _submitting = true);
+    final auth = context.read<AuthState>();
+    try {
+      if (_signup) {
+        await auth.signup(
+          name: _name.text.trim(),
+          phone: phone,
+          password: password,
+          confirmPassword: _confirm.text,
+        );
+      } else {
+        await auth.login(phone, password, remember: _remember);
+      }
+      if (mounted && Navigator.of(context).canPop()) {
+        Navigator.of(context).pop();
+      }
+    } catch (e) {
+      if (mounted) setState(() => _error = '$e');
+    } finally {
+      if (mounted) setState(() => _submitting = false);
+    }
+  }
+
+  void _openLegal(String url) =>
+      launchUrl(Uri.parse(url), mode: LaunchMode.inAppBrowserView);
+
+  /// 0..1 progress of the intro between [from] and [to] (fractions of 1.4 s).
+  Animation<double> _seg(double from, double to) => CurvedAnimation(
+      parent: _intro,
+      curve: Interval(from, to, curve: const Cubic(0.16, 1, 0.3, 1)));
 
   @override
   Widget build(BuildContext context) {
-    return _PassScaffold(
-      image: 'assets/images/welcome-2.jpg',
-      note: widget.reason,
-      ticket: Ticket(
-        stub: const _Stub(
-          route: _Route(
-              fromLabel: 'From', from: 'Here', toLabel: 'To', to: 'Anywhere'),
-          title: 'Welcome back, traveller',
-          meta: [('Gate', 'Log in'), ('Seat', 'Window'), ('Boarding', 'Now')],
-        ),
-        body: Padding(
-          padding: const EdgeInsets.fromLTRB(22, 4, 22, 22),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
+    final canPop = Navigator.of(context).canPop();
+    final top = MediaQuery.paddingOf(context).top;
+
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: SystemUiOverlayStyle.light,
+      child: Theme(
+        // This screen always uses the light web look, like saafera.com.
+        data: buildTheme(Brightness.light),
+        child: Scaffold(
+          backgroundColor: _C.bg,
+          body: ListView(
+            padding: EdgeInsets.zero,
             children: [
-              _Toggle(
-                left: 'Password',
-                right: 'SMS code',
-                rightSelected: _otp,
-                onChanged: (v) => setState(() => _otp = v),
+              // ── Hero photo banner ──
+              _Reveal(
+                anim: _seg(0, 0.5),
+                scaleFrom: 1.12,
+                child: SizedBox(
+                  height: 224 + top,
+                  child: ClipRRect(
+                    borderRadius: const BorderRadius.vertical(
+                        bottom: Radius.circular(40)),
+                    child: Stack(fit: StackFit.expand, children: [
+                      Image.asset('assets/images/login-hero.jpg',
+                          fit: BoxFit.cover),
+                      const DecoratedBox(
+                        decoration: BoxDecoration(
+                          gradient: LinearGradient(
+                            begin: Alignment.topCenter,
+                            end: Alignment.bottomCenter,
+                            colors: [
+                              Color(0x73000000),
+                              Color(0x1A000000),
+                              Color(0x00000000)
+                            ],
+                          ),
+                        ),
+                      ),
+                      const Positioned(
+                        left: 0,
+                        right: 0,
+                        bottom: 0,
+                        height: 64,
+                        child: DecoratedBox(
+                          decoration: BoxDecoration(
+                            gradient: LinearGradient(
+                              begin: Alignment.bottomCenter,
+                              end: Alignment.topCenter,
+                              colors: [_C.bg, Color(0x00F6F1E7)],
+                            ),
+                          ),
+                        ),
+                      ),
+                      Positioned(
+                        left: 24,
+                        top: top + 24,
+                        child: _Reveal(
+                          anim: _seg(0.2, 0.55),
+                          slideX: -16,
+                          child: ClipRRect(
+                            borderRadius: BorderRadius.circular(12),
+                            child: Image.asset('assets/logo.jpg', width: 96),
+                          ),
+                        ),
+                      ),
+                      if (canPop)
+                        Positioned(
+                          right: 16,
+                          top: top + 16,
+                          child: Material(
+                            color: const Color(0x55000000),
+                            shape: const CircleBorder(),
+                            child: IconButton(
+                              tooltip: 'Close',
+                              color: Colors.white,
+                              icon: const Icon(Icons.close_rounded),
+                              onPressed: () => Navigator.of(context).maybePop(),
+                            ),
+                          ),
+                        ),
+                    ]),
+                  ),
+                ),
               ),
-              const SizedBox(height: 18),
-              AnimatedSwitcher(
-                duration: const Duration(milliseconds: 250),
-                child: _otp
-                    ? const _OtpForm(key: ValueKey('otp'))
-                    : const _PasswordForm(key: ValueKey('pw')),
+
+              // ── Heading on the cream canvas ──
+              Padding(
+                padding: const EdgeInsets.fromLTRB(24, 16, 24, 0),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    _Reveal(
+                      anim: _seg(0.25, 0.55),
+                      slideY: 10,
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 12, vertical: 4),
+                        decoration: BoxDecoration(
+                            color: _C.emerald50,
+                            borderRadius: BorderRadius.circular(20)),
+                        child: Row(mainAxisSize: MainAxisSize.min, children: [
+                          Transform.rotate(
+                            angle: -0.31,
+                            child: const Icon(Icons.flight_rounded,
+                                size: 14, color: _C.emerald700),
+                          ),
+                          const SizedBox(width: 6),
+                          const Text('Your journey starts here',
+                              style: TextStyle(
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.w700,
+                                  color: _C.emerald700)),
+                        ]),
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                    _AnimatedWords('Explore More.',
+                        anim: _seg(0.32, 0.7), color: _C.slate900),
+                    _AnimatedWords('Fulfill Soul.',
+                        anim: _seg(0.46, 0.85), color: _C.red),
+                    const SizedBox(height: 12),
+                    _Reveal(
+                      anim: _seg(0.62, 0.9),
+                      scaleXFrom: 0,
+                      child: Container(
+                        height: 4,
+                        width: 36,
+                        decoration: BoxDecoration(
+                            color: _C.emerald600,
+                            borderRadius: BorderRadius.circular(4)),
+                      ),
+                    ),
+                    const SizedBox(height: 10),
+                    _Reveal(
+                      anim: _seg(0.7, 1),
+                      slideY: 8,
+                      child: const SizedBox(
+                        width: 272,
+                        child: Text(
+                          'Smart itineraries, real budgets and unforgettable experiences.',
+                          style: TextStyle(
+                              fontSize: 14,
+                              fontWeight: FontWeight.w500,
+                              height: 1.6,
+                              color: _C.slate500),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+
+              // ── Bottom-sheet form card ──
+              _Reveal(
+                anim: _seg(0.35, 0.75),
+                slideY: 48,
+                child: Container(
+                  margin: const EdgeInsets.only(top: 28),
+                  padding: const EdgeInsets.fromLTRB(24, 28, 24, 40),
+                  constraints: BoxConstraints(
+                      minHeight: MediaQuery.sizeOf(context).height * 0.55),
+                  decoration: const BoxDecoration(
+                    color: Colors.white,
+                    borderRadius:
+                        BorderRadius.vertical(top: Radius.circular(36)),
+                    boxShadow: [
+                      BoxShadow(
+                          color: Color(0x26000000),
+                          blurRadius: 40,
+                          offset: Offset(0, -12),
+                          spreadRadius: -12),
+                    ],
+                  ),
+                  child: _form(canPop),
+                ),
               ),
             ],
           ),
         ),
       ),
-      footer: Row(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          const Text('New to Saafera?', style: TextStyle(color: Brand.muted)),
-          TextButton(
-            onPressed: () => Navigator.of(context).pushReplacement(
-                MaterialPageRoute(builder: (_) => const SignupScreen())),
-            child: const Text('Get your pass'),
-          ),
-        ],
-      ),
     );
   }
-}
 
-/// Two-option pill switch with a sliding thumb.
-class _Toggle extends StatelessWidget {
-  const _Toggle(
-      {required this.left,
-      required this.right,
-      required this.rightSelected,
-      required this.onChanged});
-  final String left, right;
-  final bool rightSelected;
-  final ValueChanged<bool> onChanged;
-
-  @override
-  Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    Widget label(String text, bool selected, bool value) => Expanded(
-          child: GestureDetector(
-            behavior: HitTestBehavior.opaque,
-            onTap: () => onChanged(value),
-            child: Center(
-              child: AnimatedDefaultTextStyle(
-                duration: const Duration(milliseconds: 200),
-                style: TextStyle(
-                  fontFamily: 'Inter',
-                  fontWeight: FontWeight.w700,
-                  fontSize: 14,
-                  color: selected ? Colors.white : Brand.muted,
-                ),
-                child: Text(text),
-              ),
-            ),
-          ),
-        );
-    return Container(
-      height: 48,
-      padding: const EdgeInsets.all(4),
-      decoration: BoxDecoration(
-        color: scheme.primary.withAlpha(22),
-        borderRadius: BorderRadius.circular(30),
-      ),
-      child: Stack(children: [
-        AnimatedAlign(
-          duration: const Duration(milliseconds: 250),
-          curve: Curves.easeOutCubic,
-          alignment:
-              rightSelected ? Alignment.centerRight : Alignment.centerLeft,
-          child: FractionallySizedBox(
-            widthFactor: 0.5,
-            heightFactor: 1,
-            child: DecoratedBox(
-              decoration: BoxDecoration(
-                color: scheme.primary,
-                borderRadius: BorderRadius.circular(26),
-                boxShadow: [
-                  BoxShadow(
-                      color: scheme.primary.withAlpha(80),
-                      blurRadius: 12,
-                      offset: const Offset(0, 4))
-                ],
-              ),
-            ),
-          ),
-        ),
-        Row(children: [
-          label(left, !rightSelected, false),
-          label(right, rightSelected, true)
-        ]),
-      ]),
-    );
-  }
-}
-
-class _PasswordForm extends StatefulWidget {
-  const _PasswordForm({super.key});
-  @override
-  State<_PasswordForm> createState() => _PasswordFormState();
-}
-
-class _PasswordFormState extends State<_PasswordForm> {
-  final _form = GlobalKey<FormState>();
-  final _phone = TextEditingController();
-  final _password = TextEditingController();
-  bool _busy = false;
-  bool _hide = true;
-
-  @override
-  void dispose() {
-    _phone.dispose();
-    _password.dispose();
-    super.dispose();
-  }
-
-  Future<void> _submit() async {
-    if (!_form.currentState!.validate()) return;
-    setState(() => _busy = true);
-    try {
-      await context.read<AuthState>().login(_phone.text, _password.text);
-      if (mounted) Navigator.of(context).pop();
-    } catch (e) {
-      if (mounted) toast(context, '$e');
-    } finally {
-      if (mounted) setState(() => _busy = false);
-    }
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return Form(
-      key: _form,
-      child: AutofillGroup(
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            _PhoneField(controller: _phone),
-            const SizedBox(height: 12),
-            TextFormField(
-              controller: _password,
-              obscureText: _hide,
-              autofillHints: const [AutofillHints.password],
-              decoration: InputDecoration(
-                hintText: 'Password',
-                prefixIcon: const Icon(Icons.key_rounded),
-                suffixIcon: IconButton(
-                  tooltip: _hide ? 'Show password' : 'Hide password',
-                  icon: Icon(_hide
-                      ? Icons.visibility_outlined
-                      : Icons.visibility_off_outlined),
-                  onPressed: () => setState(() => _hide = !_hide),
-                ),
-              ),
-              validator: (v) =>
-                  (v ?? '').isEmpty ? 'Enter your password' : null,
-              onFieldSubmitted: (_) => _submit(),
-            ),
-            const SizedBox(height: 20),
-            FilledButton(
-              onPressed: _busy ? null : _submit,
-              child: _busy
-                  ? const _Busy()
-                  : const Row(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                          Text('Board now'),
-                          SizedBox(width: 8),
-                          Icon(Icons.flight_takeoff_rounded, size: 20),
-                        ]),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-class _OtpForm extends StatefulWidget {
-  const _OtpForm({super.key});
-  @override
-  State<_OtpForm> createState() => _OtpFormState();
-}
-
-class _OtpFormState extends State<_OtpForm> {
-  final _phone = TextEditingController();
-  final _code = TextEditingController();
-  bool _sent = false;
-  bool _busy = false;
-  int _cooldown = 0;
-  Timer? _timer;
-
-  @override
-  void dispose() {
-    _timer?.cancel();
-    _phone.dispose();
-    _code.dispose();
-    super.dispose();
-  }
-
-  void _startCooldown() {
-    _cooldown = 30;
-    _timer?.cancel();
-    _timer = Timer.periodic(const Duration(seconds: 1), (t) {
-      if (!mounted) return t.cancel();
-      setState(() => _cooldown--);
-      if (_cooldown <= 0) t.cancel();
-    });
-  }
-
-  Future<void> _send() async {
-    final err = _validatePhone(_phone.text);
-    if (err != null) return toast(context, err);
-    setState(() => _busy = true);
-    try {
-      await context.read<AuthState>().sendOtp(_phone.text);
-      if (!mounted) return;
-      setState(() => _sent = true);
-      _startCooldown();
-      toast(context, 'Code sent to +91 ${_phone.text}');
-    } catch (e) {
-      if (mounted) toast(context, '$e');
-    } finally {
-      if (mounted) setState(() => _busy = false);
-    }
-  }
-
-  Future<void> _verify() async {
-    if (_busy) return;
-    if (!RegExp(r'^\d{6}$').hasMatch(_code.text)) {
-      return toast(context, 'Enter the 6-digit code');
-    }
-    setState(() => _busy = true);
-    try {
-      await context.read<AuthState>().verifyOtp(_phone.text, _code.text);
-      if (mounted) Navigator.of(context).pop();
-    } catch (e) {
-      if (mounted) toast(context, '$e');
-    } finally {
-      if (mounted) setState(() => _busy = false);
-    }
-  }
-
-  @override
-  Widget build(BuildContext context) {
+  Widget _form(bool canPop) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        _PhoneField(controller: _phone, enabled: !_sent),
-        if (_sent) ...[
-          const SizedBox(height: 16),
-          Text('Enter the code sent to +91 ${_phone.text}',
-              style: const TextStyle(color: Brand.muted)),
-          const SizedBox(height: 10),
-          _OtpBoxes(controller: _code, onCompleted: _verify),
-        ],
-        const SizedBox(height: 20),
-        FilledButton(
-          onPressed: _busy ? null : (_sent ? _verify : _send),
-          child: _busy
-              ? const _Busy()
-              : Text(_sent ? 'Verify and board' : 'Send code'),
+        Text(
+          _signup ? 'Create account ✨' : 'Welcome back! 👋',
+          style: const TextStyle(
+              fontFamily: Brand.serif,
+              fontSize: 24,
+              fontWeight: FontWeight.w700,
+              color: _C.slate900,
+              letterSpacing: -0.4),
         ),
-        if (_sent)
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              TextButton(
-                onPressed: () => setState(() {
-                  _sent = false;
-                  _code.clear();
-                }),
-                child: const Text('Change number'),
+        const SizedBox(height: 4),
+        Text(
+          widget.reason ??
+              (_signup
+                  ? 'Join and start planning in seconds'
+                  : 'Log in to continue your adventure'),
+          style: const TextStyle(fontSize: 14, color: _C.slate500),
+        ),
+        const SizedBox(height: 20),
+        Row(children: [
+          Expanded(
+              child: _ToggleBtn(
+                  label: 'Log In',
+                  active: !_signup,
+                  onTap: () => _switch(false))),
+          const SizedBox(width: 8),
+          Expanded(
+              child: _ToggleBtn(
+                  label: 'Sign Up',
+                  active: _signup,
+                  onTap: () => _switch(true))),
+        ]),
+        const SizedBox(height: 16),
+        _Collapse(
+          show: _signup,
+          below: true,
+          child: _Field(
+            controller: _name,
+            hint: 'Full name',
+            icon: Icons.person_outline_rounded,
+            autofill: AutofillHints.name,
+            capitalize: true,
+          ),
+        ),
+        _PhoneField(controller: _phone),
+        const SizedBox(height: 12),
+        _Field(
+          controller: _password,
+          hint: 'Enter your password',
+          icon: Icons.lock_outline_rounded,
+          obscure: !_showPw,
+          autofill:
+              _signup ? AutofillHints.newPassword : AutofillHints.password,
+          onSubmitted: _signup ? null : (_) => _submit(),
+          trailing: IconButton(
+            tooltip: _showPw ? 'Hide password' : 'Show password',
+            icon: Icon(
+                _showPw
+                    ? Icons.visibility_off_outlined
+                    : Icons.visibility_outlined,
+                size: 18,
+                color: _C.slate400),
+            onPressed: () => setState(() => _showPw = !_showPw),
+          ),
+        ),
+        _Collapse(
+          show: _signup,
+          below: false,
+          child: _Field(
+            controller: _confirm,
+            hint: 'Confirm password',
+            icon: Icons.lock_outline_rounded,
+            obscure: !_showPw,
+            autofill: AutofillHints.newPassword,
+          ),
+        ),
+        const SizedBox(height: 12),
+        if (!_signup)
+          Align(
+            alignment: Alignment.centerLeft,
+            child: InkWell(
+              borderRadius: BorderRadius.circular(8),
+              onTap: () => setState(() => _remember = !_remember),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(vertical: 4),
+                child: Row(mainAxisSize: MainAxisSize.min, children: [
+                  _Check(on: _remember, size: 20),
+                  const SizedBox(width: 8),
+                  const Text('Remember me',
+                      style: TextStyle(
+                          fontSize: 14,
+                          fontWeight: FontWeight.w500,
+                          color: _C.slate600)),
+                ]),
               ),
-              TextButton(
-                onPressed: _cooldown > 0 || _busy ? null : _send,
-                child: Text(
-                    _cooldown > 0 ? 'Resend in ${_cooldown}s' : 'Resend code'),
-              ),
-            ],
+            ),
+          )
+        else ...[
+          _Consent(
+            on: _privacyOk,
+            onTap: () => setState(() => _privacyOk = !_privacyOk),
+            before: 'I have read the ',
+            link: 'Privacy Policy',
+            after: ' and agree to Saafera using my details as described in it.',
+            onLink: () => _openLegal(kPrivacyUrl),
+          ),
+          const SizedBox(height: 8),
+          _Consent(
+            on: _termsOk,
+            onTap: () => setState(() => _termsOk = !_termsOk),
+            before: 'I agree to the ',
+            link: 'Terms of Service',
+            after: '.',
+            onLink: () => _openLegal(kTermsUrl),
+          ),
+        ],
+        if (_error != null) ...[
+          const SizedBox(height: 12),
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+            decoration: BoxDecoration(
+              color: _C.rose50,
+              border: Border.all(color: _C.rose200),
+              borderRadius: BorderRadius.circular(12),
+            ),
+            child: Text(_error!,
+                style: const TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w500,
+                    color: _C.rose700)),
+          ),
+        ],
+        const SizedBox(height: 16),
+        _SubmitButton(
+          label: _submitting
+              ? 'Please wait…'
+              : (_signup ? 'Create account' : 'Log In'),
+          showArrow: !_submitting,
+          enabled: !_submitting && (!_signup || _agreed),
+          onTap: _submit,
+        ),
+        const SizedBox(height: 20),
+        const Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+          Icon(Icons.verified_user_outlined, size: 14, color: _C.emerald600),
+          SizedBox(width: 6),
+          Text('Your data is safe with us',
+              style: TextStyle(fontSize: 11, color: _C.slate400)),
+        ]),
+        // App-only: both stores want people to be able to look around without an account.
+        if (!canPop)
+          Center(
+            child: TextButton(
+              onPressed: () => context.read<AuthState>().continueAsGuest(),
+              style: TextButton.styleFrom(foregroundColor: _C.slate500),
+              child: const Text('Browse as guest',
+                  style: TextStyle(
+                      fontSize: 13,
+                      decoration: TextDecoration.underline,
+                      decorationColor: _C.slate500)),
+            ),
           ),
       ],
     );
   }
 }
 
-/// Six digit boxes over one hidden text field (keeps paste and SMS autofill working).
-class _OtpBoxes extends StatefulWidget {
-  const _OtpBoxes({required this.controller, required this.onCompleted});
-  final TextEditingController controller;
-  final VoidCallback onCompleted;
+// ───────────────────────────── Pieces ─────────────────────────────
+
+/// Fades (and optionally slides or scales) a child in as [anim] goes 0 → 1.
+class _Reveal extends StatelessWidget {
+  const _Reveal({
+    required this.anim,
+    required this.child,
+    this.slideX = 0,
+    this.slideY = 0,
+    this.scaleFrom = 1,
+    this.scaleXFrom,
+  });
+  final Animation<double> anim;
+  final Widget child;
+  final double slideX, slideY, scaleFrom;
+  final double? scaleXFrom;
+
   @override
-  State<_OtpBoxes> createState() => _OtpBoxesState();
+  Widget build(BuildContext context) => AnimatedBuilder(
+        animation: anim,
+        child: child,
+        builder: (_, c) {
+          final t = anim.value.clamp(0.0, 1.0);
+          Widget w = c!;
+          if (scaleXFrom != null) {
+            w = Align(
+              alignment: Alignment.centerLeft,
+              child: Transform(
+                alignment: Alignment.centerLeft,
+                transform: Matrix4.diagonal3Values(
+                    scaleXFrom! + (1 - scaleXFrom!) * t, 1, 1),
+                child: w,
+              ),
+            );
+            return w;
+          }
+          if (scaleFrom != 1) {
+            w = Transform.scale(
+                scale: scaleFrom + (1 - scaleFrom) * t, child: w);
+          }
+          return Opacity(
+            opacity: t,
+            child: Transform.translate(
+                offset: Offset(slideX * (1 - t), slideY * (1 - t)), child: w),
+          );
+        },
+      );
 }
 
-class _OtpBoxesState extends State<_OtpBoxes> {
+/// Shows or hides a field with a height + fade animation (the website's sign-up fields).
+class _Collapse extends StatelessWidget {
+  const _Collapse(
+      {required this.show, required this.below, required this.child});
+  final bool show;
+  final bool below; // gap under the child (true) or above it (false)
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    return AnimatedSize(
+      duration: const Duration(milliseconds: 250),
+      curve: const Cubic(0.16, 1, 0.3, 1),
+      alignment: Alignment.topCenter,
+      child: AnimatedOpacity(
+        opacity: show ? 1 : 0,
+        duration: const Duration(milliseconds: 200),
+        child: show
+            ? Padding(
+                padding: below
+                    ? const EdgeInsets.only(bottom: 12)
+                    : const EdgeInsets.only(top: 12),
+                child: child)
+            : const SizedBox(width: double.infinity),
+      ),
+    );
+  }
+}
+
+/// Heading that fades its words up one after another, like the website.
+class _AnimatedWords extends StatelessWidget {
+  const _AnimatedWords(this.text, {required this.anim, required this.color});
+  final String text;
+  final Animation<double> anim;
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) {
+    final words = text.split(' ');
+    return AnimatedBuilder(
+      animation: anim,
+      builder: (_, __) => Wrap(
+        children: [
+          for (var i = 0; i < words.length; i++)
+            Builder(builder: (_) {
+              final start = i / (words.length + 1);
+              final t = ((anim.value - start) / (1 - start)).clamp(0.0, 1.0);
+              return Opacity(
+                opacity: t,
+                child: Transform.translate(
+                  offset: Offset(0, 12 * (1 - t)),
+                  child: Text(
+                    '${words[i]}${i < words.length - 1 ? ' ' : ''}',
+                    style: TextStyle(
+                      fontFamily: Brand.serif,
+                      fontSize: 32,
+                      fontWeight: FontWeight.w700,
+                      height: 1.12,
+                      letterSpacing: -0.6,
+                      color: color,
+                    ),
+                  ),
+                ),
+              );
+            }),
+        ],
+      ),
+    );
+  }
+}
+
+class _ToggleBtn extends StatelessWidget {
+  const _ToggleBtn(
+      {required this.label, required this.active, required this.onTap});
+  final String label;
+  final bool active;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return GestureDetector(
+      onTap: onTap,
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 220),
+        curve: Curves.easeOut,
+        padding: const EdgeInsets.symmetric(vertical: 12),
+        alignment: Alignment.center,
+        decoration: BoxDecoration(
+          color: active ? _C.emerald50 : Colors.white,
+          border: Border.all(color: active ? _C.emerald600 : _C.slate200),
+          borderRadius: BorderRadius.circular(16),
+        ),
+        child: Text(label,
+            style: TextStyle(
+                fontSize: 14,
+                fontWeight: FontWeight.w700,
+                color: active ? _C.emerald700 : _C.slate500)),
+      ),
+    );
+  }
+}
+
+/// Rounded input with a green focus ring, like the website's fields.
+class _FieldBox extends StatefulWidget {
+  const _FieldBox({required this.builder});
+  final Widget Function(FocusNode focus) builder;
+  @override
+  State<_FieldBox> createState() => _FieldBoxState();
+}
+
+class _FieldBoxState extends State<_FieldBox> {
   final _focus = FocusNode();
 
   @override
   void initState() {
     super.initState();
     _focus.addListener(() => setState(() {}));
-    WidgetsBinding.instance.addPostFrameCallback((_) => _focus.requestFocus());
   }
 
   @override
@@ -895,282 +679,253 @@ class _OtpBoxesState extends State<_OtpBoxes> {
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    final fill = Theme.of(context).inputDecorationTheme.fillColor;
-    return Stack(
-      children: [
-        ListenableBuilder(
-          listenable: widget.controller,
-          builder: (_, __) {
-            final text = widget.controller.text;
-            return Row(
-              children: List.generate(6, (i) {
-                final active = _focus.hasFocus &&
-                    (i == text.length || (i == 5 && text.length == 6));
-                final filled = i < text.length;
-                return Expanded(
-                  child: AnimatedContainer(
-                    duration: const Duration(milliseconds: 150),
-                    height: 56,
-                    margin: EdgeInsets.only(right: i < 5 ? 8 : 0),
-                    alignment: Alignment.center,
-                    decoration: BoxDecoration(
-                      color: filled ? scheme.primary.withAlpha(18) : fill,
-                      borderRadius: BorderRadius.circular(14),
-                      border: Border.all(
-                        color: active
-                            ? scheme.primary
-                            : Theme.of(context).dividerColor,
-                        width: active ? 2 : 1.2,
-                      ),
-                    ),
-                    child: Text(filled ? text[i] : '',
-                        style: const TextStyle(
-                            fontFamily: Brand.serif,
-                            fontSize: 24,
-                            fontWeight: FontWeight.w700)),
-                  ),
-                );
-              }),
-            );
-          },
-        ),
-        Positioned.fill(
-          child: Opacity(
-            opacity: 0,
-            child: TextField(
-              controller: widget.controller,
-              focusNode: _focus,
-              keyboardType: TextInputType.number,
-              autofillHints: const [AutofillHints.oneTimeCode],
-              inputFormatters: [
-                FilteringTextInputFormatter.digitsOnly,
-                LengthLimitingTextInputFormatter(6)
-              ],
-              showCursor: false,
-              enableInteractiveSelection: false,
-              decoration: const InputDecoration(
-                  border: InputBorder.none, filled: false),
-              onChanged: (v) {
-                if (v.length == 6) widget.onCompleted();
-              },
-            ),
-          ),
-        ),
-      ],
-    );
-  }
-}
-
-// ───────────────────────────── Sign up ─────────────────────────────
-
-class SignupScreen extends StatefulWidget {
-  const SignupScreen({super.key});
-  @override
-  State<SignupScreen> createState() => _SignupScreenState();
-}
-
-class _SignupScreenState extends State<SignupScreen> {
-  final _form = GlobalKey<FormState>();
-  final _name = TextEditingController();
-  final _phone = TextEditingController();
-  final _password = TextEditingController();
-  final _confirm = TextEditingController();
-  bool _privacy = false;
-  bool _terms = false;
-  bool _busy = false;
-  bool _hide = true;
-  final _links = <TapGestureRecognizer>[];
-
-  @override
-  void initState() {
-    super.initState();
-    // The pass shows the traveller's first name as they type it.
-    _name.addListener(() => setState(() {}));
-  }
-
-  @override
-  void dispose() {
-    for (final c in [_name, _phone, _password, _confirm]) {
-      c.dispose();
-    }
-    for (final r in _links) {
-      r.dispose();
-    }
-    super.dispose();
-  }
-
-  TapGestureRecognizer _link(String url) {
-    final r = TapGestureRecognizer()..onTap = () => openUrl(context, url);
-    _links.add(r);
-    return r;
-  }
-
-  Future<void> _submit() async {
-    if (!_form.currentState!.validate()) return;
-    if (!_privacy || !_terms) {
-      return toast(
-          context, 'Please accept the Privacy Policy and Terms of Service.');
-    }
-    setState(() => _busy = true);
-    try {
-      await context.read<AuthState>().signup(
-            name: _name.text.trim(),
-            phone: _phone.text,
-            password: _password.text,
-            confirmPassword: _confirm.text,
-          );
-      if (mounted) Navigator.of(context).pop();
-    } catch (e) {
-      if (mounted) toast(context, '$e');
-    } finally {
-      if (mounted) setState(() => _busy = false);
-    }
-  }
-
-  Widget _consent(
-      bool value, ValueChanged<bool> onChanged, String label, String url) {
-    final linkStyle = TextStyle(
-        color: Theme.of(context).colorScheme.primary,
-        fontWeight: FontWeight.w700);
-    return InkWell(
-      borderRadius: BorderRadius.circular(10),
-      onTap: () => onChanged(!value),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: 2),
-        child: Row(children: [
-          Checkbox(
-            value: value,
-            onChanged: (v) => onChanged(v ?? false),
-            shape:
-                RoundedRectangleBorder(borderRadius: BorderRadius.circular(6)),
-          ),
-          Expanded(
-            child: Text.rich(TextSpan(children: [
-              const TextSpan(text: 'I agree to the '),
-              TextSpan(text: label, style: linkStyle, recognizer: _link(url)),
-            ])),
-          ),
-        ]),
+    final on = _focus.hasFocus;
+    return AnimatedContainer(
+      duration: const Duration(milliseconds: 150),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: on ? _C.emerald400 : _C.slate200),
+        boxShadow: on
+            ? const [BoxShadow(color: Color(0x2E10B981), spreadRadius: 4)]
+            : null,
       ),
+      child: widget.builder(_focus),
     );
   }
+}
+
+const _inputDecoration = InputDecoration(
+  isDense: true,
+  filled: false,
+  border: InputBorder.none,
+  enabledBorder: InputBorder.none,
+  focusedBorder: InputBorder.none,
+  contentPadding: EdgeInsets.symmetric(vertical: 15),
+  hintStyle: TextStyle(color: _C.slate400, fontSize: 14),
+);
+
+class _Field extends StatelessWidget {
+  const _Field({
+    required this.controller,
+    required this.hint,
+    required this.icon,
+    this.obscure = false,
+    this.trailing,
+    this.autofill,
+    this.capitalize = false,
+    this.onSubmitted,
+  });
+  final TextEditingController controller;
+  final String hint;
+  final IconData icon;
+  final bool obscure;
+  final Widget? trailing;
+  final String? autofill;
+  final bool capitalize;
+  final ValueChanged<String>? onSubmitted;
 
   @override
   Widget build(BuildContext context) {
-    final first = _name.text.trim().split(' ').first;
-    final passenger = first.isEmpty
-        ? 'You'
-        : (first.length > 9 ? '${first.substring(0, 9)}…' : first);
-    return _PassScaffold(
-      image: 'assets/images/welcome-1.jpg',
-      ticket: Ticket(
-        stub: _Stub(
-          route: _Route(
-              fromLabel: 'Passenger',
-              from: passenger,
-              toLabel: 'Class',
-              to: 'Explorer'),
-          title: 'Get your Saafera pass',
-          meta: const [
-            ('Fare', 'Free'),
-            ('Valid', 'Lifetime'),
-            ('Trips', 'Unlimited')
-          ],
-        ),
-        body: Padding(
-          padding: const EdgeInsets.fromLTRB(22, 4, 22, 22),
-          child: Form(
-            key: _form,
-            child: AutofillGroup(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  TextFormField(
-                    controller: _name,
-                    textCapitalization: TextCapitalization.words,
-                    autofillHints: const [AutofillHints.name],
-                    decoration: const InputDecoration(
-                        hintText: 'Your name',
-                        prefixIcon: Icon(Icons.person_outline_rounded)),
-                    validator: (v) =>
-                        (v ?? '').trim().length < 2 ? 'Enter your name' : null,
-                  ),
-                  const SizedBox(height: 12),
-                  _PhoneField(controller: _phone),
-                  const SizedBox(height: 12),
-                  TextFormField(
-                    controller: _password,
-                    obscureText: _hide,
-                    autofillHints: const [AutofillHints.newPassword],
-                    decoration: InputDecoration(
-                      hintText: 'Password (6+ characters)',
-                      prefixIcon: const Icon(Icons.key_rounded),
-                      suffixIcon: IconButton(
-                        tooltip: _hide ? 'Show password' : 'Hide password',
-                        icon: Icon(_hide
-                            ? Icons.visibility_outlined
-                            : Icons.visibility_off_outlined),
-                        onPressed: () => setState(() => _hide = !_hide),
-                      ),
-                    ),
-                    validator: (v) => (v ?? '').length < 6
-                        ? 'Password must be at least 6 characters'
-                        : null,
-                  ),
-                  const SizedBox(height: 12),
-                  TextFormField(
-                    controller: _confirm,
-                    obscureText: _hide,
-                    decoration: const InputDecoration(
-                        hintText: 'Confirm password',
-                        prefixIcon: Icon(Icons.key_rounded)),
-                    validator: (v) =>
-                        v != _password.text ? 'Passwords do not match' : null,
-                  ),
-                  const SizedBox(height: 10),
-                  _consent(_privacy, (v) => setState(() => _privacy = v),
-                      'Privacy Policy', kPrivacyUrl),
-                  _consent(_terms, (v) => setState(() => _terms = v),
-                      'Terms of Service', kTermsUrl),
-                  const SizedBox(height: 14),
-                  FilledButton(
-                    onPressed: _busy ? null : _submit,
-                    child: _busy
-                        ? const _Busy()
-                        : const Row(
-                            mainAxisAlignment: MainAxisAlignment.center,
-                            children: [
-                                Text('Issue my pass'),
-                                SizedBox(width: 8),
-                                Icon(Icons.confirmation_number_outlined,
-                                    size: 20),
-                              ]),
-                  ),
-                ],
-              ),
-            ),
+    return _FieldBox(
+      builder: (focus) => Row(children: [
+        const SizedBox(width: 14),
+        Icon(icon, size: 17, color: _C.slate400),
+        const SizedBox(width: 12),
+        Expanded(
+          child: TextField(
+            controller: controller,
+            focusNode: focus,
+            obscureText: obscure,
+            textCapitalization:
+                capitalize ? TextCapitalization.words : TextCapitalization.none,
+            autofillHints: autofill == null ? null : [autofill!],
+            onSubmitted: onSubmitted,
+            style: const TextStyle(fontSize: 14, color: _C.slate900),
+            decoration: _inputDecoration.copyWith(hintText: hint),
           ),
         ),
-      ),
-      footer: Row(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          const Text('Already have a pass?',
-              style: TextStyle(color: Brand.muted)),
-          TextButton(
-            onPressed: () => Navigator.of(context).pushReplacement(
-                MaterialPageRoute(builder: (_) => const LoginScreen())),
-            child: const Text('Log in'),
-          ),
-        ],
-      ),
+        trailing ?? const SizedBox(width: 12),
+      ]),
     );
   }
 }
 
-/// AnimatedSwitcher layout that fades old and new children from the left edge.
-Widget _leftAligned(Widget? current, List<Widget> previous) => Stack(
-      alignment: Alignment.centerLeft,
-      children: [...previous, if (current != null) current],
+class _PhoneField extends StatelessWidget {
+  const _PhoneField({required this.controller});
+  final TextEditingController controller;
+
+  @override
+  Widget build(BuildContext context) {
+    return _FieldBox(
+      builder: (focus) => Row(children: [
+        Container(
+          margin: const EdgeInsets.only(left: 12),
+          padding: const EdgeInsets.only(right: 10),
+          decoration: const BoxDecoration(
+              border: Border(right: BorderSide(color: _C.slate200))),
+          child: const Row(children: [
+            Text('🇮🇳', style: TextStyle(fontSize: 16)),
+            SizedBox(width: 4),
+            Text('+91',
+                style: TextStyle(
+                    fontSize: 14,
+                    fontWeight: FontWeight.w600,
+                    color: _C.slate700)),
+          ]),
+        ),
+        const SizedBox(width: 8),
+        Expanded(
+          child: TextField(
+            controller: controller,
+            focusNode: focus,
+            keyboardType: TextInputType.phone,
+            autofillHints: const [AutofillHints.telephoneNumberNational],
+            inputFormatters: [
+              TextInputFormatter.withFunction((_, v) {
+                final d = _digits(v.text);
+                return TextEditingValue(
+                    text: d,
+                    selection: TextSelection.collapsed(offset: d.length));
+              }),
+            ],
+            style: const TextStyle(fontSize: 14, color: _C.slate900),
+            decoration:
+                _inputDecoration.copyWith(hintText: 'Enter mobile number'),
+          ),
+        ),
+        const Padding(
+          padding: EdgeInsets.only(right: 12),
+          child: Icon(Icons.smartphone_rounded, size: 17, color: _C.emerald600),
+        ),
+      ]),
     );
+  }
+}
+
+class _Check extends StatelessWidget {
+  const _Check({required this.on, this.size = 16});
+  final bool on;
+  final double size;
+
+  @override
+  Widget build(BuildContext context) => AnimatedContainer(
+        duration: const Duration(milliseconds: 150),
+        width: size,
+        height: size,
+        decoration: BoxDecoration(
+          color: on ? _C.emerald600 : Colors.white,
+          border: Border.all(color: on ? _C.emerald600 : _C.slate300),
+          borderRadius: BorderRadius.circular(size * 0.3),
+        ),
+        child: on
+            ? Icon(Icons.check_rounded, size: size * 0.72, color: Colors.white)
+            : null,
+      );
+}
+
+class _Consent extends StatelessWidget {
+  const _Consent({
+    required this.on,
+    required this.onTap,
+    required this.before,
+    required this.link,
+    required this.after,
+    required this.onLink,
+  });
+  final bool on;
+  final VoidCallback onTap;
+  final String before, link, after;
+  final VoidCallback onLink;
+
+  @override
+  Widget build(BuildContext context) {
+    const base = TextStyle(fontSize: 12, height: 1.45, color: _C.slate500);
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(8),
+      child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Padding(padding: const EdgeInsets.only(top: 1), child: _Check(on: on)),
+        const SizedBox(width: 10),
+        Expanded(
+          child: Wrap(children: [
+            Text(before, style: base),
+            GestureDetector(
+              onTap: onLink,
+              child: Text(link,
+                  style: base.copyWith(
+                    fontWeight: FontWeight.w700,
+                    color: _C.emerald700,
+                    decoration: TextDecoration.underline,
+                    decorationColor: _C.emerald700,
+                  )),
+            ),
+            Text(after, style: base),
+          ]),
+        ),
+      ]),
+    );
+  }
+}
+
+class _SubmitButton extends StatefulWidget {
+  const _SubmitButton(
+      {required this.label,
+      required this.showArrow,
+      required this.enabled,
+      required this.onTap});
+  final String label;
+  final bool showArrow;
+  final bool enabled;
+  final VoidCallback onTap;
+  @override
+  State<_SubmitButton> createState() => _SubmitButtonState();
+}
+
+class _SubmitButtonState extends State<_SubmitButton> {
+  bool _down = false;
+
+  @override
+  Widget build(BuildContext context) {
+    return GestureDetector(
+      onTapDown: widget.enabled ? (_) => setState(() => _down = true) : null,
+      onTapCancel: () => setState(() => _down = false),
+      onTapUp: (_) => setState(() => _down = false),
+      onTap: widget.enabled ? widget.onTap : null,
+      child: AnimatedScale(
+        scale: _down ? 0.98 : 1,
+        duration: const Duration(milliseconds: 100),
+        child: AnimatedOpacity(
+          opacity: widget.enabled ? 1 : 0.6,
+          duration: const Duration(milliseconds: 150),
+          child: Container(
+            padding: const EdgeInsets.symmetric(vertical: 16),
+            decoration: BoxDecoration(
+              gradient:
+                  const LinearGradient(colors: [_C.emerald600, _C.emerald700]),
+              borderRadius: BorderRadius.circular(16),
+              boxShadow: const [
+                BoxShadow(
+                    color: Color(0x4D059669),
+                    blurRadius: 16,
+                    offset: Offset(0, 8))
+              ],
+            ),
+            child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+              Text(widget.label,
+                  style: const TextStyle(
+                      fontSize: 14,
+                      fontWeight: FontWeight.w700,
+                      color: Colors.white)),
+              if (widget.showArrow) ...[
+                const SizedBox(width: 8),
+                const Icon(Icons.arrow_forward_rounded,
+                    size: 17, color: Colors.white),
+              ],
+            ]),
+          ),
+        ),
+      ),
+    );
+  }
+}

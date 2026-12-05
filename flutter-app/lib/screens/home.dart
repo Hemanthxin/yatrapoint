@@ -8,6 +8,7 @@ import '../state/auth.dart';
 import '../theme.dart';
 import '../util.dart';
 import '../widgets/common.dart';
+import 'assistant.dart';
 import 'bangalore.dart';
 import 'day_trips.dart';
 import 'destinations.dart';
@@ -261,10 +262,29 @@ class _Hero extends StatelessWidget {
                             fontSize: 15,
                             fontWeight: FontWeight.w500)),
                   ),
-                  ClipRRect(
-                    borderRadius: BorderRadius.circular(12),
-                    child:
-                        Image.asset('assets/icon.png', width: 36, height: 36),
+                  // Pip, the assistant (it used to be a bottom tab).
+                  Material(
+                    color: const Color(0x33FFFFFF),
+                    shape: const StadiumBorder(
+                        side: BorderSide(color: Color(0x40FFFFFF))),
+                    child: InkWell(
+                      customBorder: const StadiumBorder(),
+                      onTap: () => push(context, const AssistantScreen()),
+                      child: const Padding(
+                        padding:
+                            EdgeInsets.symmetric(horizontal: 12, vertical: 7),
+                        child: Row(mainAxisSize: MainAxisSize.min, children: [
+                          Icon(Icons.auto_awesome_rounded,
+                              size: 16, color: Colors.white),
+                          SizedBox(width: 6),
+                          Text('Ask Pip',
+                              style: TextStyle(
+                                  color: Colors.white,
+                                  fontWeight: FontWeight.w700,
+                                  fontSize: 13)),
+                        ]),
+                      ),
+                    ),
                   ),
                 ]),
                 const SizedBox(height: 40),

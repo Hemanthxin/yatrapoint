@@ -46,16 +46,18 @@ class AuthState extends ChangeNotifier {
     await _api.writeStored('user', jsonEncode(u.toJson()));
   }
 
-  Future<void> _signIn(Json r) async {
-    await _api.setToken(r['token'] as String);
+  Future<void> _signIn(Json r, {bool remember = true}) async {
+    await _api.setToken(r['token'] as String, persist: remember);
     await _setUser(AppUser.fromJson(r['user'] as Map<String, dynamic>));
     await _setGuest(false);
     notifyListeners();
   }
 
-  Future<void> login(String phone, String password) async {
+  Future<void> login(String phone, String password,
+      {bool remember = true}) async {
     await _signIn(
-        await _api.post('/auth/login', {'phone': phone, 'password': password}));
+        await _api.post('/auth/login', {'phone': phone, 'password': password}),
+        remember: remember);
   }
 
   Future<void> signup({

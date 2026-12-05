@@ -40,9 +40,10 @@ class Api {
     }
   }
 
-  Future<void> setToken(String? value) async {
+  /// [persist] false keeps the sign-in for this session only ("Remember me" off).
+  Future<void> setToken(String? value, {bool persist = true}) async {
     _token = value;
-    if (value == null) {
+    if (value == null || !persist) {
       await _storage.delete(key: 'token');
     } else {
       await _storage.write(key: 'token', value: value);
@@ -70,7 +71,10 @@ class Api {
     query?.forEach((k, v) {
       if (v != null && '$v'.isNotEmpty) qp[k] = '$v';
     });
-    final base = Uri.parse('$kApiBase/api/mobile$path');
+    // '/api/...' paths are used as-is; everything else is under /api/mobile.
+    final base = Uri.parse(path.startsWith('/api/')
+        ? '$kApiBase$path'
+        : '$kApiBase/api/mobile$path');
     return qp.isEmpty ? base : base.replace(queryParameters: qp);
   }
 

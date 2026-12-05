@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { and, eq, inArray, sql } from "drizzle-orm";
 import { auth } from "@/auth";
+import { mobileUserFromRequest } from "@/lib/mobile/token";
 import { db } from "@/lib/db";
 import { places } from "@/lib/db/schema";
 import { fetchOverpassPlaces, findNearestStation, type OverpassCategory } from "@/lib/overpass";
@@ -234,8 +235,9 @@ function resolveDestOverpass(category: string, name: string): OverpassCategory[]
 }
 
 export async function POST(req: NextRequest) {
+  // Website: cookie session. Mobile app: Bearer token (see src/lib/mobile/token.ts).
   const session = await auth();
-  if (!session?.user?.id) {
+  if (!session?.user?.id && !(await mobileUserFromRequest(req))) {
     return NextResponse.json({ error: "Not signed in" }, { status: 401 });
   }
 
