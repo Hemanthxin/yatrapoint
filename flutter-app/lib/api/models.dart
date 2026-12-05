@@ -234,22 +234,6 @@ class Hotel {
       [area, city].whereType<String>().where((s) => s.isNotEmpty).join(', ');
 }
 
-class Festival {
-  Festival.fromJson(Map<String, dynamic> j)
-      : name = _s(j['name']),
-        hub = _sn(j['hub']),
-        emoji = _sn(j['emoji']) ?? '🎉',
-        significance = _sn(j['significance']),
-        dateLabel = _s(j['dateLabel']),
-        date = _sn(j['date']) == null ? null : DateTime.tryParse(_s(j['date'])),
-        daysUntil = _i(j['daysUntil']);
-
-  final String name, emoji, dateLabel;
-  final String? hub, significance;
-  final DateTime? date;
-  final int? daysUntil;
-}
-
 class GalleryImage {
   GalleryImage(this.url, this.caption);
   final String url;

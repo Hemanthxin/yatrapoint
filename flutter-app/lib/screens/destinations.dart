@@ -11,6 +11,7 @@ import '../widgets/common.dart';
 import '../widgets/detail.dart';
 import 'home.dart' show push;
 import 'login.dart';
+import 'nearby.dart';
 import 'trip_cart.dart';
 import '../widgets/media.dart';
 
@@ -160,9 +161,17 @@ class _DestinationsScreenState extends State<DestinationsScreen> {
       appBar: AppBar(
         automaticallyImplyLeading: canPop,
         title: Text(widget.title ?? 'Explore India'),
+        actions: [
+          IconButton(
+            tooltip: 'Live nearby',
+            icon: const Icon(Icons.radar_rounded),
+            onPressed: () => push(context, const LiveNearbyScreen()),
+          ),
+        ],
       ),
       body: Column(
         children: [
+          if (widget.category == null && !widget.hidden) const _NearbyBanner(),
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
             child: TextField(
@@ -191,6 +200,12 @@ class _DestinationsScreenState extends State<DestinationsScreen> {
               scrollDirection: Axis.horizontal,
               padding: const EdgeInsets.symmetric(horizontal: 16),
               children: [
+                ActionChip(
+                  avatar: const Icon(Icons.near_me_rounded, size: 18),
+                  label: const Text('Near me'),
+                  onPressed: () => push(context, const LiveNearbyScreen()),
+                ),
+                const SizedBox(width: 8),
                 FilterChip(
                   avatar: const Icon(Icons.map_outlined, size: 18),
                   label: Text(_state ?? 'State'),
@@ -762,6 +777,55 @@ class _ReviewComposerState extends State<ReviewComposer> {
                 onPressed: _busy ? null : _save,
                 child: const Text('Post review')),
           ]),
+    );
+  }
+}
+
+/// Explore tab: a prominent way into live nearby places.
+class _NearbyBanner extends StatelessWidget {
+  const _NearbyBanner();
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 0, 16, 10),
+      child: Material(
+        borderRadius: BorderRadius.circular(18),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: () => push(context, const LiveNearbyScreen()),
+          child: Ink(
+            decoration: const BoxDecoration(
+              gradient: LinearGradient(
+                  colors: [Color(0xFF0F3D2E), Color(0xFF16A34A)],
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight),
+            ),
+            padding: const EdgeInsets.all(14),
+            child: const Row(children: [
+              CircleAvatar(
+                  backgroundColor: Color(0x33FFFFFF),
+                  child: Icon(Icons.radar_rounded, color: Colors.white)),
+              SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text('Live nearby places',
+                          style: TextStyle(
+                              color: Colors.white,
+                              fontWeight: FontWeight.w800,
+                              fontSize: 15)),
+                      Text('Temples, food, parks and more around you right now',
+                          style: TextStyle(
+                              color: Color(0xD9FFFFFF), fontSize: 12.5)),
+                    ]),
+              ),
+              Icon(Icons.chevron_right_rounded, color: Colors.white),
+            ]),
+          ),
+        ),
+      ),
     );
   }
 }

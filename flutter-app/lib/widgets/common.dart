@@ -2,6 +2,7 @@ import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 
 import '../theme.dart';
+import 'media.dart';
 
 /// A network photo with a soft placeholder and a quiet fallback.
 class NetImage extends StatelessWidget {
@@ -27,6 +28,12 @@ class NetImage extends StatelessWidget {
       child: Icon(Icons.landscape_outlined,
           color: Theme.of(context).colorScheme.outline),
     );
+    // Data URLs and site paths (community, review and place photos) need AnyImage.
+    final u = url;
+    if (u != null && (u.startsWith('data:') || u.startsWith('/'))) {
+      return AnyImage(u,
+          fit: fit, width: width, height: height, radius: radius);
+    }
     final image = url == null
         ? placeholder
         : CachedNetworkImage(

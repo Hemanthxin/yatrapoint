@@ -15,7 +15,7 @@ import 'cabs.dart';
 import 'community.dart';
 import 'day_trips.dart';
 import 'destinations.dart';
-import 'festivals.dart';
+import 'nearby.dart';
 import 'group_trips.dart';
 import 'home.dart' show push;
 import 'login.dart';
@@ -102,15 +102,15 @@ class MoreScreen extends StatelessWidget {
               () => push(context, const TripCategoriesScreen())),
           _Item(Icons.directions_car_filled_rounded, 'One-day trips',
               Brand.navy, () => push(context, const DayTripsScreen())),
+          _Item(Icons.radar_rounded, 'Live nearby', const Color(0xFFE11D48),
+              () => push(context, const LiveNearbyScreen())),
           _Item(
               Icons.location_city_rounded,
-              'Nearby places',
+              'Explore Bengaluru',
               const Color(0xFF7C3AED),
               () => push(context, const BangaloreScreen())),
           _Item(Icons.hotel_rounded, 'Stays', const Color(0xFF0891B2),
               () => push(context, const StaysScreen())),
-          _Item(Icons.celebration_rounded, 'Festivals', const Color(0xFFEA580C),
-              () => push(context, const FestivalsScreen())),
         ],
       ),
       (
@@ -733,10 +733,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 leading: const Icon(Icons.description_outlined),
                 title: const Text('Terms of service'),
                 onTap: () => _web('/terms')),
-            ListTile(
-                leading: const Icon(Icons.lightbulb_outline_rounded),
-                title: const Text('Suggest a festival'),
-                onTap: () => push(context, const FestivalSuggestScreen())),
           ]),
         ),
         if (user != null) ...[
@@ -833,124 +829,5 @@ class _TripHistoryScreenState extends State<TripHistoryScreen> {
                   },
                 ),
         ),
-      );
-}
-
-// ───────────────────────────── Festival suggestion ─────────────────────────────
-
-class FestivalSuggestScreen extends StatefulWidget {
-  const FestivalSuggestScreen({super.key});
-  @override
-  State<FestivalSuggestScreen> createState() => _FestivalSuggestScreenState();
-}
-
-class _FestivalSuggestScreenState extends State<FestivalSuggestScreen> {
-  final _name = TextEditingController();
-  final _hub = TextEditingController();
-  final _about = TextEditingController();
-  DateTime? _date;
-  String? _image;
-  bool _busy = false;
-
-  @override
-  void dispose() {
-    _name.dispose();
-    _hub.dispose();
-    _about.dispose();
-    super.dispose();
-  }
-
-  Future<void> _submit() async {
-    if (!await requireSignIn(context, reason: 'Sign in to suggest a festival.')) {
-      return;
-    }
-    setState(() => _busy = true);
-    try {
-      final d = _date;
-      final label = d == null
-          ? null
-          : MaterialLocalizations.of(context).formatMediumDate(d);
-      await Api.instance.rpc('festivals.suggestFestival', [
-        {
-          'name': _name.text.trim(),
-          if (_hub.text.trim().isNotEmpty) 'hub': _hub.text.trim(),
-          if (d != null)
-            'dateISO':
-                '${d.year}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}',
-          if (label != null) 'dateLabel': label,
-          if (_about.text.trim().isNotEmpty) 'significance': _about.text.trim(),
-          if (_image != null) 'imageUrl': _image,
-        }
-      ]);
-      if (!mounted) return;
-      toast(context, 'Thanks! The Saafera team will review it.');
-      Navigator.of(context).pop();
-    } catch (e) {
-      if (mounted) toast(context, '$e');
-    } finally {
-      if (mounted) setState(() => _busy = false);
-    }
-  }
-
-  @override
-  Widget build(BuildContext context) => Scaffold(
-        appBar: AppBar(title: const Text('Suggest a festival')),
-        bottomNavigationBar: SafeArea(
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
-            child: FilledButton(
-                onPressed: _busy ? null : _submit,
-                child: const Text('Send suggestion')),
-          ),
-        ),
-        body: ListView(padding: const EdgeInsets.all(16), children: [
-          const Text(
-              'Know a local jatre or utsav that travellers should see? Tell us and we will add it after a quick check.',
-              style: TextStyle(color: Brand.muted)),
-          const SizedBox(height: 16),
-          TextField(
-              controller: _name,
-              textCapitalization: TextCapitalization.words,
-              decoration: const InputDecoration(labelText: 'Festival name')),
-          const SizedBox(height: 12),
-          TextField(
-              controller: _hub,
-              textCapitalization: TextCapitalization.words,
-              decoration:
-                  const InputDecoration(labelText: 'Where is it celebrated?')),
-          const SizedBox(height: 12),
-          Card(
-            child: ListTile(
-              leading: const Icon(Icons.event_rounded),
-              title: Text(_date == null
-                  ? 'Date (optional)'
-                  : MaterialLocalizations.of(context).formatMediumDate(_date!)),
-              onTap: () async {
-                final d = await showDatePicker(
-                    context: context,
-                    firstDate: DateTime.now(),
-                    lastDate: DateTime.now().add(const Duration(days: 730)));
-                if (d != null) setState(() => _date = d);
-              },
-            ),
-          ),
-          const SizedBox(height: 12),
-          TextField(
-              controller: _about,
-              minLines: 3,
-              maxLines: 6,
-              decoration:
-                  const InputDecoration(labelText: 'What makes it special?')),
-          const SizedBox(height: 12),
-          OutlinedButton.icon(
-            icon: const Icon(Icons.add_photo_alternate_outlined),
-            label:
-                Text(_image == null ? 'Add a photo (optional)' : 'Photo added'),
-            onPressed: () async {
-              final p = await pickPhotos(max: 1);
-              if (p.isNotEmpty) setState(() => _image = p.first);
-            },
-          ),
-        ]),
       );
 }

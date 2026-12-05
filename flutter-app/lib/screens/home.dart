@@ -15,7 +15,7 @@ import 'group_trips.dart';
 import 'trip_cart.dart';
 import 'day_trips.dart';
 import 'destinations.dart';
-import 'festivals.dart';
+import 'nearby.dart';
 import 'long_trips.dart';
 import 'search.dart';
 import 'stays.dart';
@@ -23,13 +23,11 @@ import 'stays.dart';
 class HomeData {
   HomeData(Json j)
       : categories = listOf(j['categories'], Category.fromJson),
-        festivals = listOf(j['festivals'], Festival.fromJson),
         popular = listOf(j['popular'], Destination.fromJson),
         hidden = listOf(j['hidden'], Destination.fromJson),
         dayTrips = listOf(j['dayTrips'], DayTrip.fromJson),
         longTripStates = stringsOf(j['longTripStates']);
   final List<Category> categories;
-  final List<Festival> festivals;
   final List<Destination> popular;
   final List<Destination> hidden;
   final List<DayTrip> dayTrips;
@@ -73,6 +71,7 @@ class _HomeScreenState extends State<HomeScreen> {
               const SizedBox(height: 6),
               const _QuickActions(),
               const _Dashboard(),
+              const NearbyStrip(),
               AsyncView<HomeData>(
                 key: _key,
                 load: () async => HomeData(await Api.instance.get('/home')),
@@ -122,23 +121,6 @@ class _HomeScreenState extends State<HomeScreen> {
                                     slug: d.slug, title: d.name)),
                           ),
                       ]),
-                    ],
-                    if (data.festivals.isNotEmpty) ...[
-                      SectionHeader('Upcoming festivals',
-                          onSeeAll: () =>
-                              push(context, const FestivalsScreen())),
-                      SizedBox(
-                        height: 112,
-                        child: ListView.separated(
-                          scrollDirection: Axis.horizontal,
-                          padding: const EdgeInsets.symmetric(horizontal: 20),
-                          itemCount: data.festivals.length,
-                          separatorBuilder: (_, __) =>
-                              const SizedBox(width: 10),
-                          itemBuilder: (_, i) =>
-                              FestivalChip(festival: data.festivals[i]),
-                        ),
-                      ),
                     ],
                     if (data.dayTrips.isNotEmpty) ...[
                       SectionHeader('One-day trips',
@@ -393,12 +375,6 @@ class _QuickActions extends StatelessWidget {
         'Stays',
         const Color(0xFF0891B2),
         const StaysScreen()
-      ),
-      (
-        Icons.celebration_rounded,
-        'Festivals',
-        const Color(0xFFEA580C),
-        const FestivalsScreen()
       ),
       (
         Icons.groups_2_rounded,

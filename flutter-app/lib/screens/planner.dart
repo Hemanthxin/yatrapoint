@@ -8,6 +8,7 @@ import '../util.dart';
 import '../widgets/common.dart';
 import 'assistant.dart';
 import 'login.dart';
+import 'group_trips.dart';
 import 'live_trip.dart';
 import 'long_trips.dart';
 import 'home.dart' show push;
@@ -47,8 +48,25 @@ void showPlanChooser(BuildContext context) {
               ),
               const SizedBox(height: 10),
               _ChooserOption(
-                icon: Icons.route_rounded,
+                icon: Icons.groups_2_rounded,
                 colors: const [Color(0xFF8B5CF6), Color(0xFF7C3AED)],
+                title: 'Manual Group Trip Planner',
+                subtitle:
+                    'Invite friends, suggest places, vote, then generate the trip together.',
+                onTap: () async {
+                  Navigator.of(sheet).pop();
+                  if (await requireSignIn(context,
+                          reason: 'Sign in to plan a trip with friends.') &&
+                      context.mounted) {
+                    Navigator.of(context).push(MaterialPageRoute(
+                        builder: (_) => const GroupTripsScreen()));
+                  }
+                },
+              ),
+              const SizedBox(height: 10),
+              _ChooserOption(
+                icon: Icons.route_rounded,
+                colors: const [Color(0xFFEC4899), Color(0xFFDB2777)],
                 title: 'Ready-made road trips',
                 subtitle:
                     'Day-by-day itineraries from Bangalore across South India.',
