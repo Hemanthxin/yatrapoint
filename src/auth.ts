@@ -1,4 +1,6 @@
-import NextAuth, { type DefaultSession } from "next-auth";
+import NextAuth, { type DefaultSession, type Session } from "next-auth";
+import { headers } from "next/headers";
+import { verifyMobileToken } from "@/lib/mobile/token";
 import Credentials from "next-auth/providers/credentials";
 import { DrizzleAdapter } from "@auth/drizzle-adapter";
 import { eq } from "drizzle-orm";
@@ -35,7 +37,7 @@ declare module "next-auth" {
     role?: "USER" | "ADMIN";
   }
 }
-export const { handlers, auth, signIn, signOut } = NextAuth({
+const nextAuth = NextAuth({
   ...authConfig,
   adapter: DrizzleAdapter(db, {
     usersTable: users,
@@ -261,3 +263,39 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
 }
   },
 });
+
+export const { handlers, signIn, signOut } = nextAuth;
+
+/**
+ * The signed-in user's session. Website requests use the Auth.js cookie; the
+ * mobile app sends `Authorization: Bearer <token>` (see src/lib/mobile/token.ts),
+ * so every server action and route that calls auth() works for the app too,
+ * with the same checks. App sessions are always role USER.
+ */
+export async function auth(): Promise<Session | null> {
+  const session = await nextAuth.auth();
+  if (session?.user?.id) return session;
+
+  let bearer: string | null = null;
+  try {
+    const h = await headers();
+    const value = h.get("authorization") ?? "";
+    bearer = value.startsWith("Bearer ") ? value.slice(7).trim() : null;
+  } catch {
+    return session; // called outside a request (scripts, build)
+  }
+  if (!bearer) return session;
+
+  const userId = verifyMobileToken(bearer);
+  if (!userId) return session;
+  const [u] = await db
+    .select({ id: users.id, name: users.name, email: users.email, image: users.image, phone: users.phone })
+    .from(users)
+    .where(eq(users.id, userId))
+    .limit(1);
+  if (!u) return session;
+  return {
+    user: { id: u.id, name: u.name, email: u.email, image: u.image, phone: u.phone, role: "USER" },
+    expires: new Date(Date.now() + 3600_000).toISOString(),
+  };
+}
