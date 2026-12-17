@@ -24,7 +24,7 @@ export async function GET(req: Request, { params }: { params: Promise<{ slug: st
   return ok({
     place: destinationDetail(req, d),
     favorite: favIds.has(d.id),
-    gallery: gallery.map((g) => ({ url: absUrl(req, g.url), caption: g.caption })).filter((g) => g.url),
+    gallery: gallery.map((g) => ({ url: absUrl(req, g.url, `gallery/${g.id}`), caption: g.caption })).filter((g) => g.url),
     reviews: {
       count: reviews.count,
       average: reviews.average,
@@ -33,7 +33,7 @@ export async function GET(req: Request, { params }: { params: Promise<{ slug: st
         userId: r.userId,
         mine: user ? r.userId === user.id : false,
         authorName: r.authorName,
-        authorImage: absUrl(req, r.authorImage),
+        authorImage: absUrl(req, r.authorImage, `user/${r.userId}`),
         rating: r.rating,
         body: r.body,
         images: r.images.map((u) => absUrl(req, u)).filter(Boolean),

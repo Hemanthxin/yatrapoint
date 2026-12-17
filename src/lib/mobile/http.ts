@@ -38,11 +38,14 @@ export function strParam(url: URL, name: string): string | undefined {
   return v ? v.slice(0, 200) : undefined;
 }
 
-/** Turns a site-relative image path into an absolute URL the app can load. */
-export function absUrl(req: Request, u: string | null | undefined): string | null {
+/**
+ * Turns a stored image into a link the app can load. An inline `data:` picture
+ * becomes a link to /api/mobile/media/<mediaPath> when one is given.
+ */
+export function absUrl(req: Request, u: string | null | undefined, mediaPath?: string): string | null {
   if (!u) return null;
   if (/^https?:\/\//i.test(u)) return u;
-  if (u.startsWith("data:")) return null;
   const origin = process.env.AUTH_URL?.replace(/\/$/, "") || new URL(req.url).origin;
+  if (u.startsWith("data:")) return mediaPath ? `${origin}/api/mobile/media/${mediaPath}` : null;
   return `${origin}${u.startsWith("/") ? "" : "/"}${u}`;
 }

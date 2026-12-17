@@ -13,6 +13,6 @@ export async function GET(req: Request, { params }: { params: Promise<{ slug: st
   const gallery = await listGalleryImages(place.id, IMAGE_SOURCE);
   return ok({
     place: cityPlaceCard(req, place),
-    gallery: gallery.map((g) => ({ url: absUrl(req, g.url), caption: g.caption })).filter((g) => g.url),
+    gallery: gallery.map((g) => ({ url: absUrl(req, g.url, `gallery/${g.id}`), caption: g.caption })).filter((g) => g.url),
   });
 }

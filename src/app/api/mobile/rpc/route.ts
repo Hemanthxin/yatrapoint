@@ -3,6 +3,7 @@ import { auth } from "@/auth";
 import { db } from "@/lib/db";
 import { users } from "@/lib/db/schema";
 import { fail, ok, readJson } from "@/lib/mobile/http";
+import { siteOrigin, slimMedia } from "@/lib/mobile/media";
 import { getContributorTier } from "@/lib/contributorTier";
 
 import * as communityActions from "@/lib/actions/community";
@@ -292,8 +293,10 @@ export async function POST(req: Request) {
   const args = Array.isArray(body?.args) ? body!.args.slice(0, 8) : [];
 
   try {
-    if (fn in READS) return ok({ result: await READS[fn](args) });
-    if (fn in ACTIONS) return ok({ result: await (ACTIONS[fn] as (...a: unknown[]) => Promise<unknown>)(...args) });
+    // Photos and videos are sent as links (see src/lib/mobile/media.ts), never inline.
+    const origin = siteOrigin(req);
+    if (fn in READS) return ok({ result: slimMedia(await READS[fn](args), origin) });
+    if (fn in ACTIONS) return ok({ result: slimMedia(await (ACTIONS[fn] as (...a: unknown[]) => Promise<unknown>)(...args), origin) });
     return fail("Unknown request.", 404);
   } catch (e) {
     if (e instanceof Denied) return fail(e.message, 401);
