@@ -1,58 +1,98 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 
 import '../api/api.dart';
-import '../location.dart';
 import '../theme.dart';
-import '../util.dart';
+import '../widgets/dashboard_cards.dart';
+import '../widgets/pip.dart';
 
 class _Msg {
-  _Msg(this.role, this.content);
+  _Msg(this.role, this.content, {this.suggestions = const []});
   final String role; // "user" | "assistant"
   final String content;
+  final List<String> suggestions;
 }
 
-/// Chat with Pip, the Saafera travel assistant.
+const _starters = [
+  'Best places to visit this month',
+  'What’s near me?',
+  'My trip plans',
+  'Plan a 2 day trip to Coorg'
+];
+
+const _tiles = <(String q, String emoji, String hint)>[
+  ('Best places to visit this month', '🏞️', 'Fresh ideas for now'),
+  ('What’s near me?', '📍', 'Spots around you'),
+  ('My trip plans', '🗺️', 'Your saved plans'),
+  ('Plan a 2 day trip to Coorg', '🧭', 'A ready day-by-day plan'),
+];
+
+const _thinking = [
+  'Pip is flipping through the map…',
+  'Hoo — checking the trail…',
+  'Counting the coins…',
+  'Sniffing out hidden gems…',
+];
+
+const _greeting =
+    'Hoo! I’m Pip, your Saafera guide. Ask me about a place, your trips, or how the app works — or pick one of these to start:';
+
+/// Chat with Pip, the Saafera assistant (the website's floating assistant panel).
 class AssistantScreen extends StatefulWidget {
-  const AssistantScreen({super.key});
+  const AssistantScreen({super.key, this.firstQuestion});
+
+  /// Sent as soon as the chat opens (used by shortcuts into the assistant).
+  final String? firstQuestion;
+
   @override
   State<AssistantScreen> createState() => _AssistantScreenState();
 }
 
 class _AssistantScreenState extends State<AssistantScreen> {
-  final _messages = <_Msg>[];
+  final _messages = <_Msg>[
+    _Msg('assistant', _greeting, suggestions: _starters)
+  ];
   final _input = TextEditingController();
   final _scroll = ScrollController();
   bool _sending = false;
-  bool _useLocation = false;
-  (double, double)? _here;
   String? _contextPlace;
-  List<String> _suggestions = const [
-    'Best places to visit in Karnataka this month',
-    'Weekend trip under ₹5,000 from Bangalore',
-    'Hidden waterfalls near Bangalore',
-    'How does the budget planner work?',
-  ];
+  int _think = 0;
+  Timer? _thinkTimer;
+  // The newest reply is revealed word by word, as if Pip were speaking.
+  int? _typingIndex;
+  int _shownWords = 0;
+  Timer? _typeTimer;
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.firstQuestion != null) {
+      WidgetsBinding.instance
+          .addPostFrameCallback((_) => _send(widget.firstQuestion));
+    }
+  }
 
   @override
   void dispose() {
+    _thinkTimer?.cancel();
+    _typeTimer?.cancel();
     _input.dispose();
     _scroll.dispose();
     super.dispose();
   }
 
-  Future<void> _toggleLocation() async {
-    if (_useLocation) return setState(() => _useLocation = false);
-    try {
-      final p = await currentPosition();
-      if (!mounted) return;
-      setState(() {
-        _here = (p.latitude, p.longitude);
-        _useLocation = true;
-      });
-      toast(context, 'Pip will use your location for "near me" questions.');
-    } catch (e) {
-      if (mounted) toast(context, '$e');
-    }
+  bool get _fresh => _messages.length == 1;
+
+  void _reset() {
+    _typeTimer?.cancel();
+    setState(() {
+      _messages
+        ..clear()
+        ..add(_Msg('assistant', _greeting, suggestions: _starters));
+      _contextPlace = null;
+      _typingIndex = null;
+    });
   }
 
   Future<void> _send([String? text]) async {
@@ -62,158 +102,295 @@ class _AssistantScreenState extends State<AssistantScreen> {
     setState(() {
       _messages.add(_Msg('user', q));
       _sending = true;
-      _suggestions = const [];
+      _think = 0;
+    });
+    _thinkTimer = Timer.periodic(const Duration(milliseconds: 1800), (_) {
+      if (mounted) setState(() => _think = (_think + 1) % _thinking.length);
     });
     _toBottom();
     try {
+      // Questions about "near me" need to know where the traveller is.
+      Map<String, double>? location;
+      if (RegExp(r'near|around|close|nearby', caseSensitive: false)
+          .hasMatch(q)) {
+        final loc = await HomeLocation.get();
+        if (loc.real) location = {'lat': loc.lat, 'lng': loc.lng};
+      }
       final r = await Api.instance.post('/assistant', {
+        // The greeting is Pip's own words, not part of the conversation.
         'messages': _messages
+            .skip(1)
             .map((m) => {'role': m.role, 'content': m.content})
             .toList(),
-        if (_useLocation && _here != null)
-          'location': {'lat': _here!.$1, 'lng': _here!.$2},
+        if (location != null) 'location': location,
         if (_contextPlace != null) 'contextPlace': _contextPlace,
       });
       if (!mounted) return;
+      final reply =
+          ((r['reply'] as String?) ?? 'Sorry, I could not answer that.')
+              .replaceAll('**', '');
+      final place = r['place'];
       setState(() {
-        _messages.add(_Msg('assistant',
-            (r['reply'] as String?) ?? 'Sorry, I could not answer that.'));
-        final place = r['place'];
+        _messages.add(_Msg('assistant', reply,
+            suggestions: r['suggestions'] is List
+                ? (r['suggestions'] as List).whereType<String>().toList()
+                : const []));
         _contextPlace = place is String && place.isNotEmpty ? place : null;
-        _suggestions = (r['suggestions'] is List)
-            ? (r['suggestions'] as List).whereType<String>().toList()
-            : const [];
       });
+      _typeOut(_messages.length - 1);
     } catch (e) {
-      if (!mounted) return;
-      setState(() => _messages.add(_Msg('assistant', '$e')));
+      if (mounted) setState(() => _messages.add(_Msg('assistant', '$e')));
     } finally {
+      _thinkTimer?.cancel();
       if (mounted) setState(() => _sending = false);
       _toBottom();
     }
   }
 
-  void _toBottom() {
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (_scroll.hasClients) {
-        _scroll.animateTo(_scroll.position.maxScrollExtent + 200,
-            duration: const Duration(milliseconds: 250), curve: Curves.easeOut);
-      }
+  void _typeOut(int index) {
+    _typeTimer?.cancel();
+    final words = _messages[index].content.split(RegExp(r'\s+')).length;
+    setState(() {
+      _typingIndex = index;
+      _shownWords = 0;
     });
+    _typeTimer = Timer.periodic(const Duration(milliseconds: 28), (t) {
+      if (!mounted) return t.cancel();
+      if (_shownWords >= words) {
+        t.cancel();
+        setState(() => _typingIndex = null);
+        _toBottom();
+        return;
+      }
+      setState(() => _shownWords += 2);
+      _toBottom();
+    });
+  }
+
+  void _toBottom() => WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (_scroll.hasClients) {
+          _scroll.animateTo(_scroll.position.maxScrollExtent + 120,
+              duration: const Duration(milliseconds: 200),
+              curve: Curves.easeOut);
+        }
+      });
+
+  String _visible(int i, String text) {
+    if (_typingIndex != i) return text;
+    final words = text.split(RegExp(r'\s+'));
+    return words.take(_shownWords.clamp(0, words.length)).join(' ');
   }
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
+    final c = context.c;
+    final lastAssistant =
+        _messages.lastIndexWhere((m) => m.role == 'assistant');
     return Scaffold(
-      appBar: AppBar(
-        title: Row(children: [
-          Icon(Icons.explore_rounded,
-              color: Theme.of(context).colorScheme.primary),
-          SizedBox(width: 8),
-          Text('Ask Pip'),
-        ]),
-        actions: [
-          IconButton(
-            tooltip:
-                _useLocation ? 'Stop using my location' : 'Use my location',
-            icon: Icon(
-                _useLocation
-                    ? Icons.my_location_rounded
-                    : Icons.location_searching_rounded,
-                color: _useLocation ? scheme.primary : null),
-            onPressed: _toggleLocation,
+      backgroundColor: c.bg,
+      body: Column(children: [
+        _Header(
+          busy: _sending,
+          contextPlace: _contextPlace,
+          canReset: !_sending && !_fresh,
+          onReset: _reset,
+          onClose: () => Navigator.of(context).maybePop(),
+        ),
+        if (_contextPlace != null)
+          Container(
+            width: double.infinity,
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+            color: c.sand,
+            child: Row(children: [
+              Expanded(
+                child: Text.rich(
+                  TextSpan(children: [
+                    const TextSpan(text: '📍 Talking about '),
+                    TextSpan(
+                        text: _contextPlace,
+                        style: const TextStyle(fontWeight: FontWeight.w800))
+                  ]),
+                  style: TextStyle(fontSize: 12.5, color: c.ink),
+                ),
+              ),
+              TextButton(
+                  onPressed: () => setState(() => _contextPlace = null),
+                  child: const Text('Change topic')),
+            ]),
           ),
-          if (_messages.isNotEmpty)
-            IconButton(
-              tooltip: 'New chat',
-              icon: const Icon(Icons.refresh_rounded),
-              onPressed: () => setState(() {
-                _messages.clear();
-                _contextPlace = null;
-              }),
-            ),
-        ],
+        Expanded(
+          child: ListView(
+            controller: _scroll,
+            padding: const EdgeInsets.fromLTRB(14, 14, 14, 14),
+            children: [
+              if (_fresh)
+                const Padding(
+                  padding: EdgeInsets.only(top: 6, bottom: 14),
+                  child: Center(
+                      child: SizedBox(
+                          width: 150,
+                          height: 130,
+                          child:
+                              PipSparkles(child: PipOwl(size: 96, bob: true)))),
+                ),
+              for (var i = 0; i < _messages.length; i++) ...[
+                _Bubble(
+                    msg: _messages[i], text: _visible(i, _messages[i].content)),
+                if (i == lastAssistant &&
+                    !_sending &&
+                    _typingIndex == null &&
+                    _messages[i].suggestions.isNotEmpty &&
+                    !_fresh)
+                  _Chips(items: _messages[i].suggestions, onTap: _send),
+              ],
+              if (_fresh) _TileGrid(onTap: _send),
+              if (_sending) _Thinking(text: _thinking[_think]),
+            ],
+          ),
+        ),
+        SafeArea(
+          top: false,
+          child: Container(
+            padding: const EdgeInsets.fromLTRB(12, 8, 12, 10),
+            decoration: BoxDecoration(
+                color: c.paper, border: Border(top: BorderSide(color: c.line))),
+            child: Row(children: [
+              Expanded(
+                child: TextField(
+                  controller: _input,
+                  minLines: 1,
+                  maxLines: 4,
+                  textCapitalization: TextCapitalization.sentences,
+                  textInputAction: TextInputAction.send,
+                  onSubmitted: (_) => _send(),
+                  decoration: const InputDecoration(
+                      hintText: 'Ask Pip about a place, trip or the app'),
+                ),
+              ),
+              const SizedBox(width: 8),
+              IconButton.filled(
+                  tooltip: 'Send',
+                  onPressed: _sending ? null : () => _send(),
+                  icon: const Icon(Icons.arrow_upward_rounded)),
+            ]),
+          ),
+        ),
+      ]),
+    );
+  }
+}
+
+class _Header extends StatelessWidget {
+  const _Header(
+      {required this.busy,
+      required this.contextPlace,
+      required this.canReset,
+      required this.onReset,
+      required this.onClose});
+  final bool busy, canReset;
+  final String? contextPlace;
+  final VoidCallback onReset, onClose;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.c;
+    final top = MediaQuery.paddingOf(context).top;
+    return Container(
+      padding: EdgeInsets.fromLTRB(16, top + 10, 8, 14),
+      decoration: BoxDecoration(
+        gradient: LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: c.isDark
+              ? const [Color(0xFF1A1208), Color(0xFF000000)]
+              : const [Color(0xFFE8DCF7), Color(0xFFFFE6CC)],
+        ),
+        border: Border(bottom: BorderSide(color: c.line)),
       ),
-      body: Column(
+      child: Row(children: [
+        PipBadge(size: 48, busy: busy),
+        const SizedBox(width: 12),
+        Expanded(
+          child:
+              Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text('Saafera Assistant',
+                style: TextStyle(
+                    fontFamily: Brand.serif,
+                    fontSize: 18,
+                    fontWeight: FontWeight.w700,
+                    color: c.ink)),
+            const SizedBox(height: 2),
+            Row(children: [
+              Container(
+                  width: 7,
+                  height: 7,
+                  decoration: const BoxDecoration(
+                      shape: BoxShape.circle, color: Color(0xFF22C55E))),
+              const SizedBox(width: 6),
+              Expanded(
+                child: Text(
+                    contextPlace != null
+                        ? 'Talking about $contextPlace'
+                        : 'Pip · online — trips, places & app help',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(fontSize: 11.5, color: c.soft)),
+              ),
+            ]),
+          ]),
+        ),
+        IconButton(
+            tooltip: 'Start a fresh chat',
+            icon: const Icon(Icons.restart_alt_rounded),
+            onPressed: canReset ? onReset : null),
+        IconButton(
+            tooltip: 'Close',
+            icon: const Icon(Icons.close_rounded),
+            onPressed: onClose),
+      ]),
+    );
+  }
+}
+
+class _Bubble extends StatelessWidget {
+  const _Bubble({required this.msg, required this.text});
+  final _Msg msg;
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.c;
+    final scheme = Theme.of(context).colorScheme;
+    final mine = msg.role == 'user';
+    final bg = mine
+        ? scheme.primary
+        : (c.isDark ? const Color(0xFF111111) : Colors.white);
+    final fg = mine ? scheme.onPrimary : c.ink;
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 5),
+      child: Row(
+        mainAxisAlignment:
+            mine ? MainAxisAlignment.end : MainAxisAlignment.start,
+        crossAxisAlignment: CrossAxisAlignment.end,
         children: [
-          Expanded(
-            child: _messages.isEmpty
-                ? ListView(
-                    padding: const EdgeInsets.all(24),
-                    children: [
-                      const SizedBox(height: 24),
-                      Icon(Icons.auto_awesome,
-                          size: 48,
-                          color: Theme.of(context).colorScheme.primary),
-                      const SizedBox(height: 12),
-                      Text('Hi, I\'m Pip',
-                          textAlign: TextAlign.center,
-                          style: Theme.of(context)
-                              .textTheme
-                              .headlineSmall
-                              ?.copyWith(fontWeight: FontWeight.w800)),
-                      const SizedBox(height: 6),
-                      const Text(
-                        'Ask about places by season, budget or distance, or how anything in Saafera works.',
-                        textAlign: TextAlign.center,
-                        style: TextStyle(color: Brand.muted),
-                      ),
-                    ],
-                  )
-                : ListView.builder(
-                    controller: _scroll,
-                    padding: const EdgeInsets.fromLTRB(12, 12, 12, 12),
-                    itemCount: _messages.length + (_sending ? 1 : 0),
-                    itemBuilder: (_, i) {
-                      if (i == _messages.length) {
-                        return const _Bubble(
-                            mine: false, typing: true, text: '');
-                      }
-                      final m = _messages[i];
-                      return _Bubble(mine: m.role == 'user', text: m.content);
-                    },
-                  ),
-          ),
-          if (_suggestions.isNotEmpty && !_sending)
-            SizedBox(
-              height: 44,
-              child: ListView.separated(
-                scrollDirection: Axis.horizontal,
-                padding: const EdgeInsets.symmetric(horizontal: 12),
-                itemCount: _suggestions.length,
-                separatorBuilder: (_, __) => const SizedBox(width: 8),
-                itemBuilder: (_, i) => ActionChip(
-                    label: Text(_suggestions[i]),
-                    onPressed: () => _send(_suggestions[i])),
+          if (!mine) ...[const PipBadge(size: 30), const SizedBox(width: 8)],
+          Flexible(
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+              constraints: BoxConstraints(
+                  maxWidth: MediaQuery.sizeOf(context).width * 0.78),
+              decoration: BoxDecoration(
+                color: bg,
+                border: mine ? null : Border.all(color: c.line),
+                borderRadius: BorderRadius.only(
+                  topLeft: const Radius.circular(18),
+                  topRight: const Radius.circular(18),
+                  bottomLeft: Radius.circular(mine ? 18 : 4),
+                  bottomRight: Radius.circular(mine ? 4 : 18),
+                ),
               ),
-            ),
-          SafeArea(
-            top: false,
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(12, 8, 12, 8),
-              child: Row(
-                children: [
-                  Expanded(
-                    child: TextField(
-                      controller: _input,
-                      minLines: 1,
-                      maxLines: 4,
-                      textCapitalization: TextCapitalization.sentences,
-                      textInputAction: TextInputAction.send,
-                      onSubmitted: (_) => _send(),
-                      decoration: const InputDecoration(
-                          hintText: 'Ask anything about your trip'),
-                    ),
-                  ),
-                  const SizedBox(width: 8),
-                  IconButton.filled(
-                    tooltip: 'Send',
-                    onPressed: _sending ? null : () => _send(),
-                    icon: const Icon(Icons.arrow_upward_rounded),
-                  ),
-                ],
-              ),
+              child: SelectableText(text,
+                  style: TextStyle(color: fg, height: 1.42)),
             ),
           ),
         ],
@@ -222,44 +399,128 @@ class _AssistantScreenState extends State<AssistantScreen> {
   }
 }
 
-class _Bubble extends StatelessWidget {
-  const _Bubble({required this.mine, required this.text, this.typing = false});
-  final bool mine;
+class _Thinking extends StatelessWidget {
+  const _Thinking({required this.text});
   final String text;
-  final bool typing;
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    final bg = mine
-        ? scheme.primary
-        : Theme.of(context).cardTheme.color ?? scheme.surfaceContainerHighest;
-    final fg = mine ? Colors.white : scheme.onSurface;
-    return Align(
-      alignment: mine ? Alignment.centerRight : Alignment.centerLeft,
-      child: Container(
-        margin: const EdgeInsets.symmetric(vertical: 4),
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-        constraints:
-            BoxConstraints(maxWidth: MediaQuery.sizeOf(context).width * 0.8),
-        decoration: BoxDecoration(
-          color: bg,
-          border: mine ? null : Border.all(color: scheme.outlineVariant),
-          borderRadius: BorderRadius.only(
-            topLeft: const Radius.circular(18),
-            topRight: const Radius.circular(18),
-            bottomLeft: Radius.circular(mine ? 18 : 4),
-            bottomRight: Radius.circular(mine ? 4 : 18),
+    final c = context.c;
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 5),
+      child: Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
+        const PipBadge(size: 30, busy: true),
+        const SizedBox(width: 8),
+        Container(
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+          decoration: BoxDecoration(
+            color: c.isDark ? const Color(0xFF111111) : Colors.white,
+            border: Border.all(color: c.line),
+            borderRadius: const BorderRadius.only(
+                topLeft: Radius.circular(18),
+                topRight: Radius.circular(18),
+                bottomRight: Radius.circular(18),
+                bottomLeft: Radius.circular(4)),
           ),
+          child: Row(mainAxisSize: MainAxisSize.min, children: [
+            AnimatedSwitcher(
+                duration: const Duration(milliseconds: 250),
+                child: Text(text,
+                    key: ValueKey(text),
+                    style: TextStyle(fontSize: 13, color: c.soft))),
+            const SizedBox(width: 8),
+            SizedBox(
+                width: 14,
+                height: 14,
+                child:
+                    CircularProgressIndicator(strokeWidth: 2, color: c.muted)),
+          ]),
         ),
-        child: typing
-            ? const SizedBox(
-                width: 36,
-                height: 18,
-                child: Center(child: LinearProgressIndicator()))
-            : SelectableText(text.replaceAll('**', ''),
-                style: TextStyle(color: fg, height: 1.4)),
-      ),
+      ]),
     );
   }
+}
+
+class _Chips extends StatelessWidget {
+  const _Chips({required this.items, required this.onTap});
+  final List<String> items;
+  final ValueChanged<String> onTap;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+        padding: const EdgeInsets.fromLTRB(38, 4, 0, 6),
+        child: Wrap(spacing: 8, runSpacing: 8, children: [
+          for (final s in items)
+            ActionChip(label: Text(s), onPressed: () => onTap(s))
+        ]),
+      );
+}
+
+class _TileGrid extends StatelessWidget {
+  const _TileGrid({required this.onTap});
+  final ValueChanged<String> onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.c;
+    return Padding(
+      padding: const EdgeInsets.only(top: 8),
+      child: LayoutBuilder(builder: (context, box) {
+        final w = (box.maxWidth - 10) / 2;
+        return Wrap(spacing: 10, runSpacing: 10, children: [
+          for (final (q, emoji, hint) in _tiles)
+            SizedBox(
+              width: w,
+              child: Material(
+                color: c.paper,
+                shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(18),
+                    side: BorderSide(color: c.line)),
+                child: InkWell(
+                  customBorder: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(18)),
+                  onTap: () => onTap(q),
+                  child: Padding(
+                    padding: const EdgeInsets.all(12),
+                    child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(emoji, style: const TextStyle(fontSize: 24)),
+                          const SizedBox(height: 6),
+                          Text(q,
+                              style: TextStyle(
+                                  fontSize: 13.5,
+                                  fontWeight: FontWeight.w700,
+                                  color: c.ink,
+                                  height: 1.25)),
+                          const SizedBox(height: 2),
+                          Text(hint,
+                              style: TextStyle(fontSize: 11.5, color: c.muted)),
+                        ]),
+                  ),
+                ),
+              ),
+            ),
+        ]);
+      }),
+    );
+  }
+}
+
+/// Opens the assistant over everything, like the website's docked panel.
+Future<void> openAssistant(BuildContext context, {String? question}) {
+  FocusManager.instance.primaryFocus?.unfocus();
+  return Navigator.of(context, rootNavigator: true).push(
+    PageRouteBuilder<void>(
+      transitionDuration: const Duration(milliseconds: 320),
+      reverseTransitionDuration: const Duration(milliseconds: 240),
+      pageBuilder: (_, __, ___) => AssistantScreen(firstQuestion: question),
+      transitionsBuilder: (_, anim, __, child) => SlideTransition(
+        position: Tween(begin: const Offset(0, 0.08), end: Offset.zero)
+            .chain(CurveTween(curve: Curves.easeOutCubic))
+            .animate(anim),
+        child: FadeTransition(opacity: anim, child: child),
+      ),
+    ),
+  );
 }

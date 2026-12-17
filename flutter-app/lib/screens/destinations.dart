@@ -12,6 +12,7 @@ import '../widgets/detail.dart';
 import 'home.dart' show push;
 import 'login.dart';
 import 'nearby.dart';
+import '../widgets/place_tabs.dart';
 import 'trip_cart.dart';
 import '../widgets/media.dart';
 
@@ -500,9 +501,10 @@ class _DestinationDetailScreenState extends State<DestinationDetailScreen> {
               DetailSection(
                   title: 'Know before you go',
                   child: BodyText(d.visitorGuidelines!)),
-            DetailSection(
-              title: 'Reviews',
-              child: Column(
+            PlaceTabs(
+              place: d,
+              nearby: nearby,
+              reviews: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   if (reviewItems.isEmpty)
@@ -557,28 +559,6 @@ class _DestinationDetailScreenState extends State<DestinationDetailScreen> {
                 ],
               ),
             ),
-            if (nearby.isNotEmpty)
-              DetailSection(
-                title: 'Nearby places',
-                child: SizedBox(
-                  height: 190,
-                  child: ListView.separated(
-                    scrollDirection: Axis.horizontal,
-                    itemCount: nearby.length,
-                    separatorBuilder: (_, __) => const SizedBox(width: 10),
-                    itemBuilder: (_, i) => RailCard(
-                      width: 170,
-                      title: nearby[i].name,
-                      subtitle: nearby[i].district ?? nearby[i].state,
-                      imageUrl: nearby[i].imageUrl,
-                      onTap: () => push(
-                          context,
-                          DestinationDetailScreen(
-                              slug: nearby[i].slug, title: nearby[i].name)),
-                    ),
-                  ),
-                ),
-              ),
           ],
         );
       },

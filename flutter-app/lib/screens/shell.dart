@@ -4,6 +4,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../theme.dart';
+import '../widgets/pip.dart';
+import 'assistant.dart';
 
 import 'destinations.dart';
 import 'home.dart';
@@ -19,9 +21,32 @@ class Shell extends StatefulWidget {
   State<Shell> createState() => _ShellState();
 }
 
+/// Counts the screens pushed on a tab, so the floating owl can hide on deeper pages.
+class _DepthObserver extends NavigatorObserver {
+  _DepthObserver(this.depth);
+  final ValueNotifier<int> depth;
+
+  void _set(int v) =>
+      WidgetsBinding.instance.addPostFrameCallback((_) => depth.value = v);
+
+  @override
+  void didPush(Route<dynamic> route, Route<dynamic>? previousRoute) =>
+      _set(depth.value + 1);
+
+  @override
+  void didPop(Route<dynamic> route, Route<dynamic>? previousRoute) =>
+      _set(depth.value - 1);
+
+  @override
+  void didRemove(Route<dynamic> route, Route<dynamic>? previousRoute) =>
+      _set(depth.value - 1);
+}
+
 class _ShellState extends State<Shell> {
   int _index = 0;
   final _keys = List.generate(4, (_) => GlobalKey<NavigatorState>());
+  final _depths = List.generate(4, (_) => ValueNotifier<int>(0));
+  late final _observers = [for (final d in _depths) _DepthObserver(d)];
 
   static const _roots = <Widget>[
     HomeScreen(),
@@ -59,17 +84,34 @@ class _ShellState extends State<Shell> {
         }
       },
       child: Scaffold(
-        body: IndexedStack(
-          index: _index,
-          children: [
-            for (var i = 0; i < _roots.length; i++)
-              Navigator(
-                key: _keys[i],
-                onGenerateRoute: (_) =>
-                    MaterialPageRoute(builder: (_) => _roots[i]),
+        body: Stack(children: [
+          IndexedStack(
+            index: _index,
+            children: [
+              for (var i = 0; i < _roots.length; i++)
+                Navigator(
+                  key: _keys[i],
+                  observers: [_observers[i]],
+                  onGenerateRoute: (_) =>
+                      MaterialPageRoute(builder: (_) => _roots[i]),
+                ),
+            ],
+          ),
+          // Pip, the assistant, floats on every main screen like on the website.
+          Positioned(
+            right: 14,
+            bottom: 10,
+            child: ValueListenableBuilder<int>(
+              valueListenable: _depths[_index],
+              builder: (context, depth, _) => AnimatedSwitcher(
+                duration: const Duration(milliseconds: 220),
+                child: depth > 1
+                    ? const SizedBox.shrink()
+                    : PipLauncher(onOpen: () => openAssistant(context)),
               ),
-          ],
-        ),
+            ),
+          ),
+        ]),
         bottomNavigationBar:
             _Dock(index: _index, onSelect: _select, onPlan: _plan),
       ),

@@ -238,6 +238,7 @@ class _FeedTabState extends State<FeedTab> with AutomaticKeepAliveClientMixin {
         : b.posts.where((p) => p['postType'] == _type).toList();
     return Scaffold(
       backgroundColor: Colors.transparent,
+      floatingActionButtonLocation: FloatingActionButtonLocation.startFloat,
       floatingActionButton: widget.canPost
           ? FloatingActionButton.extended(
               heroTag: 'compose-${widget.communityId}',

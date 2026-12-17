@@ -69,8 +69,8 @@ class NearPlace {
 /// service is down, Saafera's own places still show.
 Future<List<NearPlace>> loadNearby(double lat, double lng) async {
   final results = await Future.wait([
-    Api.instance.get('/api/nearby-places',
-        {'lat': lat, 'lng': lng, 'radiusKm': 30, 'limit': 60}),
+    // The app's own lookup: photo links instead of megabytes of inline photos.
+    Api.instance.get('/nearby', {'lat': lat, 'lng': lng, 'radiusKm': 30, 'limit': 40}),
     Api.instance.get('/api/overpass/places', {
       'lat': lat,
       'lng': lng,

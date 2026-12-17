@@ -34,6 +34,7 @@ class _CommunitiesTabState extends State<CommunitiesTab>
     super.build(context);
     return Scaffold(
       backgroundColor: Colors.transparent,
+      floatingActionButtonLocation: FloatingActionButtonLocation.startFloat,
       floatingActionButton: FloatingActionButton.extended(
         heroTag: 'new-community',
         onPressed: () async {
