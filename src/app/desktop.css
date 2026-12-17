@@ -870,3 +870,64 @@ html:root[data-theme="dark"] .app-desk main .text-rose-600 {
 html:root[data-theme="dark"] .app-desk main :is([class*="bg-emerald-100/"], [class*="bg-emerald-50/"], [class*="bg-emerald-200/"]) {
   background-color: rgb(var(--br-500) / 0.16);
 }
+
+/* ───────── Dark theme = AMOLED black ─────────
+   True black canvas, neutral greys for raised surfaces, the site's terracotta
+   orange for the accent. No green anywhere in dark. Appended last so it wins
+   over every dark rule above. */
+html:root[data-theme="dark"] {
+  --br-50: 255 247 237;  --br-100: 255 237 213; --br-200: 254 215 170;
+  --br-300: 253 186 116; --br-400: 251 146 60;  --br-500: 240 120 50;
+  --br-600: 212 97 42;   --br-700: 170 74 30;   --br-800: 110 50 24;
+  --br-900: 74 36 20;    --br-950: 40 20 12;
+
+  --app-bg: #000000;
+  --surface: #0a0a0a;
+  --surface-2: #141414;
+  --text: #f2f2f2;
+  --text-soft: #c8c8c8;
+  --muted: #8e8e8e;
+  --border: #242424;
+  --accent: #f08a4b;
+  --accent-2: #d4612a;
+  --highlight: #f4a261;
+  --nav-bg: rgba(0, 0, 0, 0.88);
+  --ring: rgba(240, 138, 75, 0.25);
+  --neu-surface: var(--surface);
+  --d-shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.6);
+  --d-shadow-md: 0 6px 16px -4px rgba(0, 0, 0, 0.7);
+  --d-shadow-lg: 0 24px 44px -18px rgba(0, 0, 0, 0.85);
+}
+html:root[data-theme="dark"] body,
+html:root[data-theme="dark"] .aurora-canvas {
+  background: #000 !important;
+}
+html:root[data-theme="dark"] .btn-primary {
+  color: #1a0d05;
+  box-shadow: 0 6px 16px -6px rgba(240, 138, 75, 0.5);
+}
+html:root[data-theme="dark"] .app-desk {
+  --s-cream: #101010;
+  --s-paper: #0a0a0a;
+  --s-sand: #181818;
+  --s-ink: #f2f2f2;
+  --s-soft: #c8c8c8;
+  --s-muted: #8e8e8e;
+  --s-line: #242424;
+  --s-green: #f4a261;
+  --s-forest: #161616;
+  --s-terra: #f08a4b;
+}
+html:root[data-theme="dark"] .app-desk .text-\[var\(--s-forest\)\] {
+  color: #f4a261;
+}
+html:root[data-theme="dark"] .app-desk .bg-\[var\(--s-ink\)\] {
+  background-color: #161616;
+}
+html:root[data-theme="dark"] .app-desk header.glass-strong {
+  background: rgba(0, 0, 0, 0.88) !important;
+}
+html:root[data-theme="dark"] aside.fixed.inset-y-0.left-0 nav a[aria-current="page"] {
+  background: rgba(240, 138, 75, 0.14);
+  color: #f4a261;
+}
