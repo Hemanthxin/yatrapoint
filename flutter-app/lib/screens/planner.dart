@@ -40,7 +40,7 @@ void showPlanChooser(BuildContext context) {
               const SizedBox(height: 14),
               _ChooserOption(
                 icon: Icons.account_balance_wallet_rounded,
-                colors: const [Color(0xFF10B981), Color(0xFF16A34A)],
+                colors: context.c.accentGradient,
                 title: 'Automatic Plan Generator',
                 subtitle:
                     'Saafera builds the whole trip for you. Set a budget and go.',
@@ -773,10 +773,10 @@ class _PlanResultScreenState extends State<PlanResultScreen> {
                 Container(
                   padding: const EdgeInsets.all(18),
                   decoration: BoxDecoration(
-                    gradient: const LinearGradient(
+                    gradient: LinearGradient(
                       begin: Alignment.topLeft,
                       end: Alignment.bottomRight,
-                      colors: [Color(0xFF0F3D2E), Color(0xFF16A34A)],
+                      colors: context.c.heroGradient,
                     ),
                     borderRadius: BorderRadius.circular(24),
                     boxShadow: Brand.shadow(1.2),
@@ -943,23 +943,26 @@ class _Notice extends StatelessWidget {
   const _Notice({required this.text});
   final String text;
   @override
-  Widget build(BuildContext context) => Container(
-        padding: const EdgeInsets.all(12),
-        decoration: BoxDecoration(
-          color: const Color(0xFFFFF7ED),
-          border: Border.all(color: const Color(0xFFFED7AA)),
-          borderRadius: BorderRadius.circular(14),
-        ),
-        child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          const Icon(Icons.info_outline_rounded,
-              size: 18, color: Color(0xFFC2410C)),
-          const SizedBox(width: 8),
-          Expanded(
-              child: Text(text,
-                  style: const TextStyle(
-                      fontSize: 12.5, color: Color(0xFF9A3412), height: 1.4))),
-        ]),
-      );
+  Widget build(BuildContext context) {
+    final dark = context.c.isDark;
+    final fg = dark ? const Color(0xFFFFB27A) : const Color(0xFF9A3412);
+    return Container(
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: dark ? const Color(0xFF1A110A) : const Color(0xFFFFF7ED),
+        border: Border.all(
+            color: dark ? const Color(0xFF3A2414) : const Color(0xFFFED7AA)),
+        borderRadius: BorderRadius.circular(14),
+      ),
+      child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Icon(Icons.info_outline_rounded, size: 18, color: fg),
+        const SizedBox(width: 8),
+        Expanded(
+            child: Text(text,
+                style: TextStyle(fontSize: 12.5, color: fg, height: 1.4))),
+      ]),
+    );
+  }
 }
 
 class _RouteEnd extends StatelessWidget {

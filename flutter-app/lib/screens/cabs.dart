@@ -118,9 +118,8 @@ class _CarCard extends StatelessWidget {
           child: c['photoUrl'] != null
               ? AnyImage('${c['photoUrl']}')
               : Container(
-                  decoration: const BoxDecoration(
-                      gradient: LinearGradient(
-                          colors: [Color(0xFF0F3D2E), Color(0xFF16A34A)])),
+                  decoration: BoxDecoration(
+                      gradient: LinearGradient(colors: context.c.heroGradient)),
                   child: const Icon(Icons.directions_car_filled_rounded,
                       color: Colors.white, size: 64),
                 ),
@@ -478,7 +477,10 @@ class _CabBookingsScreenState extends State<CabBookingsScreen> {
                                 width: double.infinity,
                                 padding: const EdgeInsets.all(12),
                                 decoration: BoxDecoration(
-                                    color: Brand.green.withAlpha(24),
+                                    color: Theme.of(context)
+                                        .colorScheme
+                                        .primary
+                                        .withAlpha(24),
                                     borderRadius: BorderRadius.circular(14)),
                                 child: Column(children: [
                                   Text('${b['otp']}',

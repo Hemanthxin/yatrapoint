@@ -760,9 +760,10 @@ class _AddPlacesTabState extends State<_AddPlacesTab> {
               if (p['district'] != null) '${p['district']}',
             ],
             trailing: suggested.contains(p['id'])
-                ? const Padding(
+                ? Padding(
                     padding: EdgeInsets.all(8),
-                    child: Icon(Icons.check_circle_rounded, color: Brand.green))
+                    child: Icon(Icons.check_circle_rounded,
+                        color: Theme.of(context).colorScheme.primary))
                 : IconButton.filledTonal(
                     tooltip: 'Suggest',
                     onPressed: _adding.contains(p['id'])

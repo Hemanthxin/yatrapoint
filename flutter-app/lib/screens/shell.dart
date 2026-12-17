@@ -3,6 +3,8 @@ import 'dart:ui' show ImageFilter;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../theme.dart';
+
 import 'destinations.dart';
 import 'home.dart';
 import 'planner.dart';
@@ -120,12 +122,12 @@ class _Dock extends StatelessWidget {
                         child: Container(
                           decoration: BoxDecoration(
                             color: dark
-                                ? const Color(0xD916211B)
+                                ? const Color(0xE60A0A0A)
                                 : const Color(0xE6FFFFFF),
                             borderRadius: BorderRadius.circular(28),
                             border: Border.all(
                                 color: dark
-                                    ? const Color(0x33FFFFFF)
+                                    ? const Color(0xFF262626)
                                     : const Color(0x99FFFFFF)),
                           ),
                           padding: const EdgeInsets.symmetric(horizontal: 8),
@@ -261,9 +263,14 @@ class _PlanButtonState extends State<_PlanButton>
   @override
   Widget build(BuildContext context) {
     final ring = Theme.of(context).scaffoldBackgroundColor;
-    final label = Theme.of(context).brightness == Brightness.dark
-        ? const Color(0xFF4ADE80)
-        : const Color(0xFF047857);
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    final label = dark ? context.c.terra : const Color(0xFF047857);
+    // Green on Light; the orange accent on the black Dark theme.
+    final gradient = dark
+        ? [context.c.terra, const Color(0xFFD9692E)]
+        : const [Color(0xFF10B981), Color(0xFF16A34A)];
+    final glow = dark ? context.c.terra : const Color(0xFF10B981);
+    final iconColor = dark ? Colors.black : Colors.white;
     return Semantics(
       button: true,
       label: 'Plan a trip',
@@ -286,16 +293,15 @@ class _PlanButtonState extends State<_PlanButton>
                 height: 64,
                 decoration: BoxDecoration(
                   shape: BoxShape.circle,
-                  gradient: const LinearGradient(
+                  gradient: LinearGradient(
                     begin: Alignment.topLeft,
                     end: Alignment.bottomRight,
-                    colors: [Color(0xFF10B981), Color(0xFF16A34A)],
+                    colors: gradient,
                   ),
                   border: Border.all(color: ring, width: 5),
                   boxShadow: [
                     BoxShadow(
-                      color: const Color(0xFF10B981)
-                          .withAlpha((70 + 70 * _glow.value).round()),
+                      color: glow.withAlpha((70 + 70 * _glow.value).round()),
                       blurRadius: 14 + 12 * _glow.value,
                       offset: const Offset(0, 6),
                     ),
@@ -304,8 +310,8 @@ class _PlanButtonState extends State<_PlanButton>
                 child: child,
               ),
             ),
-            child: const Icon(Icons.account_balance_wallet_rounded,
-                color: Colors.white, size: 24),
+            child: Icon(Icons.account_balance_wallet_rounded,
+                color: iconColor, size: 24),
           ),
           const SizedBox(height: 2),
           Text('Plan',

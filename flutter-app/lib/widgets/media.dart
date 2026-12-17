@@ -10,7 +10,6 @@ import 'package:path_provider/path_provider.dart';
 import 'package:video_player/video_player.dart';
 
 import '../config.dart';
-import '../theme.dart';
 
 /// Makes a stored media reference loadable: site-relative paths get the
 /// server's address. Data URLs and full URLs are returned unchanged.
@@ -112,11 +111,11 @@ class UserAvatar extends StatelessWidget {
         height: size,
         child: image == null || image!.isEmpty
             ? Container(
-                color: Brand.green.withAlpha(36),
+                color: Theme.of(context).colorScheme.primary.withAlpha(36),
                 alignment: Alignment.center,
                 child: Text(initial,
                     style: TextStyle(
-                        color: Brand.green,
+                        color: Theme.of(context).colorScheme.primary,
                         fontWeight: FontWeight.w800,
                         fontSize: size * 0.42)),
               )

@@ -195,9 +195,9 @@ class _CommunityCard extends StatelessWidget {
             child: c['coverImage'] != null
                 ? AnyImage('${c['coverImage']}')
                 : Container(
-                    decoration: const BoxDecoration(
-                        gradient: LinearGradient(
-                            colors: [Color(0xFF10B981), Color(0xFF0D9488)])),
+                    decoration: BoxDecoration(
+                        gradient:
+                            LinearGradient(colors: context.c.heroGradient)),
                     child: const Icon(Icons.groups_rounded,
                         color: Colors.white, size: 36),
                   ),
@@ -278,9 +278,9 @@ class _CommunityDetailScreenState extends State<CommunityDetailScreen> {
             child: c['coverImage'] != null
                 ? AnyImage('${c['coverImage']}')
                 : Container(
-                    decoration: const BoxDecoration(
-                        gradient: LinearGradient(
-                            colors: [Color(0xFF10B981), Color(0xFF0D9488)])),
+                    decoration: BoxDecoration(
+                        gradient:
+                            LinearGradient(colors: context.c.heroGradient)),
                     child: const Icon(Icons.groups_rounded,
                         color: Colors.white, size: 56),
                   ),
@@ -345,8 +345,8 @@ class _CommunityDetailScreenState extends State<CommunityDetailScreen> {
                             Row(mainAxisSize: MainAxisSize.min, children: [
                           IconButton(
                             tooltip: 'Approve',
-                            icon: const Icon(Icons.check_circle_rounded,
-                                color: Brand.green),
+                            icon: Icon(Icons.check_circle_rounded,
+                                color: Theme.of(context).colorScheme.primary),
                             onPressed: () => _act(
                                 'communities.approveJoinRequest',
                                 [c['id'], r['userId']],

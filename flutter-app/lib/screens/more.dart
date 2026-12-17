@@ -6,6 +6,7 @@ import '../api/api.dart';
 import '../config.dart';
 import '../state/auth.dart';
 import '../state/cart.dart';
+import '../state/theme_mode.dart';
 import '../theme.dart';
 import '../util.dart';
 import '../widgets/common.dart';
@@ -192,6 +193,8 @@ class MoreScreen extends StatelessWidget {
                 ),
               ),
             ),
+            const SizedBox(height: 12),
+            const AppearanceCard(),
             for (final (title, items) in sections) ...[
               Padding(
                 padding: const EdgeInsets.fromLTRB(4, 22, 4, 10),
@@ -687,6 +690,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
     return Scaffold(
       appBar: AppBar(title: const Text('Settings')),
       body: ListView(padding: const EdgeInsets.all(16), children: [
+        const AppearanceCard(),
+        const SizedBox(height: 12),
         if (user != null) ...[
           Card(
             child: Column(children: [
@@ -830,4 +835,55 @@ class _TripHistoryScreenState extends State<TripHistoryScreen> {
                 ),
         ),
       );
+}
+
+/// Light / Dark choice. Light is the default; Dark is pure black for OLED screens.
+class AppearanceCard extends StatelessWidget {
+  const AppearanceCard({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = context.watch<ThemeController>();
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(14),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Row(children: [
+            Icon(
+                theme.isDark
+                    ? Icons.dark_mode_rounded
+                    : Icons.light_mode_rounded,
+                color: Theme.of(context).colorScheme.primary),
+            const SizedBox(width: 10),
+            Text('Appearance', style: Theme.of(context).textTheme.titleMedium),
+          ]),
+          const SizedBox(height: 12),
+          SizedBox(
+            width: double.infinity,
+            child: SegmentedButton<bool>(
+              showSelectedIcon: false,
+              segments: const [
+                ButtonSegment(
+                    value: false,
+                    icon: Icon(Icons.light_mode_outlined),
+                    label: Text('Light')),
+                ButtonSegment(
+                    value: true,
+                    icon: Icon(Icons.dark_mode_outlined),
+                    label: Text('Dark')),
+              ],
+              selected: {theme.isDark},
+              onSelectionChanged: (s) => theme.setDark(s.first),
+            ),
+          ),
+          const SizedBox(height: 8),
+          Text(
+              theme.isDark
+                  ? 'Pure black, easy on the eyes and OLED battery.'
+                  : 'Bright and clean. The default.',
+              style: const TextStyle(fontSize: 12.5, color: Brand.muted)),
+        ]),
+      ),
+    );
+  }
 }

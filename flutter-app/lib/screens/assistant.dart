@@ -107,8 +107,9 @@ class _AssistantScreenState extends State<AssistantScreen> {
     final scheme = Theme.of(context).colorScheme;
     return Scaffold(
       appBar: AppBar(
-        title: const Row(children: [
-          Icon(Icons.explore_rounded, color: Brand.green),
+        title: Row(children: [
+          Icon(Icons.explore_rounded,
+              color: Theme.of(context).colorScheme.primary),
           SizedBox(width: 8),
           Text('Ask Pip'),
         ]),
@@ -142,8 +143,9 @@ class _AssistantScreenState extends State<AssistantScreen> {
                     padding: const EdgeInsets.all(24),
                     children: [
                       const SizedBox(height: 24),
-                      const Icon(Icons.auto_awesome,
-                          size: 48, color: Brand.green),
+                      Icon(Icons.auto_awesome,
+                          size: 48,
+                          color: Theme.of(context).colorScheme.primary),
                       const SizedBox(height: 12),
                       Text('Hi, I\'m Pip',
                           textAlign: TextAlign.center,

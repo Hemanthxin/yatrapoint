@@ -152,8 +152,8 @@ class _LiveTripScreenState extends State<LiveTripScreen> {
         Container(
           padding: const EdgeInsets.all(18),
           decoration: BoxDecoration(
-            gradient: const LinearGradient(
-                colors: [Color(0xFF0F3D2E), Color(0xFF16A34A)],
+            gradient: LinearGradient(
+                colors: context.c.heroGradient,
                 begin: Alignment.topLeft,
                 end: Alignment.bottomRight),
             borderRadius: BorderRadius.circular(24),
@@ -251,7 +251,7 @@ class _LiveTripScreenState extends State<LiveTripScreen> {
             contentPadding: EdgeInsets.zero,
             leading: CircleAvatar(
               backgroundColor: _reached.contains(i)
-                  ? Brand.green
+                  ? Theme.of(context).colorScheme.primary
                   : i == _next
                       ? Brand.amber
                       : Theme.of(context).colorScheme.surfaceContainerHighest,

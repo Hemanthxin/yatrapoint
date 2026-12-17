@@ -20,22 +20,33 @@ Future<bool> requireSignIn(BuildContext context,
 
 // Colours taken from the website's mobile login (Tailwind palette).
 class _C {
-  static const bg = Color(0xFFF6F1E7);
-  static const slate900 = Color(0xFF0F172A);
-  static const slate700 = Color(0xFF334155);
-  static const slate600 = Color(0xFF475569);
-  static const slate500 = Color(0xFF64748B);
-  static const slate400 = Color(0xFF94A3B8);
-  static const slate300 = Color(0xFFCBD5E1);
-  static const slate200 = Color(0xFFE2E8F0);
-  static const emerald50 = Color(0xFFECFDF5);
-  static const emerald400 = Color(0xFF34D399);
-  static const emerald600 = Color(0xFF059669);
-  static const emerald700 = Color(0xFF047857);
-  static const red = Color(0xFFE14434);
-  static const rose50 = Color(0xFFFFF1F2);
-  static const rose200 = Color(0xFFFECDD3);
-  static const rose700 = Color(0xFFBE123C);
+  /// Set from the app theme at the top of the login screen's build.
+  static bool dark = false;
+  static Color _p(int light, int darkValue) => Color(dark ? darkValue : light);
+
+  static Color get bg => _p(0xFFF6F1E7, 0xFF000000);
+  static Color get surface => _p(0xFFFFFFFF, 0xFF0D0D0D);
+  static Color get slate900 => _p(0xFF0F172A, 0xFFF4F4F4);
+  static Color get slate700 => _p(0xFF334155, 0xFFD0D0D0);
+  static Color get slate600 => _p(0xFF475569, 0xFFB8B8B8);
+  static Color get slate500 => _p(0xFF64748B, 0xFF9A9A9A);
+  static Color get slate400 => _p(0xFF94A3B8, 0xFF7A7A7A);
+  static Color get slate300 => _p(0xFFCBD5E1, 0xFF4A4A4A);
+  static Color get slate200 => _p(0xFFE2E8F0, 0xFF262626);
+  // The accent: green on Light, the orange accent on the black Dark theme.
+  static Color get emerald50 => _p(0xFFECFDF5, 0xFF1E130B);
+  static Color get emerald400 => _p(0xFF34D399, 0xFFF08A52);
+  static Color get emerald600 => _p(0xFF059669, 0xFFF08A52);
+  static Color get emerald700 => _p(0xFF047857, 0xFFF2A06E);
+  static Color get onAccent => dark ? Colors.black : Colors.white;
+  static Color get ring =>
+      dark ? const Color(0x2EF08A52) : const Color(0x2E10B981);
+  static Color get buttonShadow =>
+      dark ? const Color(0x4DF08A52) : const Color(0x4D059669);
+  static Color get red => _p(0xFFE14434, 0xFFFF6A57);
+  static Color get rose50 => _p(0xFFFFF1F2, 0xFF2A0F14);
+  static Color get rose200 => _p(0xFFFECDD3, 0xFF5C1F2A);
+  static Color get rose700 => _p(0xFFBE123C, 0xFFFF8FA3);
 }
 
 String _digits(String v) {
@@ -152,13 +163,14 @@ class _LoginScreenState extends State<LoginScreen>
   @override
   Widget build(BuildContext context) {
     final canPop = Navigator.of(context).canPop();
+    _C.dark = Theme.of(context).brightness == Brightness.dark;
     final top = MediaQuery.paddingOf(context).top;
 
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: SystemUiOverlayStyle.light,
       child: Theme(
-        // This screen always uses the light web look, like saafera.com.
-        data: buildTheme(Brightness.light),
+        // Follows the app theme: the website's light look, or pure black.
+        data: Theme.of(context),
         child: Scaffold(
           backgroundColor: _C.bg,
           body: ListView(
@@ -189,7 +201,7 @@ class _LoginScreenState extends State<LoginScreen>
                           ),
                         ),
                       ),
-                      const Positioned(
+                      Positioned(
                         left: 0,
                         right: 0,
                         bottom: 0,
@@ -199,7 +211,7 @@ class _LoginScreenState extends State<LoginScreen>
                             gradient: LinearGradient(
                               begin: Alignment.bottomCenter,
                               end: Alignment.topCenter,
-                              colors: [_C.bg, Color(0x00F6F1E7)],
+                              colors: [_C.bg, _C.bg.withAlpha(0)],
                             ),
                           ),
                         ),
@@ -254,11 +266,11 @@ class _LoginScreenState extends State<LoginScreen>
                         child: Row(mainAxisSize: MainAxisSize.min, children: [
                           Transform.rotate(
                             angle: -0.31,
-                            child: const Icon(Icons.flight_rounded,
+                            child: Icon(Icons.flight_rounded,
                                 size: 14, color: _C.emerald700),
                           ),
                           const SizedBox(width: 6),
-                          const Text('Your journey starts here',
+                          Text('Your journey starts here',
                               style: TextStyle(
                                   fontSize: 12,
                                   fontWeight: FontWeight.w700,
@@ -287,7 +299,7 @@ class _LoginScreenState extends State<LoginScreen>
                     _Reveal(
                       anim: _seg(0.7, 1),
                       slideY: 8,
-                      child: const SizedBox(
+                      child: SizedBox(
                         width: 272,
                         child: Text(
                           'Smart itineraries, real budgets and unforgettable experiences.',
@@ -312,8 +324,8 @@ class _LoginScreenState extends State<LoginScreen>
                   padding: const EdgeInsets.fromLTRB(24, 28, 24, 40),
                   constraints: BoxConstraints(
                       minHeight: MediaQuery.sizeOf(context).height * 0.55),
-                  decoration: const BoxDecoration(
-                    color: Colors.white,
+                  decoration: BoxDecoration(
+                    color: _C.surface,
                     borderRadius:
                         BorderRadius.vertical(top: Radius.circular(36)),
                     boxShadow: [
@@ -340,7 +352,7 @@ class _LoginScreenState extends State<LoginScreen>
       children: [
         Text(
           _signup ? 'Create account ✨' : 'Welcome back! 👋',
-          style: const TextStyle(
+          style: TextStyle(
               fontFamily: Brand.serif,
               fontSize: 24,
               fontWeight: FontWeight.w700,
@@ -353,7 +365,7 @@ class _LoginScreenState extends State<LoginScreen>
               (_signup
                   ? 'Join and start planning in seconds'
                   : 'Log in to continue your adventure'),
-          style: const TextStyle(fontSize: 14, color: _C.slate500),
+          style: TextStyle(fontSize: 14, color: _C.slate500),
         ),
         const SizedBox(height: 20),
         Row(children: [
@@ -425,7 +437,7 @@ class _LoginScreenState extends State<LoginScreen>
                 child: Row(mainAxisSize: MainAxisSize.min, children: [
                   _Check(on: _remember, size: 20),
                   const SizedBox(width: 8),
-                  const Text('Remember me',
+                  Text('Remember me',
                       style: TextStyle(
                           fontSize: 14,
                           fontWeight: FontWeight.w500,
@@ -463,7 +475,7 @@ class _LoginScreenState extends State<LoginScreen>
               borderRadius: BorderRadius.circular(12),
             ),
             child: Text(_error!,
-                style: const TextStyle(
+                style: TextStyle(
                     fontSize: 12,
                     fontWeight: FontWeight.w500,
                     color: _C.rose700)),
@@ -479,7 +491,7 @@ class _LoginScreenState extends State<LoginScreen>
           onTap: _submit,
         ),
         const SizedBox(height: 20),
-        const Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+        Row(mainAxisAlignment: MainAxisAlignment.center, children: [
           Icon(Icons.verified_user_outlined, size: 14, color: _C.emerald600),
           SizedBox(width: 6),
           Text('Your data is safe with us',
@@ -491,7 +503,7 @@ class _LoginScreenState extends State<LoginScreen>
             child: TextButton(
               onPressed: () => context.read<AuthState>().continueAsGuest(),
               style: TextButton.styleFrom(foregroundColor: _C.slate500),
-              child: const Text('Browse as guest',
+              child: Text('Browse as guest',
                   style: TextStyle(
                       fontSize: 13,
                       decoration: TextDecoration.underline,
@@ -564,18 +576,18 @@ class _Collapse extends StatelessWidget {
   Widget build(BuildContext context) {
     return AnimatedSize(
       duration: const Duration(milliseconds: 250),
-      curve: const Cubic(0.16, 1, 0.3, 1),
+      curve: Cubic(0.16, 1, 0.3, 1),
       alignment: Alignment.topCenter,
       child: AnimatedOpacity(
         opacity: show ? 1 : 0,
-        duration: const Duration(milliseconds: 200),
+        duration: Duration(milliseconds: 200),
         child: show
             ? Padding(
                 padding: below
-                    ? const EdgeInsets.only(bottom: 12)
-                    : const EdgeInsets.only(top: 12),
+                    ? EdgeInsets.only(bottom: 12)
+                    : EdgeInsets.only(top: 12),
                 child: child)
-            : const SizedBox(width: double.infinity),
+            : SizedBox(width: double.infinity),
       ),
     );
   }
@@ -635,12 +647,12 @@ class _ToggleBtn extends StatelessWidget {
     return GestureDetector(
       onTap: onTap,
       child: AnimatedContainer(
-        duration: const Duration(milliseconds: 220),
+        duration: Duration(milliseconds: 220),
         curve: Curves.easeOut,
-        padding: const EdgeInsets.symmetric(vertical: 12),
+        padding: EdgeInsets.symmetric(vertical: 12),
         alignment: Alignment.center,
         decoration: BoxDecoration(
-          color: active ? _C.emerald50 : Colors.white,
+          color: active ? _C.emerald50 : _C.surface,
           border: Border.all(color: active ? _C.emerald600 : _C.slate200),
           borderRadius: BorderRadius.circular(16),
         ),
@@ -681,29 +693,27 @@ class _FieldBoxState extends State<_FieldBox> {
   Widget build(BuildContext context) {
     final on = _focus.hasFocus;
     return AnimatedContainer(
-      duration: const Duration(milliseconds: 150),
+      duration: Duration(milliseconds: 150),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: _C.surface,
         borderRadius: BorderRadius.circular(16),
         border: Border.all(color: on ? _C.emerald400 : _C.slate200),
-        boxShadow: on
-            ? const [BoxShadow(color: Color(0x2E10B981), spreadRadius: 4)]
-            : null,
+        boxShadow: on ? [BoxShadow(color: _C.ring, spreadRadius: 4)] : null,
       ),
       child: widget.builder(_focus),
     );
   }
 }
 
-const _inputDecoration = InputDecoration(
-  isDense: true,
-  filled: false,
-  border: InputBorder.none,
-  enabledBorder: InputBorder.none,
-  focusedBorder: InputBorder.none,
-  contentPadding: EdgeInsets.symmetric(vertical: 15),
-  hintStyle: TextStyle(color: _C.slate400, fontSize: 14),
-);
+InputDecoration get _inputDecoration => InputDecoration(
+      isDense: true,
+      filled: false,
+      border: InputBorder.none,
+      enabledBorder: InputBorder.none,
+      focusedBorder: InputBorder.none,
+      contentPadding: EdgeInsets.symmetric(vertical: 15),
+      hintStyle: TextStyle(color: _C.slate400, fontSize: 14),
+    );
 
 class _Field extends StatelessWidget {
   const _Field({
@@ -729,9 +739,9 @@ class _Field extends StatelessWidget {
   Widget build(BuildContext context) {
     return _FieldBox(
       builder: (focus) => Row(children: [
-        const SizedBox(width: 14),
+        SizedBox(width: 14),
         Icon(icon, size: 17, color: _C.slate400),
-        const SizedBox(width: 12),
+        SizedBox(width: 12),
         Expanded(
           child: TextField(
             controller: controller,
@@ -741,11 +751,11 @@ class _Field extends StatelessWidget {
                 capitalize ? TextCapitalization.words : TextCapitalization.none,
             autofillHints: autofill == null ? null : [autofill!],
             onSubmitted: onSubmitted,
-            style: const TextStyle(fontSize: 14, color: _C.slate900),
+            style: TextStyle(fontSize: 14, color: _C.slate900),
             decoration: _inputDecoration.copyWith(hintText: hint),
           ),
         ),
-        trailing ?? const SizedBox(width: 12),
+        trailing ?? SizedBox(width: 12),
       ]),
     );
   }
@@ -760,11 +770,11 @@ class _PhoneField extends StatelessWidget {
     return _FieldBox(
       builder: (focus) => Row(children: [
         Container(
-          margin: const EdgeInsets.only(left: 12),
-          padding: const EdgeInsets.only(right: 10),
-          decoration: const BoxDecoration(
+          margin: EdgeInsets.only(left: 12),
+          padding: EdgeInsets.only(right: 10),
+          decoration: BoxDecoration(
               border: Border(right: BorderSide(color: _C.slate200))),
-          child: const Row(children: [
+          child: Row(children: [
             Text('🇮🇳', style: TextStyle(fontSize: 16)),
             SizedBox(width: 4),
             Text('+91',
@@ -774,13 +784,13 @@ class _PhoneField extends StatelessWidget {
                     color: _C.slate700)),
           ]),
         ),
-        const SizedBox(width: 8),
+        SizedBox(width: 8),
         Expanded(
           child: TextField(
             controller: controller,
             focusNode: focus,
             keyboardType: TextInputType.phone,
-            autofillHints: const [AutofillHints.telephoneNumberNational],
+            autofillHints: [AutofillHints.telephoneNumberNational],
             inputFormatters: [
               TextInputFormatter.withFunction((_, v) {
                 final d = _digits(v.text);
@@ -789,12 +799,12 @@ class _PhoneField extends StatelessWidget {
                     selection: TextSelection.collapsed(offset: d.length));
               }),
             ],
-            style: const TextStyle(fontSize: 14, color: _C.slate900),
+            style: TextStyle(fontSize: 14, color: _C.slate900),
             decoration:
                 _inputDecoration.copyWith(hintText: 'Enter mobile number'),
           ),
         ),
-        const Padding(
+        Padding(
           padding: EdgeInsets.only(right: 12),
           child: Icon(Icons.smartphone_rounded, size: 17, color: _C.emerald600),
         ),
@@ -810,16 +820,16 @@ class _Check extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => AnimatedContainer(
-        duration: const Duration(milliseconds: 150),
+        duration: Duration(milliseconds: 150),
         width: size,
         height: size,
         decoration: BoxDecoration(
-          color: on ? _C.emerald600 : Colors.white,
+          color: on ? _C.emerald600 : _C.surface,
           border: Border.all(color: on ? _C.emerald600 : _C.slate300),
           borderRadius: BorderRadius.circular(size * 0.3),
         ),
         child: on
-            ? Icon(Icons.check_rounded, size: size * 0.72, color: Colors.white)
+            ? Icon(Icons.check_rounded, size: size * 0.72, color: _C.onAccent)
             : null,
       );
 }
@@ -840,13 +850,13 @@ class _Consent extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    const base = TextStyle(fontSize: 12, height: 1.45, color: _C.slate500);
+    final base = TextStyle(fontSize: 12, height: 1.45, color: _C.slate500);
     return InkWell(
       onTap: onTap,
       borderRadius: BorderRadius.circular(8),
       child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Padding(padding: const EdgeInsets.only(top: 1), child: _Check(on: on)),
-        const SizedBox(width: 10),
+        Padding(padding: EdgeInsets.only(top: 1), child: _Check(on: on)),
+        SizedBox(width: 10),
         Expanded(
           child: Wrap(children: [
             Text(before, style: base),
@@ -901,26 +911,24 @@ class _SubmitButtonState extends State<_SubmitButton> {
           child: Container(
             padding: const EdgeInsets.symmetric(vertical: 16),
             decoration: BoxDecoration(
-              gradient:
-                  const LinearGradient(colors: [_C.emerald600, _C.emerald700]),
+              gradient: LinearGradient(colors: [_C.emerald600, _C.emerald700]),
               borderRadius: BorderRadius.circular(16),
-              boxShadow: const [
+              boxShadow: [
                 BoxShadow(
-                    color: Color(0x4D059669),
+                    color: _C.buttonShadow,
                     blurRadius: 16,
-                    offset: Offset(0, 8))
+                    offset: const Offset(0, 8))
               ],
             ),
             child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
               Text(widget.label,
-                  style: const TextStyle(
+                  style: TextStyle(
                       fontSize: 14,
                       fontWeight: FontWeight.w700,
-                      color: Colors.white)),
+                      color: _C.onAccent)),
               if (widget.showArrow) ...[
                 const SizedBox(width: 8),
-                const Icon(Icons.arrow_forward_rounded,
-                    size: 17, color: Colors.white),
+                Icon(Icons.arrow_forward_rounded, size: 17, color: _C.onAccent),
               ],
             ]),
           ),

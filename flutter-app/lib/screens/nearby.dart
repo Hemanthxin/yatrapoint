@@ -286,7 +286,8 @@ class NearTile extends StatelessWidget {
                     width: 76,
                     height: 76,
                     decoration: BoxDecoration(
-                        color: Brand.green.withAlpha(26),
+                        color:
+                            Theme.of(context).colorScheme.primary.withAlpha(26),
                         borderRadius: BorderRadius.circular(12)),
                     child: Icon(Icons.place_rounded,
                         color: Theme.of(context).colorScheme.primary, size: 30),

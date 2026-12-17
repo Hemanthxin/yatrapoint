@@ -232,7 +232,7 @@ class TripStory extends StatelessWidget {
         }(),
       ],
       Card(
-        color: Brand.green.withAlpha(24),
+        color: Theme.of(context).colorScheme.primary.withAlpha(24),
         child: Padding(
           padding: const EdgeInsets.all(16),
           child: Text(

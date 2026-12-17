@@ -28,10 +28,21 @@ const _budgets = <int>[1000, 2000, 3000, 5000];
 
 class DestinationsScreen extends StatefulWidget {
   const DestinationsScreen(
-      {super.key, this.category, this.hidden = false, this.title});
+      {super.key,
+      this.category,
+      this.hidden = false,
+      this.title,
+      this.initialQuery,
+      this.initialState});
   final String? category;
   final bool hidden;
   final String? title;
+
+  /// Opens with this text already searched (the dashboard search box).
+  final String? initialQuery;
+
+  /// Opens filtered to this state (the dashboard's "Popular in Karnataka").
+  final String? initialState;
 
   @override
   State<DestinationsScreen> createState() => _DestinationsScreenState();
@@ -58,6 +69,8 @@ class _DestinationsScreenState extends State<DestinationsScreen> {
   void initState() {
     super.initState();
     _category = widget.category;
+    _state = widget.initialState;
+    _search.text = widget.initialQuery ?? '';
     _scroll.addListener(() {
       if (_scroll.position.pixels > _scroll.position.maxScrollExtent - 600) {
         _loadMore();
@@ -795,9 +808,9 @@ class _NearbyBanner extends StatelessWidget {
         child: InkWell(
           onTap: () => push(context, const LiveNearbyScreen()),
           child: Ink(
-            decoration: const BoxDecoration(
+            decoration: BoxDecoration(
               gradient: LinearGradient(
-                  colors: [Color(0xFF0F3D2E), Color(0xFF16A34A)],
+                  colors: context.c.heroGradient,
                   begin: Alignment.topLeft,
                   end: Alignment.bottomRight),
             ),

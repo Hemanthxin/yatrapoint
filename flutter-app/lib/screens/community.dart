@@ -488,9 +488,9 @@ class _StoryViewerState extends State<StoryViewer> {
                         : AnyImage('${media.first['url']}', fit: BoxFit.contain)
                   else
                     Container(
-                      decoration: const BoxDecoration(
+                      decoration: BoxDecoration(
                         gradient: LinearGradient(
-                            colors: [Color(0xFF0F3D2E), Color(0xFF16A34A)],
+                            colors: context.c.heroGradient,
                             begin: Alignment.topLeft,
                             end: Alignment.bottomRight),
                       ),
