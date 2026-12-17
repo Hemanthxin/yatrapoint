@@ -64,6 +64,13 @@ class AnyImage extends StatelessWidget {
       child: Icon(Icons.image_outlined,
           color: Theme.of(context).colorScheme.outline),
     );
+    // Decode at the size it is shown, not the full photo: far less memory and
+    // much faster scrolling.
+    final dpr = MediaQuery.devicePixelRatioOf(context);
+    final screenW = MediaQuery.sizeOf(context).width;
+    final cacheW = (((width != null && width!.isFinite) ? width! : screenW) * dpr)
+        .round()
+        .clamp(120, 1100);
     Widget img;
     if (url == null) {
       img = ph;
@@ -72,6 +79,7 @@ class AnyImage extends StatelessWidget {
       img = bytes == null
           ? ph
           : Image.memory(bytes,
+              cacheWidth: cacheW,
               fit: fit,
               width: width,
               height: height,
@@ -80,6 +88,9 @@ class AnyImage extends StatelessWidget {
     } else {
       img = CachedNetworkImage(
         imageUrl: url,
+        memCacheWidth: cacheW,
+        fadeInDuration: const Duration(milliseconds: 120),
+        fadeOutDuration: Duration.zero,
         fit: fit,
         width: width,
         height: height,

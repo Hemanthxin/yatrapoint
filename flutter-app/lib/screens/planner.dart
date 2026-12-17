@@ -22,6 +22,8 @@ void showPlanChooser(BuildContext context) {
     context: context,
     showDragHandle: true,
     useRootNavigator: true,
+    isScrollControlled: true,
+    useSafeArea: true,
     builder: (sheet) {
       void go(Widget screen) {
         Navigator.of(sheet).pop();
@@ -29,8 +31,8 @@ void showPlanChooser(BuildContext context) {
       }
 
       return SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.fromLTRB(16, 0, 16, 20),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -149,11 +151,11 @@ class _ChooserOption extends StatelessWidget {
                             fontWeight: FontWeight.w800, fontSize: 14.5)),
                     const SizedBox(height: 2),
                     Text(subtitle,
-                        style: const TextStyle(
-                            fontSize: 12.5, color: Brand.muted, height: 1.4)),
+                        style: TextStyle(
+                            fontSize: 12.5, color: context.c.muted, height: 1.4)),
                   ]),
             ),
-            const Icon(Icons.chevron_right_rounded, color: Brand.muted),
+            Icon(Icons.chevron_right_rounded, color: context.c.muted),
           ]),
         ),
       ),
