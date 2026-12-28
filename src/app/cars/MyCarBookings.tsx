@@ -3,6 +3,7 @@
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { CalendarDays, CarFront, MapPin, Phone, Users } from "lucide-react";
+import { PriceBreakdown, type PriceLine } from "@/components/app/carbooking/PriceBreakdown";
 
 interface Row {
   id: string;
@@ -22,6 +23,7 @@ interface Row {
   driverPhone: string | null;
   vehicleNo: string | null;
   finalFare: number | null;
+  breakdown: PriceLine[];
 }
 
 const LABEL: Record<Row["status"], [string, string]> = {
@@ -91,6 +93,15 @@ export function MyCarBookings({ bookings }: { bookings: Row[] }) {
                   </a>
                 )}
               </div>
+            )}
+            {b.breakdown?.length > 0 && (
+              <details className="group mt-3">
+                <summary className="cursor-pointer list-none text-sm font-bold text-orange-700">
+                  Price details <span className="inline-block transition group-open:rotate-180">▾</span>
+                </summary>
+                <PriceBreakdown lines={b.breakdown} total={b.fareEstimate} className="mt-2" />
+                {b.finalFare ? <p className="mt-1 text-xs text-slate-500">Final amount after the trip: {inr(b.finalFare)}</p> : null}
+              </details>
             )}
             <div className="mt-3 flex items-end justify-between gap-3 border-t border-slate-100 pt-3">
               <div>

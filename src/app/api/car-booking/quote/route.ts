@@ -28,7 +28,7 @@ export async function POST(req: Request) {
   const quotes = await quoteTrip({ km: facts.km, days: facts.days, hours: facts.hours, passengers, pickupTime });
   return ok({
     trip: { title: facts.title, summary: facts.summary, days: facts.days, km: Math.round(facts.km), passengers, startDate: facts.startDate ?? null, pickup: facts.pickup ?? null },
-    cars: quotes.map(({ breakdown: _b, ...q }) => q),
+    cars: quotes,
     terms: TERMS,
   });
 }

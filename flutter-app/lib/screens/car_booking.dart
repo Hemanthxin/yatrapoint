@@ -246,11 +246,13 @@ class _BookCarSheetState extends State<_BookCarSheet> {
               const Padding(padding: EdgeInsets.all(24), child: Center(child: CircularProgressIndicator()))
             else
               for (final car in cars) _CarTile(car: car, selected: car['carType'] == _car, pax: _pax, onTap: () => setState(() => _car = car['carType'] as String)),
-            if (chosen != null)
+            if (chosen != null) ...[
               Padding(
-                padding: const EdgeInsets.only(top: 2),
-                child: Text('${chosen['covers']}. Toll, permit and parking extra.', style: TextStyle(fontSize: 12, color: c.muted)),
+                padding: const EdgeInsets.only(top: 4, bottom: 6),
+                child: Text('${chosen['label']}: ${'${chosen['covers']}'.toLowerCase()}', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: c.muted)),
               ),
+              PriceBreakdown(lines: _maps(chosen['breakdown']), total: _int(chosen['total']), saved: _savedOf(chosen)),
+            ],
             label('Passengers', Icons.people_outline_rounded),
             Row(children: [
               IconButton.outlined(onPressed: _pax > 1 ? () { setState(() => _pax--); _load(); } : null, icon: const Icon(Icons.remove_rounded)),
@@ -385,6 +387,46 @@ class _CarTile extends StatelessWidget {
     );
   }
 }
+
+/// How a car total is made up. Lines carry amounts only, never a per-km rate.
+class PriceBreakdown extends StatelessWidget {
+  const PriceBreakdown({super.key, required this.lines, required this.total, this.saved});
+  final List<Map<String, dynamic>> lines;
+  final int total;
+  final int? saved;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.c;
+    Widget row(String k, String v, {bool bold = false, Color? color}) => Padding(
+          padding: const EdgeInsets.symmetric(vertical: 2.5),
+          child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Expanded(child: Text(k, style: TextStyle(fontSize: 13, color: color ?? (bold ? c.ink : c.soft), fontWeight: bold ? FontWeight.w800 : FontWeight.w500))),
+            const SizedBox(width: 10),
+            Text(v, style: TextStyle(fontSize: 13, color: color ?? c.ink, fontWeight: bold ? FontWeight.w800 : FontWeight.w600)),
+          ]),
+        );
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(color: c.cream, borderRadius: BorderRadius.circular(14), border: Border.all(color: c.line)),
+      child: Column(children: [
+        for (final l in lines) row('${l['label']}', rupees(_int(l['amount']))),
+        row('Toll, permit & parking', 'at actuals', color: c.muted),
+        Divider(height: 12, color: c.line),
+        row('Total', rupees(total), bold: true),
+        if (saved != null && saved! > 0)
+          Align(
+            alignment: Alignment.centerLeft,
+            child: Text('You save ${rupees(saved)} compared with usual cab prices',
+                style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w800, color: Color(0xFF059669))),
+          ),
+      ]),
+    );
+  }
+}
+
+int? _savedOf(Map<String, dynamic> m) => m['saved'] is num ? (m['saved'] as num).round() : null;
 
 // ───────────────────────────── Celebration ─────────────────────────────
 
@@ -597,6 +639,7 @@ class CarPackagesCard extends StatefulWidget {
 
 class _CarPackagesCardState extends State<CarPackagesCard> {
   Map<String, dynamic>? _q;
+  String? _open;
 
   @override
   void initState() {
@@ -655,25 +698,54 @@ class _CarPackagesCardState extends State<CarPackagesCard> {
           for (final car in cars)
             Container(
               margin: const EdgeInsets.only(bottom: 8),
-              padding: const EdgeInsets.fromLTRB(12, 10, 10, 10),
               decoration: BoxDecoration(color: c.paper, borderRadius: BorderRadius.circular(16), border: Border.all(color: c.line)),
-              child: Row(children: [
-                Expanded(
-                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    Text('${car['label']}', style: TextStyle(fontWeight: FontWeight.w800, color: c.ink)),
-                    Text('${car['seats']} seats', style: TextStyle(fontSize: 11.5, color: c.muted)),
-                  ]),
+              child: Column(children: [
+                InkWell(
+                  borderRadius: BorderRadius.circular(16),
+                  onTap: () => setState(() => _open = _open == car['carType'] ? null : car['carType'] as String?),
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(12, 10, 10, 10),
+                    child: Row(children: [
+                      Expanded(
+                        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                          Text('${car['label']}', style: TextStyle(fontWeight: FontWeight.w800, color: c.ink)),
+                          Text('${car['seats']} seats', style: TextStyle(fontSize: 11.5, color: c.muted)),
+                        ]),
+                      ),
+                      Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
+                        Text(rupees(_int(car['total'])), style: TextStyle(fontWeight: FontWeight.w800, fontSize: 16, color: c.ink)),
+                        Row(mainAxisSize: MainAxisSize.min, children: [
+                          if ((_savedOf(car) ?? 0) > 0)
+                            Text('Save ${rupees(_savedOf(car))}', style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w800, color: Color(0xFF059669)))
+                          else
+                            Text('Price details', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: c.muted)),
+                          Icon(_open == car['carType'] ? Icons.expand_less_rounded : Icons.expand_more_rounded, size: 16, color: c.muted),
+                        ]),
+                      ]),
+                      const SizedBox(width: 10),
+                      FilledButton(
+                        style: FilledButton.styleFrom(backgroundColor: c.terra, foregroundColor: Colors.white, minimumSize: const Size(64, 42)),
+                        onPressed: () => openCarBooking(context, widget.source, car: car['carType'] as String?, passengers: math.min(2, _int(car['seats']))),
+                        child: const Text('Book'),
+                      ),
+                    ]),
+                  ),
                 ),
-                Text(rupees(_int(car['total'])), style: TextStyle(fontWeight: FontWeight.w800, fontSize: 16, color: c.ink)),
-                const SizedBox(width: 10),
-                FilledButton(
-                  style: FilledButton.styleFrom(backgroundColor: c.terra, foregroundColor: Colors.white, minimumSize: const Size(64, 42)),
-                  onPressed: () => openCarBooking(context, widget.source, car: car['carType'] as String?, passengers: math.min(2, _int(car['seats']))),
-                  child: const Text('Book'),
-                ),
+                if (_open == car['carType'])
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(10, 0, 10, 10),
+                    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                      Padding(
+                        padding: const EdgeInsets.only(bottom: 6, left: 2),
+                        child: Text('${car['covers']}', style: TextStyle(fontSize: 12, color: c.muted)),
+                      ),
+                      PriceBreakdown(lines: _maps(car['breakdown']), total: _int(car['total'])),
+                    ]),
+                  ),
               ]),
             ),
-        Text('Toll, permit and parking extra. Driver bata extra after 10 PM.', style: TextStyle(fontSize: 11, color: c.muted)),
+        Text('Tap a car to see how the price is made up. Toll, permit and parking extra. Driver bata extra after 10 PM.',
+            style: TextStyle(fontSize: 11, color: c.muted)),
       ]),
     );
   }
@@ -845,6 +917,16 @@ class _BookingCard extends StatelessWidget {
                   label: const Text('Call'),
                 ),
             ]),
+          ),
+        if (_maps(b['breakdown']).isNotEmpty)
+          Theme(
+            data: Theme.of(context).copyWith(dividerColor: Colors.transparent),
+            child: ExpansionTile(
+              tilePadding: EdgeInsets.zero,
+              childrenPadding: const EdgeInsets.only(bottom: 4),
+              title: Text('Price details', style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w800, color: c.terra)),
+              children: [PriceBreakdown(lines: _maps(b['breakdown']), total: _int(b['fareEstimate']))],
+            ),
           ),
         Divider(height: 26, color: c.line),
         Row(crossAxisAlignment: CrossAxisAlignment.end, children: [

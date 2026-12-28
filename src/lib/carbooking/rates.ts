@@ -129,9 +129,9 @@ export function quoteCar(rate: CarRate, t: TripInput): CarQuote {
     const pkgHours = use4 ? 4 : 8;
     const xKm = Math.max(0, km - pkgKm);
     const xHours = Math.max(0, Math.ceil(hours - pkgHours));
-    breakdown.push({ label: `${pkgHours} hours / ${pkgKm} km package`, amount: pkgPrice });
-    if (xKm) breakdown.push({ label: `${xKm} extra km`, amount: xKm * rate.extraKm });
-    if (xHours) breakdown.push({ label: `${xHours} extra ${xHours === 1 ? "hour" : "hours"}`, amount: xHours * rate.extraHour });
+    breakdown.push({ label: `Local package (${pkgHours} hours / ${pkgKm} km)`, amount: pkgPrice });
+    if (xKm) breakdown.push({ label: `Extra distance (${xKm} km)`, amount: xKm * rate.extraKm });
+    if (xHours) breakdown.push({ label: `Extra time (${xHours} ${xHours === 1 ? "hour" : "hours"})`, amount: xHours * rate.extraHour });
     total = pkgPrice + xKm * rate.extraKm + xHours * rate.extraHour;
     covers = `Local use, ${pkgHours} hours / ${pkgKm} km${xKm || xHours ? " plus the extra" : ""}`;
     billedKm = Math.max(km, pkgKm);
@@ -142,7 +142,7 @@ export function quoteCar(rate: CarRate, t: TripInput): CarQuote {
     tripKind = "outstation";
     billedKm = Math.max(km, days * rate.minKmPerDay);
     bataDays = days;
-    breakdown.push({ label: `${billedKm} km${billedKm > km ? ` (minimum ${rate.minKmPerDay} km a day)` : ""}`, amount: billedKm * rate.outPerKm });
+    breakdown.push({ label: `Distance (${billedKm} km${billedKm > km ? `, minimum ${rate.minKmPerDay} km a day` : ""})`, amount: billedKm * rate.outPerKm });
     breakdown.push({ label: `Driver bata, ${days} ${days === 1 ? "day" : "days"}`, amount: days * rate.bataPerDay });
     total = billedKm * rate.outPerKm + days * rate.bataPerDay;
     covers = `Outstation, ${days} ${days === 1 ? "day" : "days"}, ${billedKm} km`;

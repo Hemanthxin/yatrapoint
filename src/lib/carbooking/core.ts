@@ -158,12 +158,18 @@ export interface CarBooking {
   updatedAt: string;
 }
 
-/** What the traveller sees: no price breakdown (it would show the per-km rate). */
-export type PublicCarBooking = Omit<CarBooking, "breakdownJson" | "adminNote" | "whatsappStatus" | "userId">;
+/** What the traveller sees: totals per line (never a per-km rate), no admin notes. */
+export type PublicCarBooking = Omit<CarBooking, "breakdownJson" | "adminNote" | "whatsappStatus" | "userId"> & {
+  breakdown: { label: string; amount: number }[];
+};
 
 export function toPublic(b: CarBooking): PublicCarBooking {
-  const { breakdownJson: _b, adminNote: _a, whatsappStatus: _w, userId: _u, ...rest } = b;
-  return rest;
+  const { breakdownJson, adminNote: _a, whatsappStatus: _w, userId: _u, ...rest } = b;
+  let breakdown: { label: string; amount: number }[] = [];
+  try {
+    breakdown = breakdownJson ? JSON.parse(breakdownJson) : [];
+  } catch {}
+  return { ...rest, breakdown };
 }
 
 const REF_CHARS = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";

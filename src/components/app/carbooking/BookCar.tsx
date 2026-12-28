@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { CalendarDays, CarFront, Check, Loader2, MapPin, PartyPopper, Phone, Users, X } from "lucide-react";
 import { Confetti } from "./Confetti";
+import { PriceBreakdown, type PriceLine } from "./PriceBreakdown";
 
 export type BookSource = {
   kind: "planner" | "group" | "long-trip" | "one-day";
@@ -24,6 +25,7 @@ interface CarOption {
   covers: string;
   total: number;
   saved: number | null;
+  breakdown: PriceLine[];
 }
 interface Quote {
   trip: { title: string; summary: string | null; days: number; km: number; passengers: number; startDate: string | null; pickup: string | null };
@@ -187,7 +189,14 @@ export function BookCarSheet({ source, passengers: initialPax, startDate, initia
                     </button>
                   ))}
                 </div>
-                {chosen && <p className="mt-2 text-xs text-[color:var(--muted,#7a857e)]">{chosen.covers}. Toll, permit and parking extra.</p>}
+                {chosen && (
+                  <div className="mt-3">
+                    <p className="mb-1.5 text-xs font-bold text-[color:var(--muted,#7a857e)]">
+                      {chosen.label}: {chosen.covers.toLowerCase()}
+                    </p>
+                    <PriceBreakdown lines={chosen.breakdown} total={chosen.total} saved={chosen.saved} />
+                  </div>
+                )}
               </section>
 
               <section className="grid grid-cols-2 gap-3">
