@@ -90,5 +90,5 @@ export function Confetti({ duration = 3800 }: { duration?: number }) {
     };
   }, [duration]);
 
-  return <canvas ref={ref} aria-hidden className="pointer-events-none fixed inset-0 z-[90] h-full w-full" />;
+  return <canvas ref={ref} aria-hidden className="pointer-events-none fixed inset-0 z-[2100] h-full w-full" />;
 }

@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { createPortal } from "react-dom";
 import Link from "next/link";
 import { CalendarDays, CarFront, Check, Loader2, MapPin, PartyPopper, Phone, Users, X } from "lucide-react";
 import { Confetti } from "./Confetti";
@@ -136,8 +137,8 @@ export function BookCarSheet({ source, passengers: initialPax, startDate, initia
   const chosen = quote?.cars.find((c) => c.carType === car);
   const field = "w-full rounded-2xl border border-[color:var(--border,#e2d7c3)] bg-[color:var(--surface,#fff)] px-4 py-3 text-[15px] text-[color:var(--text,#17211c)] outline-none focus:border-[color:var(--s-terra,#d4612a)]";
 
-  return (
-    <div className="fixed inset-0 z-[80] flex items-end justify-center bg-black/50 sm:items-center" role="dialog" aria-modal="true" aria-label="Book a car">
+  return createPortal(
+    <div className="fixed inset-0 z-[2000] flex items-end justify-center bg-black/50 sm:items-center" role="dialog" aria-modal="true" aria-label="Book a car">
       {done && <Confetti />}
       <div className="flex max-h-[92dvh] w-full max-w-lg flex-col overflow-hidden rounded-t-[28px] bg-[color:var(--app-bg,#f7f2e8)] shadow-2xl sm:rounded-[28px]">
         <header className="flex items-center justify-between gap-3 border-b border-[color:var(--border,#e2d7c3)] px-5 py-4">
@@ -255,7 +256,8 @@ export function BookCarSheet({ source, passengers: initialPax, startDate, initia
           </>
         )}
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }
 
