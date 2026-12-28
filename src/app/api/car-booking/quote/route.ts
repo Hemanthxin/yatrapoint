@@ -27,7 +27,7 @@ export async function POST(req: Request) {
   if ("error" in facts) return fail(facts.error, 409);
   const quotes = await quoteTrip({ km: facts.km, days: facts.days, hours: facts.hours, passengers, pickupTime });
   return ok({
-    trip: { title: facts.title, summary: facts.summary, days: facts.days, km: Math.round(facts.km), passengers, startDate: facts.startDate ?? null, pickup: facts.pickup ?? null },
+    trip: { title: facts.title, summary: facts.summary, days: facts.days, km: Math.round(facts.km), passengers, startDate: facts.startDate ?? null, pickup: facts.pickup ?? null, route: facts.route ?? null },
     cars: quotes,
     terms: TERMS,
   });

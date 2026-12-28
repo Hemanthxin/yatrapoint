@@ -19,6 +19,8 @@ export interface TripFacts {
   passengers?: number;
   startDate?: string | null;
   pickup?: string | null;
+  /** Where a ready-made trip starts and goes, for headings like "Bangalore → Coorg". */
+  route?: { from: string; to: string };
 }
 
 /** Local running at the destination on a ready-made road trip, on top of there and back. */
@@ -65,6 +67,7 @@ export async function resolveSource(
       km: Math.round(oneWay * 2 * LOCAL_RUNNING),
       days: t.days,
       hours: 10,
+      route: { from: t.baseCity, to: t.destinationSummary },
     };
   }
   if (kind === "one-day") {
@@ -77,6 +80,7 @@ export async function resolveSource(
       km: t.distanceKm * 2,
       days: 1,
       hours: (t.drivingMinutes * 2) / 60 + (t.idealHoursAtPlace ?? 3),
+      route: { from: t.baseCity ?? "Bengaluru", to: t.name },
     };
   }
   // The automatic planner's plan lives only in the browser, so its figures come from the client.

@@ -6,6 +6,7 @@ import Link from "next/link";
 import { CalendarDays, CarFront, Check, Loader2, MapPin, PartyPopper, Phone, Users, X } from "lucide-react";
 import { Confetti } from "./Confetti";
 import { PriceBreakdown, type PriceLine } from "./PriceBreakdown";
+import { CAR_META } from "@/lib/carbooking/car-meta";
 
 export type BookSource = {
   kind: "planner" | "group" | "long-trip" | "one-day";
@@ -174,9 +175,21 @@ export function BookCarSheet({ source, passengers: initialPax, startDate, initia
                         car === c.carType ? "border-[color:var(--s-terra,#d4612a)] bg-orange-500/5" : "border-[color:var(--border,#e2d7c3)] bg-[color:var(--surface,#fff)]"
                       } disabled:opacity-45`}
                     >
-                      <span className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-orange-500/10 text-[color:var(--s-terra,#d4612a)]">
-                        {car === c.carType ? <Check className="h-5 w-5" /> : <CarFront className="h-5 w-5" />}
-                      </span>
+                      {CAR_META[c.carType] ? (
+                        <span className="relative shrink-0">
+                          {/* eslint-disable-next-line @next/next/no-img-element */}
+                          <img src={CAR_META[c.carType].photo} alt="" width={72} height={48} className="h-12 w-[72px] rounded-xl object-cover" />
+                          {car === c.carType && (
+                            <span className="absolute -right-1.5 -top-1.5 grid h-5 w-5 place-items-center rounded-full bg-[color:var(--s-terra,#d4612a)] text-white">
+                              <Check className="h-3 w-3" />
+                            </span>
+                          )}
+                        </span>
+                      ) : (
+                        <span className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-orange-500/10 text-[color:var(--s-terra,#d4612a)]">
+                          {car === c.carType ? <Check className="h-5 w-5" /> : <CarFront className="h-5 w-5" />}
+                        </span>
+                      )}
                       <span className="min-w-0 flex-1">
                         <span className="block font-extrabold text-[color:var(--text,#17211c)]">{c.label}</span>
                         <span className="block truncate text-xs text-[color:var(--muted,#7a857e)]">

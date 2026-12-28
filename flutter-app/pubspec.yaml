@@ -36,6 +36,7 @@ flutter:
   assets:
     - assets/
     - assets/images/
+    - assets/cars/
 
   # Same typefaces as saafera.com (all SIL Open Font License).
   fonts:

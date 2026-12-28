@@ -17,6 +17,42 @@ Map<String, dynamic> _map(Object? v) => v is Map ? Map<String, dynamic>.from(v) 
 List<Map<String, dynamic>> _maps(Object? v) => v is List ? v.whereType<Map>().map(Map<String, dynamic>.from).toList() : [];
 int _int(Object? v) => v is num ? v.round() : int.tryParse('$v') ?? 0;
 
+/// Photo, filter group, luggage and highlights per car type (same as the website's
+/// car-meta.ts). Photos are from Wikimedia Commons and keep their credit line.
+class _CarMeta {
+  const _CarMeta(this.photo, this.group, this.bags, this.ac, this.features, this.author, this.licence, this.url, {this.tag});
+  final String photo, group, ac, author, licence, url;
+  final String? tag;
+  final int bags;
+  final List<String> features;
+}
+
+const _carGroups = ['Hatchback', 'Sedan', 'SUV', 'Luxury'];
+
+const _carMeta = <String, _CarMeta>{
+  'hatchback': _CarMeta('assets/cars/hatchback.jpg', 'Hatchback', 2, 'AC', ['Trusted driver', 'Free cancellation', 'Pay after trip'],
+      'Vauxford', 'CC BY-SA 4.0', 'https://commons.wikimedia.org/wiki/File:2017_Suzuki_Swift_SZ-L_1.2_Front.jpg'),
+  'sedan': _CarMeta('assets/cars/sedan.jpg', 'Sedan', 3, 'AC', ['Bigger boot', 'Smooth highway ride', 'Free cancellation'],
+      'Biswarup Ganguly', 'CC BY 3.0', 'https://commons.wikimedia.org/wiki/File:Maruti_Suzuki_Dzire_VXi_VVT_(front).JPG'),
+  'ertiga': _CarMeta('assets/cars/ertiga.jpg', 'SUV', 3, 'Rear AC vents', ['Ideal for families', 'Comfortable third row'],
+      'Alex Neman', 'CC BY-SA 4.0', 'https://commons.wikimedia.org/wiki/File:2018_Suzuki_Ertiga_GX_(front),_Batu_City.jpg',
+      tag: 'Compact SUV'),
+  'innova': _CarMeta('assets/cars/innova.jpg', 'SUV', 4, 'Rear AC', ['Most popular for groups', 'Roomy for long drives'],
+      'EurovisionNim', 'CC BY-SA 4.0', 'https://commons.wikimedia.org/wiki/File:2014_Toyota_Innova_(TGN40)_wagon_(2015-12-23).jpg'),
+  'crysta': _CarMeta('assets/cars/crysta.jpg', 'Luxury', 4, 'Rear AC', ['Premium comfort', 'Best for long trips', 'Top choice'],
+      'Premnath Kudva', 'CC BY-SA 4.0', 'https://commons.wikimedia.org/wiki/File:Toyota_Innova_Crysta_2.4_Z_front_right.jpg',
+      tag: 'Premium SUV'),
+};
+
+Widget _carPhoto(String? carType, double w, double h) {
+  final m = _carMeta[carType];
+  if (m == null) return SizedBox(width: w, height: h);
+  return ClipRRect(
+    borderRadius: BorderRadius.circular(12),
+    child: Image.asset(m.photo, width: w, height: h, fit: BoxFit.cover, cacheWidth: (w * 3).round()),
+  );
+}
+
 /// What a booking is for. [ref] identifies a stored trip; the planner sends its own figures.
 class CarSource {
   const CarSource({required this.kind, this.ref, this.title, this.summary, this.km, this.days, this.hours});
@@ -360,12 +396,27 @@ class _CarTile extends StatelessWidget {
             child: Padding(
               padding: const EdgeInsets.all(12),
               child: Row(children: [
-                Container(
-                  width: 44,
-                  height: 44,
-                  decoration: BoxDecoration(color: c.terra.withAlpha(26), borderRadius: BorderRadius.circular(12)),
-                  child: Icon(selected ? Icons.check_rounded : Icons.directions_car_rounded, color: c.terra),
-                ),
+                Stack(clipBehavior: Clip.none, children: [
+                  _carMeta[car['carType']] != null
+                      ? _carPhoto(car['carType'] as String?, 72, 48)
+                      : Container(
+                          width: 44,
+                          height: 44,
+                          decoration: BoxDecoration(color: c.terra.withAlpha(26), borderRadius: BorderRadius.circular(12)),
+                          child: Icon(Icons.directions_car_rounded, color: c.terra),
+                        ),
+                  if (selected)
+                    Positioned(
+                      right: -6,
+                      top: -6,
+                      child: Container(
+                        width: 20,
+                        height: 20,
+                        decoration: BoxDecoration(color: c.terra, shape: BoxShape.circle),
+                        child: const Icon(Icons.check_rounded, size: 13, color: Colors.white),
+                      ),
+                    ),
+                ]),
                 const SizedBox(width: 12),
                 Expanded(
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -640,6 +691,7 @@ class CarPackagesCard extends StatefulWidget {
 class _CarPackagesCardState extends State<CarPackagesCard> {
   Map<String, dynamic>? _q;
   String? _open;
+  String _group = 'All';
 
   @override
   void initState() {
@@ -652,34 +704,53 @@ class _CarPackagesCardState extends State<CarPackagesCard> {
     }
   }
 
+  Widget _ticks(BuildContext context, _CarMeta m) {
+    final c = context.c;
+    return Wrap(spacing: 10, runSpacing: 2, children: [
+      for (final f in m.features)
+        Row(mainAxisSize: MainAxisSize.min, children: [
+          const Icon(Icons.check_rounded, size: 13, color: Color(0xFF059669)),
+          const SizedBox(width: 3),
+          Text(f, style: TextStyle(fontSize: 11, color: c.muted)),
+        ]),
+    ]);
+  }
+
   @override
   Widget build(BuildContext context) {
     final c = context.c;
     final cars = _maps(_q?['cars']);
     final trip = _map(_q?['trip']);
+    final route = _map(trip['route']);
     final days = _int(trip['days']);
+    final length = days <= 1 ? 'Day trip' : '$days Days';
+    final heading = _q == null
+        ? 'Car packages'
+        : route['from'] != null
+            ? '${route['from']} → ${route['to']} ($length, Round Trip)'
+            : '${trip['title'] ?? 'Your trip'} ($length, Round Trip)';
+    final groups = _carGroups.where((g) => cars.any((x) => _carMeta[x['carType']]?.group == g)).toList();
+    final shown = _group == 'All' ? cars : cars.where((x) => _carMeta[x['carType']]?.group == _group).toList();
+    final credits = [for (final x in cars) if (_carMeta[x['carType']] != null) _carMeta[x['carType']]!];
+
     return Container(
       margin: const EdgeInsets.only(top: 18),
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: c.terra.withAlpha(14),
-        borderRadius: BorderRadius.circular(22),
-        border: Border.all(color: c.terra.withAlpha(60)),
-      ),
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(color: c.cream, borderRadius: BorderRadius.circular(22), border: Border.all(color: c.line)),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Row(children: [
+        Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Container(
             width: 42,
             height: 42,
-            decoration: BoxDecoration(gradient: LinearGradient(colors: [const Color(0xFFF59E0B), c.terra]), borderRadius: BorderRadius.circular(14)),
+            decoration: BoxDecoration(color: c.terra, borderRadius: BorderRadius.circular(12)),
             child: const Icon(Icons.directions_car_rounded, color: Colors.white),
           ),
           const SizedBox(width: 12),
           Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text('Car packages', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800, color: c.ink)),
-              Text(days > 0 ? 'With a trusted driver, $days ${days == 1 ? 'day' : 'days'}. Pay after the trip.' : 'With a trusted driver. Pay after the trip.',
-                  style: TextStyle(fontSize: 12, color: c.soft)),
+              Text(heading, style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: c.ink, height: 1.25)),
+              const SizedBox(height: 2),
+              Text('With trusted driver · Pay after trip · Driver allowance included', style: TextStyle(fontSize: 11.5, color: c.soft)),
             ]),
           ),
         ]),
@@ -694,58 +765,128 @@ class _CarPackagesCardState extends State<CarPackagesCard> {
               label: const Text('See car prices & book'),
             ),
           )
-        else
-          for (final car in cars)
-            Container(
-              margin: const EdgeInsets.only(bottom: 8),
-              decoration: BoxDecoration(color: c.paper, borderRadius: BorderRadius.circular(16), border: Border.all(color: c.line)),
-              child: Column(children: [
-                InkWell(
-                  borderRadius: BorderRadius.circular(16),
-                  onTap: () => setState(() => _open = _open == car['carType'] ? null : car['carType'] as String?),
-                  child: Padding(
-                    padding: const EdgeInsets.fromLTRB(12, 10, 10, 10),
-                    child: Row(children: [
-                      Expanded(
-                        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                          Text('${car['label']}', style: TextStyle(fontWeight: FontWeight.w800, color: c.ink)),
-                          Text('${car['seats']} seats', style: TextStyle(fontSize: 11.5, color: c.muted)),
-                        ]),
-                      ),
-                      Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
-                        Text(rupees(_int(car['total'])), style: TextStyle(fontWeight: FontWeight.w800, fontSize: 16, color: c.ink)),
-                        Row(mainAxisSize: MainAxisSize.min, children: [
-                          if ((_savedOf(car) ?? 0) > 0)
-                            Text('Save ${rupees(_savedOf(car))}', style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w800, color: Color(0xFF059669)))
-                          else
-                            Text('Price details', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: c.muted)),
-                          Icon(_open == car['carType'] ? Icons.expand_less_rounded : Icons.expand_more_rounded, size: 16, color: c.muted),
-                        ]),
-                      ]),
-                      const SizedBox(width: 10),
-                      FilledButton(
-                        style: FilledButton.styleFrom(backgroundColor: c.terra, foregroundColor: Colors.white, minimumSize: const Size(64, 42)),
-                        onPressed: () => openCarBooking(context, widget.source, car: car['carType'] as String?, passengers: math.min(2, _int(car['seats']))),
-                        child: const Text('Book'),
-                      ),
-                    ]),
-                  ),
-                ),
-                if (_open == car['carType'])
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(10, 0, 10, 10),
-                    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                      Padding(
-                        padding: const EdgeInsets.only(bottom: 6, left: 2),
-                        child: Text('${car['covers']}', style: TextStyle(fontSize: 12, color: c.muted)),
-                      ),
-                      PriceBreakdown(lines: _maps(car['breakdown']), total: _int(car['total'])),
-                    ]),
+        else ...[
+          if (groups.length > 1)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 10),
+              child: Wrap(spacing: 8, runSpacing: 8, children: [
+                for (final g in ['All', ...groups])
+                  ChoiceChip(
+                    label: Text(g),
+                    selected: _group == g,
+                    showCheckmark: false,
+                    onSelected: (_) => setState(() => _group = g),
+                    selectedColor: c.terra,
+                    backgroundColor: c.paper,
+                    side: BorderSide(color: _group == g ? c.terra : c.line),
+                    labelStyle: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: _group == g ? Colors.white : c.ink),
+                    shape: const StadiumBorder(),
+                    visualDensity: VisualDensity.compact,
                   ),
               ]),
             ),
-        Text('Tap a car to see how the price is made up. Toll, permit and parking extra. Driver bata extra after 10 PM.',
-            style: TextStyle(fontSize: 11, color: c.muted)),
+          for (final car in shown) _packageRow(context, car),
+        ],
+        const SizedBox(height: 4),
+        Container(
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+          decoration: BoxDecoration(color: c.gold.withAlpha(30), borderRadius: BorderRadius.circular(12), border: Border.all(color: c.gold.withAlpha(90))),
+          child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Icon(Icons.info_outline_rounded, size: 14, color: c.soft),
+            const SizedBox(width: 6),
+            Expanded(
+              child: Text(
+                  'Driver allowance included. Tolls, state permit and parking are paid at actuals. Driving after 10 PM adds a night allowance. No hidden charges. Tap a car to see how its price is made up.',
+                  style: TextStyle(fontSize: 11, color: c.soft)),
+            ),
+          ]),
+        ),
+        if (credits.isNotEmpty)
+          Padding(
+            padding: const EdgeInsets.only(top: 6),
+            child: Wrap(children: [
+              Text('Representative photos; the car you get may differ. Photos via Wikimedia Commons: ', style: TextStyle(fontSize: 10, color: c.muted)),
+              for (var i = 0; i < credits.length; i++)
+                GestureDetector(
+                  onTap: () => openUrl(context, credits[i].url),
+                  child: Text('${credits[i].author} (${credits[i].licence})${i < credits.length - 1 ? ', ' : '.'}',
+                      style: TextStyle(fontSize: 10, color: c.muted, decoration: TextDecoration.underline)),
+                ),
+            ]),
+          ),
+      ]),
+    );
+  }
+
+  Widget _packageRow(BuildContext context, Map<String, dynamic> car) {
+    final c = context.c;
+    final type = car['carType'] as String?;
+    final m = _carMeta[type];
+    final open = _open == type;
+    final saved = _savedOf(car) ?? 0;
+    return Container(
+      margin: const EdgeInsets.only(bottom: 10),
+      decoration: BoxDecoration(color: c.paper, borderRadius: BorderRadius.circular(16), border: Border.all(color: c.line)),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        InkWell(
+          borderRadius: BorderRadius.circular(16),
+          onTap: () => setState(() => _open = open ? null : type),
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(10, 10, 12, 6),
+            child: Row(children: [
+              _carPhoto(type, 88, 60),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Text.rich(
+                    TextSpan(children: [
+                      TextSpan(text: '${car['label']}'),
+                      if (m?.tag != null) TextSpan(text: ' (${m!.tag})', style: const TextStyle(fontWeight: FontWeight.w700)),
+                    ]),
+                    style: TextStyle(fontWeight: FontWeight.w800, fontSize: 14.5, color: c.ink),
+                  ),
+                  const SizedBox(height: 1),
+                  Text('${car['models']} · ${car['seats']} seats${m != null ? ' · ${m.ac} · ${m.bags} bags' : ''}',
+                      style: TextStyle(fontSize: 11.5, color: c.muted)),
+                ]),
+              ),
+              const SizedBox(width: 8),
+              Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
+                Text(rupees(_int(car['total'])), style: TextStyle(fontWeight: FontWeight.w800, fontSize: 17, color: c.ink)),
+                Row(mainAxisSize: MainAxisSize.min, children: [
+                  if (saved > 0)
+                    Text('Save ${rupees(saved)}', style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w800, color: Color(0xFF059669)))
+                  else
+                    Text('Price details', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: c.muted)),
+                  Icon(open ? Icons.expand_less_rounded : Icons.expand_more_rounded, size: 16, color: c.muted),
+                ]),
+              ]),
+            ]),
+          ),
+        ),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(12, 0, 12, 10),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            if (m != null) _ticks(context, m),
+            const SizedBox(height: 8),
+            SizedBox(
+              width: double.infinity,
+              child: FilledButton.icon(
+                style: FilledButton.styleFrom(
+                    backgroundColor: c.terra, foregroundColor: Colors.white, minimumSize: const Size.fromHeight(44), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12))),
+                onPressed: () => openCarBooking(context, widget.source, car: type, passengers: math.min(2, _int(car['seats']))),
+                icon: const Icon(Icons.directions_car_rounded, size: 18),
+                label: const Text('Book Now', style: TextStyle(fontWeight: FontWeight.w800)),
+              ),
+            ),
+            if (open) ...[
+              const SizedBox(height: 8),
+              Text('${car['covers']}', style: TextStyle(fontSize: 12, color: c.muted)),
+              const SizedBox(height: 6),
+              PriceBreakdown(lines: _maps(car['breakdown']), total: _int(car['total'])),
+            ],
+          ]),
+        ),
       ]),
     );
   }
