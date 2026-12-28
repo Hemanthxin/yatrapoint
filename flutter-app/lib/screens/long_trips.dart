@@ -9,6 +9,7 @@ import '../util.dart';
 import '../widgets/common.dart';
 import 'home.dart' show push;
 import 'login.dart';
+import 'road_trip_route.dart';
 
 class LongTripStatesScreen extends StatelessWidget {
   const LongTripStatesScreen({super.key});
@@ -148,6 +149,7 @@ class LongTripDetailScreen extends StatefulWidget {
 class _LongTripDetailScreenState extends State<LongTripDetailScreen> {
   bool? _saved;
   bool _busy = false;
+  RoadTripRoute? _route;
 
   Future<void> _toggle(LongTrip trip) async {
     if (!await requireSignIn(context, reason: 'Sign in to save road trips.')) {
@@ -172,9 +174,9 @@ class _LongTripDetailScreenState extends State<LongTripDetailScreen> {
     return AsyncView<LongTrip>(
       title: widget.title,
       load: () async {
-        final trip = LongTrip.fromJson((await Api.instance
-                .get('/long-trips/${Uri.encodeComponent(widget.slug)}'))['trip']
-            as Map<String, dynamic>);
+        final res = await Api.instance.get('/long-trips/${Uri.encodeComponent(widget.slug)}');
+        final trip = LongTrip.fromJson(res['trip'] as Map<String, dynamic>);
+        _route = RoadTripRoute.tryParse(res['route']);
         // Same as the website: opening a road trip adds it to trip history.
         if (Api.instance.token != null) {
           Api.instance.rpc('longTrips.logTripHistory', [
@@ -219,9 +221,14 @@ class _LongTripDetailScreenState extends State<LongTripDetailScreen> {
               Wrap(spacing: 8, runSpacing: 8, children: [
                 Pill('${trip.days} days', icon: Icons.calendar_month_rounded),
                 Pill('From ${trip.baseCity}', icon: Icons.trip_origin_rounded),
-                if (trip.distanceKm != null)
+                if (_route?.totalKm != null)
+                  Pill('${_route!.totalKm} km round trip', icon: Icons.route_rounded)
+                else if (trip.distanceKm != null)
                   Pill('${trip.distanceKm} km', icon: Icons.route_rounded),
+                if (_route?.driveMin != null)
+                  Pill('${fmtDrive(_route!.driveMin!)} driving', icon: Icons.directions_car_rounded),
               ]),
+              if (_route != null) RoadTripMapCard(route: _route!, title: trip.title),
               CarPackagesCard(source: CarSource(kind: 'long-trip', ref: trip.slug, title: trip.title)),
               const SizedBox(height: 20),
               for (var i = 0; i < trip.itinerary.length; i++)
@@ -260,7 +267,16 @@ class _LongTripDetailScreenState extends State<LongTripDetailScreen> {
                                     style: t.titleMedium?.copyWith(
                                         fontWeight: FontWeight.w800)),
                               ),
-                              for (final item in trip.itinerary[i].items)
+                              if (_route?.dayInfo(trip.itinerary[i].day) case final di? when (di['driveKm'] as num? ?? 0) > 0)
+                                Padding(
+                                  padding: const EdgeInsets.only(bottom: 4),
+                                  child: Text('${di['driveKm']} km · ${fmtDrive((di['driveMin'] as num).round())} driving',
+                                      style: t.bodySmall?.copyWith(color: Brand.muted, fontWeight: FontWeight.w600)),
+                                ),
+                              for (final (j, item) in trip.itinerary[i].items.indexed)
+                                if (_route?.stopAt(trip.itinerary[i].day, j) case final st?)
+                                  RoadTripStopTile(text: item, stop: st)
+                                else
                                 Padding(
                                   padding:
                                       const EdgeInsets.symmetric(vertical: 3),
@@ -280,6 +296,23 @@ class _LongTripDetailScreenState extends State<LongTripDetailScreen> {
                                     ],
                                   ),
                                 ),
+                              if (i == trip.itinerary.length - 1 && _route?.returnLeg != null)
+                                Padding(
+                                  padding: const EdgeInsets.only(top: 6),
+                                  child: Text(
+                                      'Drive back to ${trip.baseCity} · ${(_route!.returnLeg!['km'] as num).round()} km · ${fmtDrive((_route!.returnLeg!['min'] as num).round())}',
+                                      style: t.bodyMedium?.copyWith(fontWeight: FontWeight.w700)),
+                                ),
+                              if (_route?.dayInfo(trip.itinerary[i].day) case final di?)
+                                for (final n in (di['navigate'] as List? ?? const []).whereType<Map>())
+                                  Padding(
+                                    padding: const EdgeInsets.only(top: 8),
+                                    child: OutlinedButton.icon(
+                                      onPressed: () => openUrl(context, '${n['url']}'),
+                                      icon: const Icon(Icons.navigation_rounded, size: 16),
+                                      label: Text('Navigate ${n['label']}'),
+                                    ),
+                                  ),
                             ],
                           ),
                         ),
