@@ -117,7 +117,12 @@ export function quoteCar(rate: CarRate, t: TripInput): CarQuote {
   let marketTotal: number | null = null;
 
   if (days === 1 && km <= LOCAL_MAX_KM) {
-    const use4 = rate.local4Price != null && km <= 40 && hours <= 4;
+    // Price the trip on each package with its extra km and extra hours, and
+    // charge the cheaper one: a 27 km outing of 5 hours is the 4-hour package
+    // plus an hour, not the 8-hour package.
+    const price = (pkg: number, pkgKm: number, pkgHours: number) =>
+      pkg + Math.max(0, km - pkgKm) * rate.extraKm + Math.max(0, Math.ceil(hours - pkgHours)) * rate.extraHour;
+    const use4 = rate.local4Price != null && price(rate.local4Price, 40, 4) < price(rate.local8Price, 80, 8);
     tripKind = use4 ? "local4" : "local8";
     const pkgPrice = use4 ? rate.local4Price! : rate.local8Price;
     const pkgKm = use4 ? 40 : 80;
