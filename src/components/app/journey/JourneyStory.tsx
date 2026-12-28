@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useLayoutEffect, useRef, useState } from "react";
 import { gsap } from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
-import { ArrowRight, Binoculars, Briefcase, CalendarClock, Mountain, Users, Wallet } from "lucide-react";
+import { ArrowRight, Binoculars, Briefcase, CalendarClock, CarFront, Mountain, Users, Wallet } from "lucide-react";
 
 import { formatINR } from "@/lib/format";
 import type { DashboardStats } from "@/lib/queries/trip-plans";
@@ -385,7 +385,7 @@ export function JourneyStory({ firstName, stats, festival }: Props) {
     { href: "/budget-planner", t: "Trip Planner", d: "Plan a trip within budget", i: Wallet },
     { href: "/destinations", t: "Tourist Places", d: "Explore top places by state", i: Binoculars },
     { href: "/festivals", t: "Festivals & Events", d: "What's glowing next", i: CalendarClock },
-    { href: "/community", t: "Community", d: "Share tips & hidden gems", i: Users },
+    { href: "/cars", t: "Book a car", d: "Cars for your trips", i: CarFront },
   ];
 
   return (

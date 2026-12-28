@@ -8,6 +8,7 @@ import { getNearbyBySlug } from "@/lib/queries/nearby";
 import { IMAGE_SOURCE } from "@/lib/queries/admin-images";
 import { listGalleryImages } from "@/lib/queries/place-gallery";
 import { TripDetail } from "./TripDetail";
+import { CarPackages } from "@/components/app/carbooking/CarPackages";
 import { PlaceReviews } from "@/components/app/reviews/PlaceReviews";
 
 interface PageProps {
@@ -34,6 +35,7 @@ export default async function NearbyDetailPage({ params }: PageProps) {
       </Link>
       <LocationBanner />
       <TripDetail trip={trip} gallery={gallery} />
+      <CarPackages kind="one-day" slug={trip.slug} userId={u.id ?? ""} className="mt-6" />
       <PlaceReviews placeId={trip.id} placeName={trip.name} className="mt-8" />
     </AppShell>
   );

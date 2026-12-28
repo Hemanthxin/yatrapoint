@@ -8,6 +8,7 @@ import type { GroupTrip } from "@/lib/db/schema";
 import { arrivalTimes, type GeneratedItinerary } from "@/lib/itinerary";
 import { formatINR } from "@/lib/format";
 import { formatKm, formatMinutes } from "@/lib/geo";
+import { BookCarButton } from "@/components/app/carbooking/BookCar";
 
 const TripMap = dynamic(() => import("@/components/map/TripMap"), {
   ssr: false,
@@ -56,6 +57,15 @@ export function ItineraryTab({
           height={280}
         />
       )}
+
+      {trip.status === "finalized" && (
+        <BookCarButton
+          passengers={trip.travellers}
+          startDate={trip.startDate}
+          source={{ kind: "group", ref: trip.id, title: trip.name }}
+        />
+      )}
+
 
       <div className="card space-y-2 p-4">
         <div className="flex items-center justify-between gap-2">

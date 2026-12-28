@@ -21,6 +21,7 @@ import {
   Wallet,
   Waves,
   type LucideIcon,
+  CarFront,
 } from "lucide-react";
 
 import { formatINR } from "@/lib/format";
@@ -61,7 +62,7 @@ const ACTIONS: { title: string; desc: string; href: string; icon: LucideIcon }[]
   { title: "Near me", desc: "What's around you", href: "/explore-bangalore", icon: MapPin },
   { title: "Group trip", desc: "Plan with friends", href: "/group-trip", icon: Users },
   { title: "Trip cart", desc: "Your saved route", href: "/trip-cart", icon: ShoppingBag },
-  { title: "Community", desc: "Stories & tips", href: "/community", icon: Heart },
+  { title: "Book a car", desc: "Cars for your trips", href: "/cars", icon: CarFront },
 ];
 
 // Phones: a 2-column grid (big first card, then pairs). Desktop (lg+): the

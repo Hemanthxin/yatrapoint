@@ -3,6 +3,7 @@
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import { addToCart } from "@/lib/cart";
+import { BookCarButton } from "@/components/app/carbooking/BookCar";
 import { showToast } from "@/lib/toast";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -1112,6 +1113,19 @@ export function LivePlan({
                 ? nightStay(d, plan.staySuggestion)
                 : null
             }
+          />
+
+          {/* Book the travel partner's car for exactly this plan. */}
+          <BookCarButton
+            passengers={people}
+            source={{
+              kind: "planner",
+              title: originOverride?.label ? `Trip to ${originOverride.label}` : `${plan.stops.length}-stop trip`,
+              summary: ["Start", ...plan.stops.map((s) => s.name), "back"].join(" → "),
+              km: plan.totals.distanceKm,
+              days,
+              hours: (plan.totals.durationMinutes + plan.stops.reduce((m, s) => m + (s.idealMinutes || 0), 0)) / 60,
+            }}
           />
 
           {/* Primary CTA — navigate the whole trip in Google Maps */}

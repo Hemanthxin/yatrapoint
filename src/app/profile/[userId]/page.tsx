@@ -43,7 +43,7 @@ export default async function PublicProfilePage({ params }: PageProps) {
   return (
     <AppShell userLabel={me.name || me.email || me.phone || "Traveller"} userImage={me.image}>
       <Reveal className="mx-auto max-w-3xl">
-        <BackButton fallback="/community" />
+        <BackButton fallback="/dashboard" />
 
         <section className="card p-6">
           <ProfileHeader

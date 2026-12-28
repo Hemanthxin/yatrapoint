@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, type ReactNode } from "react";
-import { Grid3x3, Briefcase, Heart } from "lucide-react";
+import { Briefcase, Heart } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 
 type TabKey = "posts" | "trips" | "saved";
@@ -14,19 +14,18 @@ interface ProfileTabsProps {
 }
 
 export function ProfileTabs({ counts, posts, trips, saved }: ProfileTabsProps) {
-  const [tab, setTab] = useState<TabKey>("posts");
+  const [tab, setTab] = useState<TabKey>("trips");
 
   // `count: null` hides the number bubble (Trips mixes DB plans + locally-saved
   // budget trips, so a server count would be misleading).
   const tabs: { key: TabKey; label: string; icon: ReactNode; count: number | null }[] = [
-    { key: "posts", label: "Posts", icon: <Grid3x3 className="h-4 w-4" />, count: counts.posts },
     { key: "trips", label: "Trips", icon: <Briefcase className="h-4 w-4" />, count: null },
     { key: "saved", label: "Saved", icon: <Heart className="h-4 w-4" />, count: counts.saved },
   ];
 
   return (
     <section className="mt-8">
-      <div className="mb-5 grid grid-cols-3 gap-1 rounded-2xl border border-slate-200 bg-white p-1 shadow-sm">
+      <div className="mb-5 grid grid-cols-2 gap-1 rounded-2xl border border-slate-200 bg-white p-1 shadow-sm">
         {tabs.map((t) => {
           const active = tab === t.key;
           return (

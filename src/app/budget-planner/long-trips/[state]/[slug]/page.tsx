@@ -10,6 +10,7 @@ import { estimateLongTripBudget, defaultBudgetParams } from "@/lib/budget";
 import { formatINR } from "@/lib/format";
 import { multiStopDirectionsUrl } from "@/lib/maps";
 import { TripActions } from "./TripActions";
+import { CarPackages } from "@/components/app/carbooking/CarPackages";
 import { Reveal } from "@/components/app/Reveal";
 
 interface PageProps {
@@ -67,6 +68,9 @@ export default async function LongTripDetailPage({ params }: PageProps) {
         <div className="mt-4">
           <TripActions longTripId={trip.id} initialSaved={savedIds.has(trip.id)} title={trip.title} />
         </div>
+
+        <CarPackages kind="long-trip" slug={trip.slug} userId={u.id ?? ""} className="mt-5" />
+
 
         {/* Quick stats */}
         <div className="mt-5 grid grid-cols-2 gap-3 rounded-2xl border border-slate-200 bg-slate-50 p-4 sm:grid-cols-4">

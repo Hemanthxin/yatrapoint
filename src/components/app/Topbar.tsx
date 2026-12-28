@@ -16,6 +16,7 @@ import {
   Trash2,
   ArrowRight,
   X,
+  CarFront,
 } from "lucide-react";
 
 import { signOutAction } from "@/lib/actions/auth";
@@ -33,7 +34,7 @@ interface TopbarProps {
 
 const NOTIFICATIONS = [
   { title: "Your Coorg trip is coming up", time: "2h", href: "/one-day-trips" },
-  { title: "New hidden place published near you", time: "5h", href: "/community" },
+  { title: "New hidden place published near you", time: "5h", href: "/hidden-places" },
   { title: "Discover places near you", time: "1d", href: "/explore-bangalore" },
 ];
 
@@ -330,11 +331,11 @@ export function Topbar({ userLabel, userImage, onMenu }: TopbarProps) {
                 <User className="h-4 w-4 text-slate-400" /> Profile
               </Link>
               <Link
-                href="/community"
+                href="/cars"
                 onClick={() => setOpenUser(false)}
                 className="flex items-center gap-2 px-4 py-2.5 text-sm text-slate-700 hover:bg-slate-50"
               >
-                <Briefcase className="h-4 w-4 text-slate-400" /> Community
+                <CarFront className="h-4 w-4 text-slate-400" /> Car bookings
               </Link>
               <Link
                 href="/settings"

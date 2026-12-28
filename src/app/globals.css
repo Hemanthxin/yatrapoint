@@ -891,3 +891,9 @@ input[type="number"] {
     0 0 0 3px var(--ring) !important;
   outline: none;
 }
+
+@keyframes pop {
+  0% { transform: scale(0.3); opacity: 0; }
+  70% { transform: scale(1.12); opacity: 1; }
+  100% { transform: scale(1); }
+}

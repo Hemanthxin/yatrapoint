@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
-import { Home, Compass, Wallet, Users, Menu, type LucideIcon } from "lucide-react";
+import { Home, Compass, Wallet, CarFront, Menu, type LucideIcon } from "lucide-react";
 import { PlanChooserSheet } from "./PlanChooserSheet";
 
 interface Tab {
@@ -16,7 +16,7 @@ const LEFT: Tab[] = [
   { href: "/dashboard", label: "Home", icon: Home },
   { href: "/explore-bangalore", label: "Explore", icon: Compass },
 ];
-const RIGHT: Tab[] = [{ href: "/community", label: "Community", icon: Users }];
+const RIGHT: Tab[] = [{ href: "/cars", label: "Cars", icon: CarFront }];
 
 // Floating glass dock — detached from the bottom edge, with a raised, glowing
 // "Plan" button at its center. Shown only on small screens; desktop uses the

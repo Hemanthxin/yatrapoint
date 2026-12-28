@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { LayoutDashboard, Wallet, Users, MapPin, Settings, Menu, type LucideIcon } from "lucide-react";
+import { LayoutDashboard, Wallet, CarFront, MapPin, Settings, Menu, type LucideIcon } from "lucide-react";
 
 interface DockItem {
   href: string;
@@ -13,7 +13,7 @@ interface DockItem {
 const DOCK: DockItem[] = [
   { href: "/dashboard", label: "Home", icon: LayoutDashboard },
   { href: "/budget-planner", label: "Planner", icon: Wallet },
-  { href: "/community", label: "Community", icon: Users },
+  { href: "/cars", label: "Cars", icon: CarFront },
   { href: "/explore-bangalore", label: "Near By", icon: MapPin },
   { href: "/settings", label: "Settings", icon: Settings },
 ];

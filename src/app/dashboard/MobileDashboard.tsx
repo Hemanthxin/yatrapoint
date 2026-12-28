@@ -11,6 +11,7 @@ import {
   Users,
   Sparkles,
   Route,
+  CarFront,
 } from "lucide-react";
 
 import { formatINR } from "@/lib/format";
@@ -137,7 +138,7 @@ export function MobileDashboard({ firstName, stats, citySeed, popularTrips }: Pr
         <QuickAction href="/budget-planner" icon={<Wallet className="h-5 w-5" />} title="Trip Planner" sub="Plan within budget" />
         <QuickAction href="/destinations" icon={<MapPin className="h-5 w-5" />} title="By State" sub="Top places by state" />
         <QuickAction href="/festivals" icon={<CalendarClock className="h-5 w-5" />} title="Festivals" sub="Events near you" />
-        <QuickAction href="/community" icon={<Users className="h-5 w-5" />} title="Community" sub="Tips & hidden gems" />
+        <QuickAction href="/cars" icon={<CarFront className="h-5 w-5" />} title="Book a car" sub="Cars for your trips" />
       </div>
 
       {/* Stats strip */}

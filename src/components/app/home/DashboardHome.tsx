@@ -72,7 +72,7 @@ const SIGNS: SignLink[] = [
   { href: "/budget-planner", label: "Plan a trip", emoji: "🗺️", hint: { who: 1, text: "Shall I unroll a fresh map?" } },
   { href: "/destinations", label: "Explore places", emoji: "🏞️", hint: { who: 0, text: "Ooh — places we've never seen!" } },
   { href: "/festivals", label: "Festivals", emoji: "🪔", hint: { who: 2, text: "Hoo! Lanterns and sweets!" } },
-  { href: "/community", label: "Community", emoji: "🧭", hint: { who: 0, text: "Fellow wanderers — with tales!" } },
+  { href: "/cars", label: "Book a car", emoji: "🚗", hint: { who: 0, text: "Vroom — a car for our trip!" } },
 ];
 
 interface Props {
