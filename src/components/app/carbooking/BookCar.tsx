@@ -178,7 +178,7 @@ export function BookCarSheet({ source, passengers: initialPax, startDate, initia
                       {CAR_META[c.carType] ? (
                         <span className="relative shrink-0">
                           {/* eslint-disable-next-line @next/next/no-img-element */}
-                          <img src={CAR_META[c.carType].photo} alt="" width={72} height={48} className="h-12 w-[72px] rounded-xl object-cover" />
+                          <img src={CAR_META[c.carType].photo} alt="" width={72} height={48} className="h-12 w-[72px] rounded-xl border border-slate-100 bg-white object-contain p-0.5" />
                           {car === c.carType && (
                             <span className="absolute -right-1.5 -top-1.5 grid h-5 w-5 place-items-center rounded-full bg-[color:var(--s-terra,#d4612a)] text-white">
                               <Check className="h-3 w-3" />

@@ -18,10 +18,10 @@ List<Map<String, dynamic>> _maps(Object? v) => v is List ? v.whereType<Map>().ma
 int _int(Object? v) => v is num ? v.round() : int.tryParse('$v') ?? 0;
 
 /// Photo, filter group, luggage and highlights per car type (same as the website's
-/// car-meta.ts). Photos are from Wikimedia Commons and keep their credit line.
+/// car-meta.ts). Photos are Saafera's own studio shots on white.
 class _CarMeta {
-  const _CarMeta(this.photo, this.group, this.bags, this.ac, this.features, this.author, this.licence, this.url, {this.tag});
-  final String photo, group, ac, author, licence, url;
+  const _CarMeta(this.photo, this.group, this.bags, this.ac, this.features, {this.tag});
+  final String photo, group, ac;
   final String? tag;
   final int bags;
   final List<String> features;
@@ -30,18 +30,11 @@ class _CarMeta {
 const _carGroups = ['Hatchback', 'Sedan', 'SUV', 'Luxury'];
 
 const _carMeta = <String, _CarMeta>{
-  'hatchback': _CarMeta('assets/cars/hatchback.jpg', 'Hatchback', 2, 'AC', ['Trusted driver', 'Free cancellation', 'Pay after trip'],
-      'Vauxford', 'CC BY-SA 4.0', 'https://commons.wikimedia.org/wiki/File:2017_Suzuki_Swift_SZ-L_1.2_Front.jpg'),
-  'sedan': _CarMeta('assets/cars/sedan.jpg', 'Sedan', 3, 'AC', ['Bigger boot', 'Smooth highway ride', 'Free cancellation'],
-      'Biswarup Ganguly', 'CC BY 3.0', 'https://commons.wikimedia.org/wiki/File:Maruti_Suzuki_Dzire_VXi_VVT_(front).JPG'),
-  'ertiga': _CarMeta('assets/cars/ertiga.jpg', 'SUV', 3, 'Rear AC vents', ['Ideal for families', 'Comfortable third row'],
-      'Alex Neman', 'CC BY-SA 4.0', 'https://commons.wikimedia.org/wiki/File:2018_Suzuki_Ertiga_GX_(front),_Batu_City.jpg',
-      tag: 'Compact SUV'),
-  'innova': _CarMeta('assets/cars/innova.jpg', 'SUV', 4, 'Rear AC', ['Most popular for groups', 'Roomy for long drives'],
-      'EurovisionNim', 'CC BY-SA 4.0', 'https://commons.wikimedia.org/wiki/File:2014_Toyota_Innova_(TGN40)_wagon_(2015-12-23).jpg'),
-  'crysta': _CarMeta('assets/cars/crysta.jpg', 'Luxury', 4, 'Rear AC', ['Premium comfort', 'Best for long trips', 'Top choice'],
-      'Premnath Kudva', 'CC BY-SA 4.0', 'https://commons.wikimedia.org/wiki/File:Toyota_Innova_Crysta_2.4_Z_front_right.jpg',
-      tag: 'Premium SUV'),
+  'hatchback': _CarMeta('assets/cars/hatchback.jpg', 'Hatchback', 2, 'AC', ['Trusted driver', 'Free cancellation', 'Pay after trip']),
+  'sedan': _CarMeta('assets/cars/sedan.jpg', 'Sedan', 3, 'AC', ['Bigger boot', 'Smooth highway ride', 'Free cancellation']),
+  'ertiga': _CarMeta('assets/cars/ertiga.jpg', 'SUV', 3, 'Rear AC vents', ['Ideal for families', 'Comfortable third row'], tag: 'Compact SUV'),
+  'innova': _CarMeta('assets/cars/innova.jpg', 'SUV', 4, 'Rear AC', ['Most popular for groups', 'Roomy for long drives']),
+  'crysta': _CarMeta('assets/cars/crysta.jpg', 'Luxury', 4, 'Rear AC', ['Premium comfort', 'Best for long trips', 'Top choice'], tag: 'Premium SUV'),
 };
 
 Widget _carPhoto(String? carType, double w, double h) {
@@ -49,7 +42,13 @@ Widget _carPhoto(String? carType, double w, double h) {
   if (m == null) return SizedBox(width: w, height: h);
   return ClipRRect(
     borderRadius: BorderRadius.circular(12),
-    child: Image.asset(m.photo, width: w, height: h, fit: BoxFit.cover, cacheWidth: (w * 3).round()),
+    child: Container(
+      width: w,
+      height: h,
+      color: Colors.white,
+      padding: const EdgeInsets.all(3),
+      child: Image.asset(m.photo, fit: BoxFit.contain, cacheWidth: (w * 3).round()),
+    ),
   );
 }
 
@@ -731,7 +730,6 @@ class _CarPackagesCardState extends State<CarPackagesCard> {
             : '${trip['title'] ?? 'Your trip'} ($length, Round Trip)';
     final groups = _carGroups.where((g) => cars.any((x) => _carMeta[x['carType']]?.group == g)).toList();
     final shown = _group == 'All' ? cars : cars.where((x) => _carMeta[x['carType']]?.group == _group).toList();
-    final credits = [for (final x in cars) if (_carMeta[x['carType']] != null) _carMeta[x['carType']]!];
 
     return Container(
       margin: const EdgeInsets.only(top: 18),
@@ -801,19 +799,10 @@ class _CarPackagesCardState extends State<CarPackagesCard> {
             ),
           ]),
         ),
-        if (credits.isNotEmpty)
-          Padding(
-            padding: const EdgeInsets.only(top: 6),
-            child: Wrap(children: [
-              Text('Representative photos; the car you get may differ. Photos via Wikimedia Commons: ', style: TextStyle(fontSize: 10, color: c.muted)),
-              for (var i = 0; i < credits.length; i++)
-                GestureDetector(
-                  onTap: () => openUrl(context, credits[i].url),
-                  child: Text('${credits[i].author} (${credits[i].licence})${i < credits.length - 1 ? ', ' : '.'}',
-                      style: TextStyle(fontSize: 10, color: c.muted, decoration: TextDecoration.underline)),
-                ),
-            ]),
-          ),
+        Padding(
+          padding: const EdgeInsets.only(top: 6),
+          child: Text('Representative photos; the car you get may differ.', style: TextStyle(fontSize: 10, color: c.muted)),
+        ),
       ]),
     );
   }

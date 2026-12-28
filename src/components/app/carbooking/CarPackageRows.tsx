@@ -24,7 +24,6 @@ export function CarPackageRows({ cars, source }: { cars: PackageCar[]; source: B
   const [group, setGroup] = useState<CarGroup | "All">("All");
   const groups = CAR_GROUPS.filter((g) => cars.some((c) => CAR_META[c.carType]?.group === g));
   const shown = group === "All" ? cars : cars.filter((c) => CAR_META[c.carType]?.group === group);
-  const credits = cars.map((c) => CAR_META[c.carType]?.credit).filter((x): x is NonNullable<typeof x> => !!x);
 
   const chip = (active: boolean) =>
     `min-h-[32px] rounded-full border px-3.5 text-xs font-semibold transition ${
@@ -64,7 +63,7 @@ export function CarPackageRows({ cars, source }: { cars: PackageCar[]; source: B
                       width={112}
                       height={72}
                       loading="lazy"
-                      className="h-[60px] w-[88px] shrink-0 rounded-xl object-cover sm:h-[72px] sm:w-[112px]"
+                      className="h-[60px] w-[88px] shrink-0 rounded-xl border border-slate-100 bg-white object-contain p-1 sm:h-[72px] sm:w-[112px]"
                     />
                   )}
                   <span className="min-w-0 flex-1">
@@ -128,19 +127,7 @@ export function CarPackageRows({ cars, source }: { cars: PackageCar[]; source: B
         })}
       </div>
 
-      {credits.length > 0 && (
-        <p className="mt-2 text-[10px] leading-relaxed text-slate-400">
-          Representative photos; the car you get may differ. Photos via Wikimedia Commons:{" "}
-          {credits.map((cr, i) => (
-            <span key={cr.url}>
-              <a href={cr.url} target="_blank" rel="noopener noreferrer" className="underline hover:text-slate-600">
-                {cr.author}
-              </a>{" "}
-              ({cr.licence}){i < credits.length - 1 ? ", " : "."}
-            </span>
-          ))}
-        </p>
-      )}
+      <p className="mt-2 text-[10px] text-slate-400">Representative photos; the car you get may differ.</p>
     </>
   );
 }
