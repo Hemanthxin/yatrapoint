@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'car_booking.dart';
 
 import '../api/api.dart';
 import '../api/models.dart';
@@ -221,6 +222,7 @@ class _LongTripDetailScreenState extends State<LongTripDetailScreen> {
                 if (trip.distanceKm != null)
                   Pill('${trip.distanceKm} km', icon: Icons.route_rounded),
               ]),
+              CarPackagesCard(source: CarSource(kind: 'long-trip', ref: trip.slug, title: trip.title)),
               const SizedBox(height: 20),
               for (var i = 0; i < trip.itinerary.length; i++)
                 IntrinsicHeight(

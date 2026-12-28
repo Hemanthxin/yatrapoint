@@ -12,6 +12,7 @@ import '../widgets/media.dart';
 import 'home.dart' show push;
 import 'login.dart';
 import 'social.dart';
+import 'car_booking.dart';
 
 Map<String, dynamic> _map(Object? v) =>
     v is Map ? Map<String, dynamic>.from(v) : <String, dynamic>{};
@@ -941,6 +942,14 @@ class _ItineraryTabState extends State<_ItineraryTab> {
     final start =
         '${trip['startLatitude'] ?? ''},${trip['startLongitude'] ?? ''}';
     return ListView(padding: const EdgeInsets.all(16), children: [
+      if (trip['status'] == 'finalized') ...[
+        BookCarButton(
+          passengers: (_n(trip['travellers']).round()).clamp(1, 7),
+          startDate: trip['startDate'] as String?,
+          source: CarSource(kind: 'group', ref: '${trip['id']}', title: '${trip['name'] ?? 'Group trip'}'),
+        ),
+        const SizedBox(height: 14),
+      ],
       Container(
         padding: const EdgeInsets.all(16),
         decoration: BoxDecoration(

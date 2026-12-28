@@ -12,7 +12,7 @@ import '../util.dart';
 import '../widgets/dashboard_cards.dart';
 import '../widgets/dashboard_widgets.dart';
 import '../widgets/media.dart';
-import 'community.dart';
+import 'car_booking.dart';
 import 'destinations.dart';
 import 'group_trips.dart';
 import 'login.dart';
@@ -551,9 +551,9 @@ class _Actions extends StatelessWidget {
         () => push(context, const TripCartScreen())
       ),
       (
-        'Community',
-        Icons.favorite_border_rounded,
-        () => push(context, const CommunityScreen())
+        'Book a car',
+        Icons.directions_car_outlined,
+        () => push(context, const CarBookingsTab())
       ),
     ];
     return LayoutBuilder(builder: (context, box) {

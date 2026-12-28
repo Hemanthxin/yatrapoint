@@ -10,11 +10,11 @@ import 'assistant.dart';
 import 'destinations.dart';
 import 'home.dart';
 import 'planner.dart';
-import 'community.dart';
+import 'car_booking.dart';
 import 'more.dart';
 
 /// Main screen with the floating dock (same as saafera.com on a phone):
-/// Home · Explore · [Plan] · Community · More. Each tab keeps its own back stack.
+/// Home · Explore · [Plan] · Cars · More. Each tab keeps its own back stack.
 class Shell extends StatefulWidget {
   const Shell({super.key});
   @override
@@ -51,7 +51,7 @@ class _ShellState extends State<Shell> {
   static const _roots = <Widget>[
     HomeScreen(),
     DestinationsScreen(),
-    CommunityScreen(),
+    CarBookingsTab(),
     MoreScreen(),
   ];
 
@@ -186,8 +186,8 @@ class _Dock extends StatelessWidget {
                                 onTap: () => onSelect(1)),
                             const SizedBox(width: 76),
                             _Tab(
-                                icon: Icons.groups_outlined,
-                                label: 'Community',
+                                icon: Icons.directions_car_outlined,
+                                label: 'Cars',
                                 active: index == 2,
                                 onTap: () => onSelect(2)),
                             _Tab(

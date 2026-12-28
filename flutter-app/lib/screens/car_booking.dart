@@ -1,0 +1,865 @@
+import 'dart:math' as math;
+
+import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
+
+import '../api/api.dart';
+import '../state/auth.dart';
+import '../theme.dart';
+import '../util.dart';
+import '../widgets/common.dart';
+import 'login.dart';
+
+// Car booking with Saafera's travel partner. Prices are worked out by the
+// server from the partner's rate card; the app only shows totals.
+
+Map<String, dynamic> _map(Object? v) => v is Map ? Map<String, dynamic>.from(v) : <String, dynamic>{};
+List<Map<String, dynamic>> _maps(Object? v) => v is List ? v.whereType<Map>().map(Map<String, dynamic>.from).toList() : [];
+int _int(Object? v) => v is num ? v.round() : int.tryParse('$v') ?? 0;
+
+/// What a booking is for. [ref] identifies a stored trip; the planner sends its own figures.
+class CarSource {
+  const CarSource({required this.kind, this.ref, this.title, this.summary, this.km, this.days, this.hours});
+  final String kind; // planner | group | long-trip | one-day
+  final String? ref;
+  final String? title;
+  final String? summary;
+  final num? km;
+  final int? days;
+  final num? hours;
+
+  Map<String, dynamic> toJson() => {
+        'kind': kind,
+        if (ref != null) 'ref': ref,
+        if (title != null) 'title': title,
+        if (summary != null) 'summary': summary,
+        if (km != null) 'km': km,
+        if (days != null) 'days': days,
+        if (hours != null) 'hours': hours,
+      };
+}
+
+/// Opens the booking sheet. Asks the traveller to sign in first.
+Future<void> openCarBooking(BuildContext context, CarSource source,
+    {int passengers = 2, String? startDate, String? car}) async {
+  if (!await requireSignIn(context, reason: 'Sign in to book a car.')) return;
+  if (!context.mounted) return;
+  await showModalBottomSheet<void>(
+    context: context,
+    isScrollControlled: true,
+    useRootNavigator: true,
+    useSafeArea: true,
+    showDragHandle: true,
+    builder: (_) => _BookCarSheet(source: source, passengers: passengers, startDate: startDate, initialCar: car),
+  );
+}
+
+/// A full-width "Book a car for this trip" button.
+class BookCarButton extends StatelessWidget {
+  const BookCarButton({super.key, required this.source, this.passengers = 2, this.startDate, this.label = 'Book a car for this trip'});
+  final CarSource source;
+  final int passengers;
+  final String? startDate;
+  final String label;
+
+  @override
+  Widget build(BuildContext context) => SizedBox(
+        width: double.infinity,
+        child: FilledButton.icon(
+          style: FilledButton.styleFrom(
+            backgroundColor: context.c.terra,
+            foregroundColor: Colors.white,
+            minimumSize: const Size.fromHeight(52),
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+          ),
+          onPressed: () => openCarBooking(context, source, passengers: passengers, startDate: startDate),
+          icon: const Icon(Icons.directions_car_rounded),
+          label: Text(label, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 15)),
+        ),
+      );
+}
+
+String _ymd(DateTime d) => '${d.year}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';
+String _hm(TimeOfDay t) => '${t.hour.toString().padLeft(2, '0')}:${t.minute.toString().padLeft(2, '0')}';
+String niceDate(String ymd) {
+  final d = DateTime.tryParse(ymd);
+  if (d == null) return ymd;
+  const m = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+  const w = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+  return '${w[d.weekday - 1]}, ${d.day} ${m[d.month - 1]}';
+}
+
+String niceTime(String hm) {
+  final p = hm.split(':');
+  if (p.length != 2) return hm;
+  final h = int.tryParse(p[0]) ?? 0;
+  return '${((h + 11) % 12) + 1}:${p[1]} ${h < 12 ? 'AM' : 'PM'}';
+}
+
+class _BookCarSheet extends StatefulWidget {
+  const _BookCarSheet({required this.source, required this.passengers, this.startDate, this.initialCar});
+  final CarSource source;
+  final int passengers;
+  final String? startDate;
+  final String? initialCar;
+  @override
+  State<_BookCarSheet> createState() => _BookCarSheetState();
+}
+
+class _BookCarSheetState extends State<_BookCarSheet> {
+  Map<String, dynamic>? _quote;
+  String? _error;
+  late int _pax = widget.passengers.clamp(1, 7);
+  late String? _car = widget.initialCar;
+  DateTime? _date;
+  TimeOfDay _time = const TimeOfDay(hour: 7, minute: 0);
+  final _address = TextEditingController();
+  late final _phone = TextEditingController(text: context.read<AuthState>().user?.phone ?? '');
+  final _note = TextEditingController();
+  bool _busy = false;
+  int _quoteSeq = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    final d = widget.startDate == null ? null : DateTime.tryParse(widget.startDate!);
+    final today = DateUtils.dateOnly(DateTime.now());
+    if (d != null && !d.isBefore(today)) _date = d;
+    _load();
+  }
+
+  @override
+  void dispose() {
+    _address.dispose();
+    _phone.dispose();
+    _note.dispose();
+    super.dispose();
+  }
+
+  Future<void> _load() async {
+    final seq = ++_quoteSeq;
+    setState(() => _error = null);
+    try {
+      final q = await Api.instance.post('/api/car-booking/quote', {
+        'source': widget.source.toJson(),
+        'passengers': _pax,
+        'pickupTime': _hm(_time),
+      });
+      if (!mounted || seq != _quoteSeq) return;
+      final cars = _maps(q['cars']);
+      final pickup = _map(q['trip'])['pickup'];
+      if (_address.text.isEmpty && pickup is String) _address.text = pickup;
+      setState(() {
+        _quote = q;
+        final current = cars.where((c) => c['carType'] == _car && c['fits'] == true);
+        if (current.isEmpty) _car = cars.where((c) => c['fits'] == true).map((c) => c['carType'] as String).firstOrNull;
+      });
+    } catch (e) {
+      if (mounted && seq == _quoteSeq) setState(() => _error = '$e');
+    }
+  }
+
+  Future<void> _pickDate() async {
+    final now = DateTime.now();
+    final d = await showDatePicker(
+      context: context,
+      firstDate: DateUtils.dateOnly(now),
+      lastDate: now.add(const Duration(days: 365)),
+      initialDate: _date ?? DateUtils.dateOnly(now).add(const Duration(days: 1)),
+    );
+    if (d != null) setState(() => _date = d);
+  }
+
+  Future<void> _pickTime() async {
+    final t = await showTimePicker(context: context, initialTime: _time, helpText: 'Pickup between 6 AM and 10 PM');
+    if (t == null) return;
+    final mins = t.hour * 60 + t.minute;
+    if (mins < 6 * 60 || mins > 22 * 60) {
+      if (mounted) toast(context, 'Pickup is between 6 AM and 10 PM.');
+      return;
+    }
+    setState(() => _time = t);
+    _load();
+  }
+
+  Future<void> _book() async {
+    if (_car == null) return setState(() => _error = 'Choose a car.');
+    if (_date == null) return setState(() => _error = 'Choose the trip date.');
+    setState(() {
+      _busy = true;
+      _error = null;
+    });
+    try {
+      final r = await Api.instance.post('/api/car-booking/book', {
+        'source': widget.source.toJson(),
+        'carType': _car,
+        'passengers': _pax,
+        'startDate': _ymd(_date!),
+        'pickupTime': _hm(_time),
+        'pickupAddress': _address.text.trim(),
+        'phone': _phone.text.trim(),
+        'note': _note.text.trim().isEmpty ? null : _note.text.trim(),
+      });
+      if (!mounted) return;
+      final nav = Navigator.of(context);
+      nav.pop();
+      await showCarBookedCelebration(nav.context, _map(r['booking']), r['saved'] is num ? (r['saved'] as num).round() : null);
+    } catch (e) {
+      if (mounted) setState(() => _error = '$e');
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.c;
+    final q = _quote;
+    final trip = _map(q?['trip']);
+    final cars = _maps(q?['cars']);
+    final chosen = cars.where((x) => x['carType'] == _car).firstOrNull;
+    final terms = (q?['terms'] as List?)?.map((e) => '$e').toList() ?? const <String>[];
+
+    Widget label(String t, IconData i) => Padding(
+          padding: const EdgeInsets.only(bottom: 6, top: 14),
+          child: Row(children: [
+            Icon(i, size: 15, color: c.muted),
+            const SizedBox(width: 6),
+            Text(t, style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: c.muted)),
+          ]),
+        );
+
+    return Padding(
+      padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
+      child: Column(mainAxisSize: MainAxisSize.min, children: [
+        Flexible(
+          child: ListView(shrinkWrap: true, padding: const EdgeInsets.fromLTRB(18, 0, 18, 12), children: [
+            Text('Book a car', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: c.muted, letterSpacing: .4)),
+            Text('${trip['title'] ?? widget.source.title ?? 'Your trip'}',
+                style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800, color: c.ink)),
+            if (trip['summary'] != null) ...[
+              const SizedBox(height: 4),
+              Text('${trip['summary']}', maxLines: 3, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 12.5, color: c.muted)),
+            ],
+            label('Choose your car', Icons.directions_car_outlined),
+            if (q == null && _error == null)
+              const Padding(padding: EdgeInsets.all(24), child: Center(child: CircularProgressIndicator()))
+            else
+              for (final car in cars) _CarTile(car: car, selected: car['carType'] == _car, pax: _pax, onTap: () => setState(() => _car = car['carType'] as String)),
+            if (chosen != null)
+              Padding(
+                padding: const EdgeInsets.only(top: 2),
+                child: Text('${chosen['covers']}. Toll, permit and parking extra.', style: TextStyle(fontSize: 12, color: c.muted)),
+              ),
+            label('Passengers', Icons.people_outline_rounded),
+            Row(children: [
+              IconButton.outlined(onPressed: _pax > 1 ? () { setState(() => _pax--); _load(); } : null, icon: const Icon(Icons.remove_rounded)),
+              SizedBox(width: 48, child: Text('$_pax', textAlign: TextAlign.center, style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800, color: c.ink))),
+              IconButton.outlined(onPressed: _pax < 7 ? () { setState(() => _pax++); _load(); } : null, icon: const Icon(Icons.add_rounded)),
+            ]),
+            Row(children: [
+              Expanded(
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  label('Date', Icons.calendar_today_outlined),
+                  OutlinedButton(
+                    style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(50), alignment: Alignment.centerLeft),
+                    onPressed: _pickDate,
+                    child: Text(_date == null ? 'Choose date' : niceDate(_ymd(_date!))),
+                  ),
+                ]),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  label('Pickup time', Icons.schedule_rounded),
+                  OutlinedButton(
+                    style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(50), alignment: Alignment.centerLeft),
+                    onPressed: _pickTime,
+                    child: Text(niceTime(_hm(_time))),
+                  ),
+                ]),
+              ),
+            ]),
+            label('Pickup address', Icons.place_outlined),
+            TextField(controller: _address, minLines: 1, maxLines: 3, textCapitalization: TextCapitalization.sentences,
+                decoration: const InputDecoration(hintText: 'House / building, area, landmark')),
+            label('Mobile number (for WhatsApp updates)', Icons.phone_outlined),
+            TextField(controller: _phone, keyboardType: TextInputType.phone, decoration: const InputDecoration(hintText: '10-digit mobile number')),
+            label('Anything the driver should know? (optional)', Icons.notes_rounded),
+            TextField(controller: _note, decoration: const InputDecoration(hintText: 'Luggage, child seat, landmark…')),
+            if (terms.isNotEmpty)
+              Container(
+                margin: const EdgeInsets.only(top: 16),
+                padding: const EdgeInsets.all(12),
+                decoration: BoxDecoration(color: c.cream, borderRadius: BorderRadius.circular(14), border: Border.all(color: c.line)),
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  for (final t in terms)
+                    Padding(padding: const EdgeInsets.symmetric(vertical: 2), child: Text('•  $t', style: TextStyle(fontSize: 12, color: c.soft))),
+                ]),
+              ),
+          ]),
+        ),
+        Container(
+          padding: const EdgeInsets.fromLTRB(18, 10, 18, 14),
+          decoration: BoxDecoration(border: Border(top: BorderSide(color: c.line))),
+          child: Column(mainAxisSize: MainAxisSize.min, children: [
+            if (_error != null)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 8),
+                child: Text(_error!, style: TextStyle(color: Theme.of(context).colorScheme.error, fontWeight: FontWeight.w600)),
+              ),
+            FilledButton(
+              style: FilledButton.styleFrom(
+                backgroundColor: c.terra,
+                foregroundColor: Colors.white,
+                minimumSize: const Size.fromHeight(54),
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+              ),
+              onPressed: _busy || chosen == null ? null : _book,
+              child: _busy
+                  ? const SizedBox(width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2.5, color: Colors.white))
+                  : Text(chosen == null ? 'Choose a car' : 'Book ${chosen['label']} · ${rupees(_int(chosen['total']))}',
+                      style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
+            ),
+            const SizedBox(height: 6),
+            Text('Pay the driver after the trip. No payment now.', style: TextStyle(fontSize: 11.5, color: c.muted)),
+          ]),
+        ),
+      ]),
+    );
+  }
+}
+
+class _CarTile extends StatelessWidget {
+  const _CarTile({required this.car, required this.selected, required this.pax, required this.onTap});
+  final Map<String, dynamic> car;
+  final bool selected;
+  final int pax;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.c;
+    final fits = car['fits'] == true;
+    final saved = car['saved'] is num ? (car['saved'] as num).round() : null;
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 8),
+      child: Opacity(
+        opacity: fits ? 1 : .45,
+        child: Material(
+          color: selected ? c.terra.withAlpha(18) : c.paper,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(16),
+            side: BorderSide(color: selected ? c.terra : c.line, width: selected ? 2 : 1),
+          ),
+          child: InkWell(
+            customBorder: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+            onTap: fits ? onTap : null,
+            child: Padding(
+              padding: const EdgeInsets.all(12),
+              child: Row(children: [
+                Container(
+                  width: 44,
+                  height: 44,
+                  decoration: BoxDecoration(color: c.terra.withAlpha(26), borderRadius: BorderRadius.circular(12)),
+                  child: Icon(selected ? Icons.check_rounded : Icons.directions_car_rounded, color: c.terra),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    Text('${car['label']}', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 15, color: c.ink)),
+                    Text('${car['models']} · ${car['seats']} seats${fits ? '' : ' · too small for $pax'}',
+                        maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 12, color: c.muted)),
+                  ]),
+                ),
+                Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
+                  Text(rupees(_int(car['total'])), style: TextStyle(fontWeight: FontWeight.w800, fontSize: 17, color: c.ink)),
+                  if (saved != null && saved > 0)
+                    Text('Save ${rupees(saved)}', style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w800, color: Color(0xFF059669))),
+                ]),
+              ]),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+// ───────────────────────────── Celebration ─────────────────────────────
+
+Future<void> showCarBookedCelebration(BuildContext context, Map<String, dynamic> b, int? saved) {
+  return showGeneralDialog<void>(
+    context: context,
+    barrierDismissible: true,
+    barrierLabel: 'Close',
+    barrierColor: Colors.black54,
+    transitionDuration: const Duration(milliseconds: 320),
+    pageBuilder: (_, __, ___) => _Celebration(booking: b, saved: saved),
+    transitionBuilder: (_, a, __, child) => ScaleTransition(
+      scale: CurvedAnimation(parent: a, curve: Curves.easeOutBack),
+      child: FadeTransition(opacity: a, child: child),
+    ),
+  );
+}
+
+class _Celebration extends StatelessWidget {
+  const _Celebration({required this.booking, required this.saved});
+  final Map<String, dynamic> booking;
+  final int? saved;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.c;
+    Widget row(String k, String v) => Padding(
+          padding: const EdgeInsets.symmetric(vertical: 4),
+          child: Row(children: [
+            Text(k, style: TextStyle(color: c.muted)),
+            const Spacer(),
+            Flexible(child: Text(v, textAlign: TextAlign.right, style: TextStyle(fontWeight: FontWeight.w800, color: c.ink))),
+          ]),
+        );
+    return Stack(children: [
+      Center(
+        child: Padding(
+          padding: const EdgeInsets.all(22),
+          child: Material(
+            color: c.bg,
+            borderRadius: BorderRadius.circular(28),
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.fromLTRB(22, 26, 22, 18),
+              child: Column(mainAxisSize: MainAxisSize.min, children: [
+                Container(
+                  width: 78,
+                  height: 78,
+                  decoration: const BoxDecoration(
+                    shape: BoxShape.circle,
+                    gradient: LinearGradient(colors: [Color(0xFFF59E0B), Color(0xFFEA580C)]),
+                  ),
+                  child: const Center(child: Text('🎉', style: TextStyle(fontSize: 38))),
+                ),
+                const SizedBox(height: 16),
+                Text('Congratulations!', style: TextStyle(fontSize: 26, fontWeight: FontWeight.w900, color: c.ink)),
+                const SizedBox(height: 4),
+                Text('Your car is booked for ${booking['tripTitle'] ?? 'your trip'}.',
+                    textAlign: TextAlign.center, style: TextStyle(color: c.soft, fontSize: 14.5)),
+                if (saved != null && saved! > 0) ...[
+                  const SizedBox(height: 16),
+                  Container(
+                    width: double.infinity,
+                    padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 12),
+                    decoration: BoxDecoration(
+                      color: const Color(0x1A10B981),
+                      borderRadius: BorderRadius.circular(20),
+                      border: Border.all(color: const Color(0x8010B981), width: 1.5),
+                    ),
+                    child: Column(children: [
+                      const Text('YOU SAVED', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w800, letterSpacing: 1, color: Color(0xFF047857))),
+                      Text(rupees(saved), style: const TextStyle(fontSize: 34, fontWeight: FontWeight.w900, color: Color(0xFF059669))),
+                      const Text('compared with usual cab prices', style: TextStyle(fontSize: 11.5, color: Color(0xFF047857))),
+                    ]),
+                  ),
+                ],
+                const SizedBox(height: 16),
+                Container(
+                  padding: const EdgeInsets.all(14),
+                  decoration: BoxDecoration(color: c.paper, borderRadius: BorderRadius.circular(18), border: Border.all(color: c.line)),
+                  child: Column(children: [
+                    row('Booking ID', '${booking['ref'] ?? ''}'),
+                    row('Car', '${booking['carLabel'] ?? ''}'),
+                    row('Pickup', '${niceDate('${booking['startDate']}')}, ${niceTime('${booking['pickupTime']}')}'),
+                    row('Estimated fare', rupees(_int(booking['fareEstimate']))),
+                  ]),
+                ),
+                const SizedBox(height: 12),
+                Text('We’ve sent the details to your WhatsApp. Driver name and car number follow once it’s confirmed.',
+                    textAlign: TextAlign.center, style: TextStyle(fontSize: 12.5, color: c.muted)),
+                const SizedBox(height: 16),
+                FilledButton(
+                  style: FilledButton.styleFrom(backgroundColor: c.terra, foregroundColor: Colors.white, minimumSize: const Size.fromHeight(50)),
+                  onPressed: () {
+                    Navigator.of(context).pop();
+                    CarBookingsTab.refresh.value++;
+                  },
+                  child: const Text('Done', style: TextStyle(fontWeight: FontWeight.w800)),
+                ),
+              ]),
+            ),
+          ),
+        ),
+      ),
+      const Positioned.fill(child: IgnorePointer(child: ConfettiBurst())),
+    ]);
+  }
+}
+
+/// A party-popper burst from both bottom corners. Skipped when the system asks for less motion.
+class ConfettiBurst extends StatefulWidget {
+  const ConfettiBurst({super.key});
+  @override
+  State<ConfettiBurst> createState() => _ConfettiBurstState();
+}
+
+class _Bit {
+  _Bit(this.x0, this.vx, this.vy, this.spin, this.color, this.size, this.round);
+  final double x0, vx, vy, spin, size;
+  final Color color;
+  final bool round;
+}
+
+class _ConfettiBurstState extends State<ConfettiBurst> with SingleTickerProviderStateMixin {
+  late final _c = AnimationController(vsync: this, duration: const Duration(milliseconds: 3600));
+  final _bits = <_Bit>[];
+
+  static const _colors = [Color(0xFFD4612A), Color(0xFFE9B44C), Color(0xFFF08A4B), Color(0xFF1F6B45), Color(0xFF3B82F6), Color(0xFFEC4899), Color(0xFF8B5CF6), Color(0xFFFACC15)];
+
+  @override
+  void initState() {
+    super.initState();
+    final rnd = math.Random();
+    for (var i = 0; i < 180; i++) {
+      final left = i.isEven;
+      final angle = (left ? -60.0 : -120.0) + (rnd.nextDouble() - .5) * 50;
+      final speed = 900 + rnd.nextDouble() * 900;
+      final a = angle * math.pi / 180;
+      _bits.add(_Bit(left ? 0 : 1, math.cos(a) * speed, math.sin(a) * speed, (rnd.nextDouble() - .5) * 18,
+          _colors[rnd.nextInt(_colors.length)], 6 + rnd.nextDouble() * 7, rnd.nextDouble() < .3));
+    }
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (MediaQuery.disableAnimationsOf(context)) {
+      _c.value = 1;
+    } else if (!_c.isAnimating && _c.value == 0) {
+      _c.forward();
+    }
+  }
+
+  @override
+  void dispose() {
+    _c.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => AnimatedBuilder(
+        animation: _c,
+        builder: (_, __) => CustomPaint(painter: _ConfettiPainter(_bits, _c.value * 3.6), size: Size.infinite),
+      );
+}
+
+class _ConfettiPainter extends CustomPainter {
+  _ConfettiPainter(this.bits, this.t);
+  final List<_Bit> bits;
+  final double t; // seconds
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    if (t <= 0 || t >= 3.6) return;
+    final fade = (3.6 - t).clamp(0.0, 0.8) / 0.8;
+    final paint = Paint();
+    const g = 1400.0;
+    // Air drag: velocity decays, so position follows (1 - e^-kt)/k.
+    const k = 1.6;
+    final drag = (1 - math.exp(-k * t)) / k;
+    for (final b in bits) {
+      final x = b.x0 * size.width + b.vx * drag;
+      final y = size.height * .95 + b.vy * drag + .5 * g * t * t * .55;
+      if (y > size.height + 20) continue;
+      paint.color = b.color.withValues(alpha: fade);
+      canvas.save();
+      canvas.translate(x, y);
+      canvas.rotate(b.spin * t);
+      if (b.round) {
+        canvas.drawCircle(Offset.zero, b.size / 2, paint);
+      } else {
+        canvas.drawRect(Rect.fromCenter(center: Offset.zero, width: b.size, height: b.size * (.4 + .9 * math.cos(b.spin * t).abs())), paint);
+      }
+      canvas.restore();
+    }
+  }
+
+  @override
+  bool shouldRepaint(_ConfettiPainter old) => old.t != t;
+}
+
+// ───────────────────────────── Packages (ready-made trips) ─────────────────────────────
+
+/// "Car packages" for a ready-made road trip or one-day trip: one total per car.
+class CarPackagesCard extends StatefulWidget {
+  const CarPackagesCard({super.key, required this.source});
+  final CarSource source;
+  @override
+  State<CarPackagesCard> createState() => _CarPackagesCardState();
+}
+
+class _CarPackagesCardState extends State<CarPackagesCard> {
+  Map<String, dynamic>? _q;
+
+  @override
+  void initState() {
+    super.initState();
+    if (context.read<AuthState>().signedIn) {
+      Api.instance
+          .post('/api/car-booking/quote', {'source': widget.source.toJson(), 'passengers': 1, 'pickupTime': '07:00'})
+          .then((q) => mounted ? setState(() => _q = q) : null)
+          .catchError((_) => null);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.c;
+    final cars = _maps(_q?['cars']);
+    final trip = _map(_q?['trip']);
+    final days = _int(trip['days']);
+    return Container(
+      margin: const EdgeInsets.only(top: 18),
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: c.terra.withAlpha(14),
+        borderRadius: BorderRadius.circular(22),
+        border: Border.all(color: c.terra.withAlpha(60)),
+      ),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Row(children: [
+          Container(
+            width: 42,
+            height: 42,
+            decoration: BoxDecoration(gradient: LinearGradient(colors: [const Color(0xFFF59E0B), c.terra]), borderRadius: BorderRadius.circular(14)),
+            child: const Icon(Icons.directions_car_rounded, color: Colors.white),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text('Car packages', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800, color: c.ink)),
+              Text(days > 0 ? 'With a trusted driver, $days ${days == 1 ? 'day' : 'days'}. Pay after the trip.' : 'With a trusted driver. Pay after the trip.',
+                  style: TextStyle(fontSize: 12, color: c.soft)),
+            ]),
+          ),
+        ]),
+        const SizedBox(height: 12),
+        if (_q == null)
+          SizedBox(
+            width: double.infinity,
+            child: FilledButton.icon(
+              style: FilledButton.styleFrom(backgroundColor: c.terra, foregroundColor: Colors.white, minimumSize: const Size.fromHeight(48)),
+              onPressed: () => openCarBooking(context, widget.source),
+              icon: const Icon(Icons.directions_car_rounded),
+              label: const Text('See car prices & book'),
+            ),
+          )
+        else
+          for (final car in cars)
+            Container(
+              margin: const EdgeInsets.only(bottom: 8),
+              padding: const EdgeInsets.fromLTRB(12, 10, 10, 10),
+              decoration: BoxDecoration(color: c.paper, borderRadius: BorderRadius.circular(16), border: Border.all(color: c.line)),
+              child: Row(children: [
+                Expanded(
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    Text('${car['label']}', style: TextStyle(fontWeight: FontWeight.w800, color: c.ink)),
+                    Text('${car['seats']} seats', style: TextStyle(fontSize: 11.5, color: c.muted)),
+                  ]),
+                ),
+                Text(rupees(_int(car['total'])), style: TextStyle(fontWeight: FontWeight.w800, fontSize: 16, color: c.ink)),
+                const SizedBox(width: 10),
+                FilledButton(
+                  style: FilledButton.styleFrom(backgroundColor: c.terra, foregroundColor: Colors.white, minimumSize: const Size(64, 42)),
+                  onPressed: () => openCarBooking(context, widget.source, car: car['carType'] as String?, passengers: math.min(2, _int(car['seats']))),
+                  child: const Text('Book'),
+                ),
+              ]),
+            ),
+        Text('Toll, permit and parking extra. Driver bata extra after 10 PM.', style: TextStyle(fontSize: 11, color: c.muted)),
+      ]),
+    );
+  }
+}
+
+// ───────────────────────────── Cars tab ─────────────────────────────
+
+/// The "Cars" tab: every car booking with its status and driver.
+class CarBookingsTab extends StatefulWidget {
+  const CarBookingsTab({super.key});
+
+  /// Bumped after a booking so the tab reloads.
+  static final refresh = ValueNotifier<int>(0);
+
+  @override
+  State<CarBookingsTab> createState() => _CarBookingsTabState();
+}
+
+class _CarBookingsTabState extends State<CarBookingsTab> {
+  Key _key = UniqueKey();
+
+  @override
+  void initState() {
+    super.initState();
+    CarBookingsTab.refresh.addListener(_reload);
+  }
+
+  @override
+  void dispose() {
+    CarBookingsTab.refresh.removeListener(_reload);
+    super.dispose();
+  }
+
+  void _reload() {
+    if (mounted) setState(() => _key = UniqueKey());
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final signedIn = context.watch<AuthState>().signedIn;
+    return Scaffold(
+      appBar: AppBar(title: const Text('My car bookings')),
+      body: !signedIn
+          ? EmptyView(
+              icon: Icons.directions_car_rounded,
+              title: 'Your car bookings live here',
+              message: 'Sign in, plan a trip, then tap “Book a car”.',
+              action: FilledButton(
+                onPressed: () => requireSignIn(context, reason: 'Sign in to see your car bookings.'),
+                child: const Text('Sign in'),
+              ),
+            )
+          : AsyncView<List<Map<String, dynamic>>>(
+              key: _key,
+              load: () async => _maps((await Api.instance.get('/api/car-booking/bookings'))['bookings']),
+              builder: (context, list, reload) => RefreshIndicator(
+                onRefresh: reload,
+                child: ListView(
+                  padding: const EdgeInsets.fromLTRB(16, 8, 16, 120),
+                  children: [
+                    if (list.isEmpty)
+                      const Padding(
+                        padding: EdgeInsets.only(top: 40),
+                        child: EmptyView(
+                          icon: Icons.directions_car_rounded,
+                          title: 'No car bookings yet',
+                          message: 'Generate a trip plan, finalise a group trip or open a ready-made trip, then tap “Book a car”.',
+                        ),
+                      )
+                    else
+                      for (final b in list) _BookingCard(b: b, onChanged: reload),
+                  ],
+                ),
+              ),
+            ),
+    );
+  }
+}
+
+class _BookingCard extends StatelessWidget {
+  const _BookingCard({required this.b, required this.onChanged});
+  final Map<String, dynamic> b;
+  final Future<void> Function() onChanged;
+
+  static const _status = <String, (String, Color)>{
+    'requested': ('Waiting for confirmation', Color(0xFFD97706)),
+    'confirmed': ('Confirmed', Color(0xFF0284C7)),
+    'completed': ('Completed', Color(0xFF059669)),
+    'cancelled': ('Cancelled', Color(0xFF6B7280)),
+  };
+
+  Future<void> _cancel(BuildContext context) async {
+    final yes = await showDialog<bool>(
+      context: context,
+      builder: (d) => AlertDialog(
+        title: const Text('Cancel this booking?'),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(d, false), child: const Text('Keep it')),
+          FilledButton(onPressed: () => Navigator.pop(d, true), child: const Text('Cancel booking')),
+        ],
+      ),
+    );
+    if (yes != true) return;
+    try {
+      await Api.instance.post('/api/car-booking/bookings/${b['id']}', {'action': 'cancel'});
+      await onChanged();
+    } catch (e) {
+      if (context.mounted) toast(context, '$e');
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.c;
+    final status = '${b['status']}';
+    final (label, tone) = _status[status] ?? (status, c.muted);
+    final saved = b['saved'] is num ? (b['saved'] as num).round() : null;
+    final fare = b['finalFare'] is num ? _int(b['finalFare']) : _int(b['fareEstimate']);
+    final days = _int(b['days']);
+    Widget line(IconData i, String t) => Padding(
+          padding: const EdgeInsets.only(top: 6),
+          child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Icon(i, size: 16, color: c.muted),
+            const SizedBox(width: 8),
+            Expanded(child: Text(t, style: TextStyle(fontSize: 13.5, color: c.soft))),
+          ]),
+        );
+
+    return Container(
+      margin: const EdgeInsets.only(bottom: 14),
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(color: c.paper, borderRadius: BorderRadius.circular(22), border: Border.all(color: c.line)),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Expanded(
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text('${b['ref']}', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w800, letterSpacing: .6, color: c.muted)),
+              Text('${b['tripTitle']}', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800, color: c.ink)),
+            ]),
+          ),
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+            decoration: BoxDecoration(color: tone.withAlpha(30), borderRadius: BorderRadius.circular(99)),
+            child: Text(label, style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w800, color: tone)),
+          ),
+        ]),
+        line(Icons.calendar_today_outlined, '${niceDate('${b['startDate']}')}, ${niceTime('${b['pickupTime']}')} · $days ${days == 1 ? 'day' : 'days'}'),
+        line(Icons.directions_car_outlined, '${b['carLabel']} · ${b['passengers']} passengers'),
+        line(Icons.place_outlined, '${b['pickupAddress']}'),
+        if (status == 'confirmed' && b['driverName'] != null)
+          Container(
+            margin: const EdgeInsets.only(top: 12),
+            padding: const EdgeInsets.all(12),
+            decoration: BoxDecoration(color: const Color(0x1A0284C7), borderRadius: BorderRadius.circular(16)),
+            child: Row(children: [
+              const Icon(Icons.person_rounded, color: Color(0xFF0284C7)),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Text('${b['driverName']}', style: TextStyle(fontWeight: FontWeight.w800, color: c.ink)),
+                  Text('${b['vehicleNo'] ?? ''}', style: TextStyle(fontSize: 12.5, color: c.soft)),
+                ]),
+              ),
+              if (b['driverPhone'] != null)
+                FilledButton.icon(
+                  style: FilledButton.styleFrom(backgroundColor: const Color(0xFF0284C7)),
+                  onPressed: () => openUrl(context, 'tel:${b['driverPhone']}'),
+                  icon: const Icon(Icons.call_rounded, size: 18),
+                  label: const Text('Call'),
+                ),
+            ]),
+          ),
+        Divider(height: 26, color: c.line),
+        Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
+          Expanded(
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text(b['finalFare'] is num ? 'Final amount' : 'Estimated fare', style: TextStyle(fontSize: 11.5, color: c.muted)),
+              Text(rupees(fare), style: TextStyle(fontSize: 20, fontWeight: FontWeight.w900, color: c.ink)),
+              if (saved != null && saved > 0 && status != 'cancelled')
+                Text('You saved ${rupees(saved)}', style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: Color(0xFF059669))),
+            ]),
+          ),
+          if (status == 'requested' || status == 'confirmed')
+            OutlinedButton(onPressed: () => _cancel(context), child: const Text('Cancel')),
+        ]),
+      ]),
+    );
+  }
+}

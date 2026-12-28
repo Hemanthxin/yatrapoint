@@ -12,8 +12,7 @@ import '../util.dart';
 import '../widgets/common.dart';
 import '../widgets/media.dart';
 import 'bangalore.dart';
-import 'cabs.dart';
-import 'community.dart';
+import 'car_booking.dart';
 import 'day_trips.dart';
 import 'destinations.dart';
 import 'nearby.dart';
@@ -75,8 +74,6 @@ class MoreScreen extends StatelessWidget {
               () => push(context, const TripCartScreen())),
           _Item(Icons.route_rounded, 'Road trips', const Color(0xFFDB2777),
               () => push(context, const LongTripStatesScreen())),
-          _Item(Icons.directions_car_rounded, 'Book a car',
-              const Color(0xFF0F766E), () => push(context, const CabsScreen())),
         ],
       ),
       (
@@ -132,12 +129,6 @@ class MoreScreen extends StatelessWidget {
               () => needsAccount(const TripHistoryScreen(),
                   'Sign in to see your trip history.')),
           _Item(
-              Icons.chat_bubble_rounded,
-              'Messages',
-              const Color(0xFF0EA5E9),
-              () => needsAccount(
-                  const MessagesScreen(), 'Sign in to message travellers.')),
-          _Item(
               Icons.notifications_rounded,
               'Notifications',
               Brand.amber,
@@ -147,8 +138,7 @@ class MoreScreen extends StatelessWidget {
               Icons.receipt_long_rounded,
               'Car bookings',
               const Color(0xFF0F766E),
-              () => needsAccount(
-                  const CabBookingsScreen(), 'Sign in to see bookings.')),
+              () => push(context, const CarBookingsTab())),
           _Item(Icons.settings_rounded, 'Settings', Brand.muted,
               () => push(context, const SettingsScreen())),
         ],
@@ -183,7 +173,7 @@ class MoreScreen extends StatelessWidget {
                                 style: t.titleLarge),
                             Text(
                                 user == null
-                                    ? 'Sign in to save trips and join the community'
+                                    ? 'Sign in to save trips and book cars'
                                     : 'View your profile',
                                 style: const TextStyle(color: Brand.muted)),
                           ]),
@@ -373,20 +363,17 @@ class _MyProfileScreenState extends State<MyProfileScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final me = context.read<AuthState>().user?.id ?? '';
     return AsyncView<Map<String, dynamic>>(
       key: _key,
       title: 'My profile',
       load: () async => _map(await Api.instance.rpc('q.myProfile')),
       builder: (context, data, reload) {
         final u = _map(data['user']);
-        final counts = _map(data['counts']);
-        final bundle = FeedBundle(data);
         final plans = _maps(data['plans']);
         final saved = _maps(data['savedTrips']);
         final name = '${u['name'] ?? u['username'] ?? 'Traveller'}';
         return DefaultTabController(
-          length: 3,
+          length: 2,
           child: Scaffold(
             appBar: AppBar(title: const Text('My profile'), actions: [
               IconButton(
@@ -419,47 +406,16 @@ class _MyProfileScreenState extends State<MyProfileScreen> {
                             padding: const EdgeInsets.only(top: 6),
                             child: Text('${u['bio']}',
                                 textAlign: TextAlign.center)),
-                      const SizedBox(height: 12),
-                      Row(
-                          mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-                          children: [
-                            _Fig('${bundle.posts.length}', 'Posts'),
-                            _Fig('${counts['followers'] ?? 0}', 'Followers',
-                                onTap: () => push(
-                                    context,
-                                    FollowListScreen(
-                                        userId: me, followers: true))),
-                            _Fig('${counts['following'] ?? 0}', 'Following',
-                                onTap: () => push(
-                                    context,
-                                    FollowListScreen(
-                                        userId: me, followers: false))),
-                          ]),
                     ]),
                   ),
                 ),
                 const SliverToBoxAdapter(
                     child: TabBar(tabs: [
-                  Tab(text: 'Posts'),
                   Tab(text: 'Trips'),
                   Tab(text: 'Saved')
                 ])),
               ],
               body: TabBarView(children: [
-                bundle.posts.isEmpty
-                    ? const EmptyView(
-                        icon: Icons.photo_outlined,
-                        title: 'No posts yet',
-                        message: 'Share a trip from the Community tab.')
-                    : ListView(children: [
-                        for (final p in bundle.posts)
-                          PostCard(
-                              post: p,
-                              bundle: bundle,
-                              currentUserId: me,
-                              onDeleted: () =>
-                                  setState(() => _key = UniqueKey())),
-                      ]),
                 plans.isEmpty
                     ? const EmptyView(
                         icon: Icons.work_outline_rounded,
@@ -476,29 +432,6 @@ class _MyProfileScreenState extends State<MyProfileScreen> {
       },
     );
   }
-}
-
-class _Fig extends StatelessWidget {
-  const _Fig(this.value, this.label, {this.onTap});
-  final String value, label;
-  final VoidCallback? onTap;
-  @override
-  Widget build(BuildContext context) => InkWell(
-        borderRadius: BorderRadius.circular(12),
-        onTap: onTap,
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-          child: Column(children: [
-            Text(value,
-                style: const TextStyle(
-                    fontFamily: Brand.serif,
-                    fontSize: 22,
-                    fontWeight: FontWeight.w700)),
-            Text(label,
-                style: const TextStyle(color: Brand.muted, fontSize: 12.5)),
-          ]),
-        ),
-      );
 }
 
 class _PlanCard extends StatelessWidget {

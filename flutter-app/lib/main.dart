@@ -3,7 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 
-import 'screens/community.dart';
+import 'screens/car_booking.dart';
 import 'screens/destinations.dart';
 import 'screens/login.dart';
 import 'screens/more.dart';
@@ -68,7 +68,7 @@ Widget? _previewScreen() {
     'shell' => const Shell(),
     'more' => const MoreScreen(),
     'explore' => const DestinationsScreen(),
-    'community' => const CommunityScreen(),
+    'cars' => const CarBookingsTab(),
     _ => null,
   };
 }
