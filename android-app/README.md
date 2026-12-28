@@ -1,7 +1,6 @@
 # Saafera Android app (Capacitor)
 
-A real Android project that loads **https://saafera.com** and adds phone features around it. It is separate from `../mobile/`
-(the Play Store Trusted Web Activity); both use the package name `com.saafera.app`.
+A real Android project that loads **https://saafera.com** and adds phone features around it. The native Play Store app is now `../flutter-app/`; both use the package name `com.saafera.app`.
 
 ## What the app adds on top of the website
 
