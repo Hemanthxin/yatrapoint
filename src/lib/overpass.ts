@@ -410,6 +410,17 @@ function isVisitable(t: Record<string, string>): boolean {
   return true;
 }
 
+// Live OpenStreetMap places Saafera never shows (not worth visiting, or
+// wrongly mapped). They are not in our database, so they are hidden here,
+// by exact OSM id, which leaves same-named places elsewhere alone.
+const HIDDEN_OSM_IDS = new Set([
+  "node/6752007378", // Podium 2, Shikaripalya
+  "node/11357786925", // Masjid-E-Abubakr, Shikaripalaya Main Road
+  "way/171771792", // Shikaripalya Lake
+  "way/1110948089", // Shikaripalya Lake
+  "way/1110949290", // Shikaripalya Lake
+]);
+
 export async function fetchOverpassPlaces(
   opts: FetchOptions
 ): Promise<OverpassPlace[]> {
@@ -445,6 +456,7 @@ export async function fetchOverpassPlaces(
   for (const el of data.elements) {
     const t = el.tags ?? {};
     if (!t.name) continue;
+    if (HIDDEN_OSM_IDS.has(`${el.type}/${el.id}`)) continue;
     const lat = el.lat ?? el.center?.lat;
     const lng = el.lon ?? el.center?.lon;
     if (typeof lat !== "number" || typeof lng !== "number") continue;
