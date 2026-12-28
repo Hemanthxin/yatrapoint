@@ -103,12 +103,12 @@ export default async function LongTripDetailPage({ params }: PageProps) {
 
         {/* Cost split */}
         <section className="mt-6 rounded-3xl border border-slate-200 bg-white p-5 shadow-sm">
-          <h2 className="text-lg font-extrabold tracking-tight text-slate-900">Estimated cost split</h2>
+          <h2 className="text-lg font-extrabold tracking-tight text-slate-900">Estimated cost split — in your own vehicle</h2>
           <p className="mt-0.5 text-xs text-slate-500">
-            Mid-range estimate for a hatchback, 2 travellers — adjust in the budget planner for your own numbers.
+            If you drive your own car. Mid-range estimate for a hatchback, 2 travellers — adjust in the budget planner for your own numbers. Booking a Saafera car instead? See the car prices above.
           </p>
           <dl className="mt-4 space-y-2 text-sm">
-            <Row label="Fuel (round trip)" value={formatINR(budget.fuelTotal)} />
+            <Row label="Fuel for your car (round trip)" value={formatINR(budget.fuelTotal)} />
             <Row label={`Stay (${Math.max(0, trip.days - 1)} nights)`} value={formatINR(budget.stayTotal)} />
             <Row label="Food (full board)" value={formatINR(budget.foodTotal)} />
             <Row label="Entry fees & local transport" value={formatINR(budget.miscTotal)} />
