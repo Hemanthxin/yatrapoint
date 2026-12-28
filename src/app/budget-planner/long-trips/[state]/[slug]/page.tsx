@@ -54,7 +54,7 @@ export default async function LongTripDetailPage({ params }: PageProps) {
 
   return (
     <AppShell userLabel={u.name || u.email || u.phone || "Traveller"} userImage={u.image}>
-      <Reveal className="mx-auto max-w-3xl">
+      <Reveal className="mx-auto max-w-3xl" amount={0}>
         <BackButton fallback={`/budget-planner/long-trips/${encodeURIComponent(state)}`} />
 
         <header className="mt-3">

@@ -1,7 +1,7 @@
 "use client";
 
 import { motion } from "framer-motion";
-import type { FormEventHandler, ReactNode } from "react";
+import { useLayoutEffect, useRef, useState, type FormEventHandler, type ReactNode } from "react";
 
 type Tag = "div" | "li" | "article" | "section" | "span" | "header" | "main" | "aside" | "form" | "ul";
 
@@ -65,6 +65,15 @@ export function Reveal({
   id,
 }: RevealProps) {
   const MotionTag = MOTION_TAGS[as];
+  // `amount` is a share of the element's own height. A block taller than a
+  // few screens can never have 20% of itself on screen at once, so it would
+  // stay invisible for good. Cap the share at what one screen can show.
+  const ref = useRef<HTMLElement>(null);
+  const [reach, setReach] = useState(amount);
+  useLayoutEffect(() => {
+    const h = ref.current?.getBoundingClientRect().height ?? 0;
+    setReach(h > 0 ? Math.min(amount, (window.innerHeight * 0.5) / h) : amount);
+  }, [amount]);
   const travel = x ?? DEFAULT_X;
   const initial =
     direction === "left"
@@ -77,12 +86,13 @@ export function Reveal({
 
   return (
     <MotionTag
+      ref={ref as never}
       className={className}
       id={id}
       onSubmit={onSubmit}
       initial={initial}
       whileInView={{ opacity: 1, x: 0, y: 0, rotateX: 0, scale: 1 }}
-      viewport={{ once: true, amount }}
+      viewport={{ once: true, amount: reach }}
       transition={{
         duration: direction === "up" ? 0.5 : direction === "flip" ? 0.55 : 0.65,
         delay,
