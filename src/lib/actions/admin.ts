@@ -226,7 +226,9 @@ export async function deleteAdminPlace(id: string) {
   // at the app level before deleting the place itself. Any future delete
   // action for city_places/nearby_destinations must do the same for its
   // own placeType.
-  await db.delete(placeImages).where(and(eq(placeImages.placeId, id), eq(placeImages.placeType, "destination")));
+  // One places row can be a destination, a day trip and a city spot at once,
+  // so clear its gallery rows under every placeType.
+  await db.delete(placeImages).where(eq(placeImages.placeId, id));
   await db.delete(places).where(eq(places.id, id));
   revalidatePath("/admin/places");
   revalidatePath("/admin/dashboard");
