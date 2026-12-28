@@ -83,6 +83,8 @@ export async function updateCarRate(carType: string, form: Record<string, unknow
       bataPerDay: need("bataPerDay"),
       minKmPerDay: need("minKmPerDay"),
       marketPerKm: int(form.marketPerKm),
+      marketLocal4: int(form.marketLocal4),
+      marketLocal8: int(form.marketLocal8),
     });
   } catch (e) {
     return { ok: false, error: e instanceof Error ? e.message : "Check the numbers." };

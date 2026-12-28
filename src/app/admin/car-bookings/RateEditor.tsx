@@ -18,6 +18,8 @@ interface Rate {
   bataPerDay: number;
   minKmPerDay: number;
   marketPerKm: number | null;
+  marketLocal4: number | null;
+  marketLocal8: number | null;
 }
 
 const FIELDS: [keyof Rate, string][] = [
@@ -29,7 +31,9 @@ const FIELDS: [keyof Rate, string][] = [
   ["outPerKm", "Outstation ₹ / km"],
   ["bataPerDay", "Driver bata ₹ / day"],
   ["minKmPerDay", "Minimum km / day"],
-  ["marketPerKm", "Market ₹ / km, for “you saved” (blank = hide)"],
+  ["marketPerKm", "Market ₹ / km outstation"],
+  ["marketLocal4", "Market 4 h / 40 km ₹"],
+  ["marketLocal8", "Market 8 h / 80 km ₹"],
 ];
 
 export function RateEditor({ rates }: { rates: Rate[] }) {
@@ -37,7 +41,7 @@ export function RateEditor({ rates }: { rates: Rate[] }) {
     <section>
       <h2 className="text-xl font-extrabold text-slate-900">Rate card</h2>
       <p className="mb-4 mt-1 text-sm text-slate-500">
-        Travellers only see the total. Toll, permit and parking are always extra; driver bata applies again after 10 PM.
+        Travellers only see the total. Toll, permit and parking are always extra; driver bata applies again after 10 PM. The market prices are only for the “you saved” line; leave them blank to hide it.
       </p>
       <div className="grid gap-4 lg:grid-cols-2">
         {rates.map((r) => (

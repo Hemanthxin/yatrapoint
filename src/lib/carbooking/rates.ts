@@ -27,21 +27,39 @@ export interface CarRate {
   outPerKm: number;
   bataPerDay: number;
   minKmPerDay: number;
-  /** What the same trip costs elsewhere, per km; used only for "you saved". Null hides it. */
+  /** Average market price, used only for "you saved". Null hides the saving.
+   *  Outstation: per km (plus the same bata). Local: the 4 h / 8 h package price. */
   marketPerKm: number | null;
+  marketLocal4: number | null;
+  marketLocal8: number | null;
 }
+
+// Average Bengaluru market prices (Dec 2026), from operators' published rates:
+// sedans/hatchbacks ₹12–17/km outstation, Ertiga at the low end of the SUV
+// ₹16–22/km band, Innova ~₹18–20, Crysta ~₹20–22; local packages from Savaari's
+// Bangalore rates (hatchback ₹1,341 / ₹2,100, sedan ₹1,369 / ₹2,143, Ertiga
+// 8 h ₹2,738). Innova and Crysta local packages aren't published, so they are
+// the partner's price scaled by the outstation market gap.
+const MARKET = {
+  hatchback: { marketPerKm: 14, marketLocal4: 1341, marketLocal8: 2100 },
+  sedan: { marketPerKm: 14, marketLocal4: 1369, marketLocal8: 2143 },
+  ertiga: { marketPerKm: 16, marketLocal4: null, marketLocal8: 2738 },
+  innova: { marketPerKm: 19, marketLocal4: null, marketLocal8: 3325 },
+  crysta: { marketPerKm: 21, marketLocal4: null, marketLocal8: 3617 },
+} as const;
+export const DEFAULT_MARKET: Record<CarType, { marketPerKm: number; marketLocal4: number | null; marketLocal8: number }> = MARKET;
 
 export const DEFAULT_RATES: CarRate[] = [
   { carType: "hatchback", label: "Hatchback", models: "Swift, WagonR or similar", seats: 4, sort: 1, active: true,
-    local4Price: 1100, local8Price: 1900, extraHour: 150, extraKm: 15, outPerKm: 12, bataPerDay: 400, minKmPerDay: 300, marketPerKm: null },
+    local4Price: 1100, local8Price: 1900, extraHour: 150, extraKm: 15, outPerKm: 12, bataPerDay: 400, minKmPerDay: 300, ...MARKET.hatchback },
   { carType: "sedan", label: "Sedan", models: "Dzire, Etios or similar", seats: 4, sort: 2, active: true,
-    local4Price: 1100, local8Price: 1900, extraHour: 150, extraKm: 15, outPerKm: 12, bataPerDay: 400, minKmPerDay: 300, marketPerKm: null },
+    local4Price: 1100, local8Price: 1900, extraHour: 150, extraKm: 15, outPerKm: 12, bataPerDay: 400, minKmPerDay: 300, ...MARKET.sedan },
   { carType: "ertiga", label: "Ertiga", models: "Maruti Ertiga", seats: 6, sort: 3, active: true,
-    local4Price: null, local8Price: 2700, extraHour: 170, extraKm: 17, outPerKm: 15, bataPerDay: 400, minKmPerDay: 300, marketPerKm: null },
+    local4Price: null, local8Price: 2700, extraHour: 170, extraKm: 17, outPerKm: 15, bataPerDay: 400, minKmPerDay: 300, ...MARKET.ertiga },
   { carType: "innova", label: "Innova", models: "Toyota Innova", seats: 7, sort: 4, active: true,
-    local4Price: null, local8Price: 2800, extraHour: 180, extraKm: 18, outPerKm: 16, bataPerDay: 500, minKmPerDay: 300, marketPerKm: null },
+    local4Price: null, local8Price: 2800, extraHour: 180, extraKm: 18, outPerKm: 16, bataPerDay: 500, minKmPerDay: 300, ...MARKET.innova },
   { carType: "crysta", label: "Innova Crysta", models: "Toyota Innova Crysta", seats: 7, sort: 5, active: true,
-    local4Price: null, local8Price: 3100, extraHour: 200, extraKm: 20, outPerKm: 18, bataPerDay: 500, minKmPerDay: 300, marketPerKm: null },
+    local4Price: null, local8Price: 3100, extraHour: 200, extraKm: 20, outPerKm: 18, bataPerDay: 500, minKmPerDay: 300, ...MARKET.crysta },
 ];
 
 /** A one-day trip up to this many km (round trip) is priced as local use; beyond it, outstation. */
@@ -96,6 +114,7 @@ export function quoteCar(rate: CarRate, t: TripInput): CarQuote {
   let covers: string;
   let billedKm: number;
   let bataDays = 0;
+  let marketTotal: number | null = null;
 
   if (days === 1 && km <= LOCAL_MAX_KM) {
     const use4 = rate.local4Price != null && km <= 40 && hours <= 4;
@@ -111,6 +130,9 @@ export function quoteCar(rate: CarRate, t: TripInput): CarQuote {
     total = pkgPrice + xKm * rate.extraKm + xHours * rate.extraHour;
     covers = `Local use, ${pkgHours} hours / ${pkgKm} km${xKm || xHours ? " plus the extra" : ""}`;
     billedKm = Math.max(km, pkgKm);
+    // Market: the same package and extras at the market's package price.
+    const marketPkg = use4 ? rate.marketLocal4 : rate.marketLocal8;
+    if (marketPkg) marketTotal = total * (marketPkg / pkgPrice);
   } else {
     tripKind = "outstation";
     billedKm = Math.max(km, days * rate.minKmPerDay);
@@ -119,6 +141,7 @@ export function quoteCar(rate: CarRate, t: TripInput): CarQuote {
     breakdown.push({ label: `Driver bata, ${days} ${days === 1 ? "day" : "days"}`, amount: days * rate.bataPerDay });
     total = billedKm * rate.outPerKm + days * rate.bataPerDay;
     covers = `Outstation, ${days} ${days === 1 ? "day" : "days"}, ${billedKm} km`;
+    if (rate.marketPerKm) marketTotal = billedKm * rate.marketPerKm + bataDays * rate.bataPerDay;
   }
 
   // A one-day trip that ends after 10 PM pays the night bata.
@@ -127,12 +150,11 @@ export function quoteCar(rate: CarRate, t: TripInput): CarQuote {
     if (start + hours > NIGHT_FROM_HOUR) {
       breakdown.push({ label: "Driver bata after 10 PM", amount: rate.bataPerDay });
       total += rate.bataPerDay;
+      if (marketTotal != null) marketTotal += rate.bataPerDay;
     }
   }
 
-  const saved = rate.marketPerKm != null && rate.marketPerKm > 0
-    ? r(billedKm * rate.marketPerKm + bataDays * rate.bataPerDay - total)
-    : null;
+  const saved = marketTotal != null ? r(marketTotal - total) : null;
 
   return {
     carType: rate.carType,

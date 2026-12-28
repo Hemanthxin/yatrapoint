@@ -2,7 +2,7 @@ import { sql } from "drizzle-orm";
 import { createId } from "@/lib/utils/id";
 import { db } from "@/lib/db";
 import { rowsOf } from "@/lib/cab/core";
-import { CAR_TYPES, DEFAULT_RATES, quoteAll, quoteCar, type CarQuote, type CarRate, type CarType, type TripInput } from "./rates";
+import { CAR_TYPES, DEFAULT_MARKET, DEFAULT_RATES, quoteAll, quoteCar, type CarQuote, type CarRate, type CarType, type TripInput } from "./rates";
 
 // Bookings of the travel partner's cars. Saafera takes the request, the
 // partner confirms it and fills in the driver and car; payment is to the
@@ -29,11 +29,22 @@ function ensureTables(): Promise<void> {
         "market_per_km" integer,
         "updated_at" timestamp DEFAULT now() NOT NULL
       )`);
+      // Market prices for "you saved" arrived later: add the columns once and fill in the averages.
+      const [has] = rowsOf<{ n: number }>(await db.execute(sql`SELECT count(*)::int AS n FROM information_schema.columns
+        WHERE table_name = 'car_rates' AND column_name = 'market_local8'`));
+      if (!has?.n) {
+        await db.execute(sql`ALTER TABLE car_rates ADD COLUMN IF NOT EXISTS market_local4 integer`);
+        await db.execute(sql`ALTER TABLE car_rates ADD COLUMN IF NOT EXISTS market_local8 integer`);
+        for (const [t, m] of Object.entries(DEFAULT_MARKET)) {
+          await db.execute(sql`UPDATE car_rates SET market_per_km = ${m.marketPerKm}, market_local4 = ${m.marketLocal4},
+            market_local8 = ${m.marketLocal8} WHERE car_type = ${t}`);
+        }
+      }
       for (const d of DEFAULT_RATES) {
         await db.execute(sql`INSERT INTO car_rates (car_type, label, models, seats, sort, active, local4_price, local8_price,
-            extra_hour, extra_km, out_per_km, bata_per_day, min_km_per_day, market_per_km)
+            extra_hour, extra_km, out_per_km, bata_per_day, min_km_per_day, market_per_km, market_local4, market_local8)
           VALUES (${d.carType}, ${d.label}, ${d.models}, ${d.seats}, ${d.sort}, ${d.active}, ${d.local4Price}, ${d.local8Price},
-            ${d.extraHour}, ${d.extraKm}, ${d.outPerKm}, ${d.bataPerDay}, ${d.minKmPerDay}, ${d.marketPerKm})
+            ${d.extraHour}, ${d.extraKm}, ${d.outPerKm}, ${d.bataPerDay}, ${d.minKmPerDay}, ${d.marketPerKm}, ${d.marketLocal4}, ${d.marketLocal8})
           ON CONFLICT (car_type) DO NOTHING`);
       }
       // status: requested | confirmed | completed | cancelled
@@ -106,7 +117,7 @@ export async function saveRate(carType: CarType, v: RateInput): Promise<void> {
   await q(sql`UPDATE car_rates SET label = ${v.label}, models = ${v.models}, seats = ${v.seats}, active = ${v.active},
       local4_price = ${v.local4Price}, local8_price = ${v.local8Price}, extra_hour = ${v.extraHour}, extra_km = ${v.extraKm},
       out_per_km = ${v.outPerKm}, bata_per_day = ${v.bataPerDay}, min_km_per_day = ${v.minKmPerDay},
-      market_per_km = ${v.marketPerKm}, updated_at = now()
+      market_per_km = ${v.marketPerKm}, market_local4 = ${v.marketLocal4}, market_local8 = ${v.marketLocal8}, updated_at = now()
     WHERE car_type = ${carType}`);
 }
 
