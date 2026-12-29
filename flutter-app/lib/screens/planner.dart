@@ -13,7 +13,6 @@ import 'live_trip.dart';
 import 'long_trips.dart';
 import 'home.dart' show push;
 import '../widgets/trip_story.dart';
-import 'car_booking.dart';
 
 // ─────────────────────────── Plan chooser ───────────────────────────
 
@@ -860,20 +859,6 @@ class _PlanResultScreenState extends State<PlanResultScreen> {
                     Pill('Stay ${rupees(_n(totals['stayTotal']).round())}',
                         icon: Icons.hotel_rounded),
                 ]),
-                const SizedBox(height: 16),
-                BookCarButton(
-                  passengers: (widget.request['people'] as num? ?? 2).toInt(),
-                  source: CarSource(
-                    kind: 'planner',
-                    title: '${stops.length}-stop trip',
-                    summary: ['Start', for (final s in stops) '${s['name']}', 'back'].join(' → '),
-                    km: _n(totals['distanceKm']),
-                    days: (widget.request['days'] as num? ?? 1).toInt(),
-                    hours: (_n(totals['durationMinutes']) +
-                            stops.fold<num>(0, (m, s) => m + _n(s['idealMinutes']))) /
-                        60,
-                  ),
-                ),
                 const SizedBox(height: 18),
                 Row(children: [
                   Expanded(

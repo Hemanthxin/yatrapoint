@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'car_booking.dart';
 
 import '../api/api.dart';
 import '../api/models.dart';
@@ -233,7 +232,6 @@ class DayTripDetailScreen extends StatelessWidget {
                 name: t.name,
                 subtitle: '${t.distanceKm} km from ${t.baseCity}',
                 kind: 'trip'),
-            CarPackagesCard(source: CarSource(kind: 'one-day', ref: t.slug, title: 'Day trip to ${t.name}')),
             if (t.description.isNotEmpty)
               DetailSection(title: 'About', child: BodyText(t.description)),
             if (t.highlights.isNotEmpty)
