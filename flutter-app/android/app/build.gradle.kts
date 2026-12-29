@@ -32,7 +32,9 @@ android {
 
     defaultConfig {
         // Same id as the existing Play Store listing, so this ships as an update.
-        applicationId = "com.saafera.app"
+        // PhonePe Appstore uses com.saafera.travel (its old entry needs a lost key):
+        // set SAAFERA_APP_ID=com.saafera.travel when building for it.
+        applicationId = System.getenv("SAAFERA_APP_ID") ?: "com.saafera.app"
         minSdk = flutter.minSdkVersion
         targetSdk = flutter.targetSdkVersion
         versionCode = flutter.versionCode
