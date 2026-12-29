@@ -57,7 +57,7 @@ export function MyCarBookings({ bookings }: { bookings: Row[] }) {
       <div className="mt-6 rounded-3xl border border-dashed border-slate-300 bg-white p-8 text-center">
         <CarFront className="mx-auto h-10 w-10 text-slate-300" />
         <p className="mt-2 font-bold text-slate-700">No car bookings yet</p>
-        <p className="text-sm text-slate-500">Plan a trip or pick a ready-made one below, then tap “Book a car”.</p>
+        <p className="text-sm text-slate-500">Pick a road trip package or finalise a group trip below, then tap “Book a car”.</p>
       </div>
     );
   }

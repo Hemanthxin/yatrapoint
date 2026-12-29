@@ -922,7 +922,7 @@ class _CarBookingsTabState extends State<CarBookingsTab> {
           ? EmptyView(
               icon: Icons.directions_car_rounded,
               title: 'Your car bookings live here',
-              message: 'Sign in, plan a trip, then tap “Book a car”.',
+              message: 'Sign in, open a road trip or group trip, then tap “Book a car”.',
               action: FilledButton(
                 onPressed: () => requireSignIn(context, reason: 'Sign in to see your car bookings.'),
                 child: const Text('Sign in'),
@@ -942,7 +942,7 @@ class _CarBookingsTabState extends State<CarBookingsTab> {
                         child: EmptyView(
                           icon: Icons.directions_car_rounded,
                           title: 'No car bookings yet',
-                          message: 'Generate a trip plan, finalise a group trip or open a ready-made trip, then tap “Book a car”.',
+                          message: 'Open a road trip package or finalise a group trip, then tap “Book a car”.',
                         ),
                       )
                     else

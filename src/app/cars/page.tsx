@@ -1,6 +1,6 @@
 import { redirect } from "next/navigation";
 import Link from "next/link";
-import { CarFront, Compass, Route, Sparkles, Users } from "lucide-react";
+import { CarFront, Route, Users } from "lucide-react";
 import { auth } from "@/auth";
 import { AppShell } from "@/components/app/AppShell";
 import { Reveal } from "@/components/app/Reveal";
@@ -10,10 +10,8 @@ import { MyCarBookings } from "./MyCarBookings";
 export const dynamic = "force-dynamic";
 
 const WAYS = [
-  { href: "/budget-planner", icon: Sparkles, title: "Plan a trip", sub: "Generate a plan, then book a car for it" },
   { href: "/group-trip", icon: Users, title: "Group trip", sub: "Finalise with friends, then book" },
   { href: "/budget-planner/long-trips", icon: Route, title: "Road trip packages", sub: "Ready-made trips with a car" },
-  { href: "/one-day-trips", icon: Compass, title: "One-day trips", sub: "A car for a day out" },
 ];
 
 export default async function CarsPage() {
