@@ -390,7 +390,7 @@ class _StoryBubble extends StatelessWidget {
                       gradient: LinearGradient(colors: [
                         Color(0xFFF59E0B),
                         Color(0xFFEC4899),
-                        Color(0xFF16A34A)
+                        Brand.accent
                       ]),
                     )
                   : null,
@@ -942,14 +942,14 @@ class _ReactBtn extends StatelessWidget {
     return Tooltip(
       message: tooltip,
       child: InkWell(
-        borderRadius: BorderRadius.circular(20),
+        borderRadius: BorderRadius.circular(4),
         onTap: onTap,
         child: Container(
           padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
           decoration: active
               ? BoxDecoration(
                   color: green.withAlpha(30),
-                  borderRadius: BorderRadius.circular(20))
+                  borderRadius: BorderRadius.circular(4))
               : null,
           child: Row(children: [
             if (icon != null)
@@ -1262,7 +1262,7 @@ class _ComposePostScreenState extends State<ComposePostScreen> {
                   padding: const EdgeInsets.only(right: 8),
                   child: Stack(children: [
                     ClipRRect(
-                      borderRadius: BorderRadius.circular(14),
+                      borderRadius: BorderRadius.circular(4),
                       child: SizedBox(
                         width: 110,
                         height: 110,
@@ -1368,12 +1368,12 @@ class _AddTile extends StatelessWidget {
   Widget build(BuildContext context) => Padding(
         padding: const EdgeInsets.only(right: 8),
         child: InkWell(
-          borderRadius: BorderRadius.circular(14),
+          borderRadius: BorderRadius.circular(4),
           onTap: onTap,
           child: Container(
             width: 96,
             decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(14),
+              borderRadius: BorderRadius.circular(4),
               border: Border.all(
                   color: Theme.of(context).dividerTheme.color ?? Brand.sand,
                   width: 1.4),

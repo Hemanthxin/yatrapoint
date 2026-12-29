@@ -49,7 +49,24 @@ class SaaferaApp extends StatelessWidget {
       // Status and navigation bar follow the theme (black bars on the dark theme).
       builder: (context, child) => AnnotatedRegion<SystemUiOverlayStyle>(
         value: SystemUiOverlayStyleCompat(light: mode == ThemeMode.dark).style,
-        child: child ?? const SizedBox.shrink(),
+        child: mode == ThemeMode.dark
+            ? child ?? const SizedBox.shrink()
+            // Paper grain over the whole app. Dark stays pure black.
+            : Stack(fit: StackFit.expand, children: [
+                child ?? const SizedBox.shrink(),
+                const IgnorePointer(
+                  child: ExcludeSemantics(
+                    child: RepaintBoundary(
+                      child: Image(
+                        image: AssetImage('assets/images/grain.png'),
+                        repeat: ImageRepeat.repeat,
+                        fit: BoxFit.none,
+                        alignment: Alignment.topLeft,
+                      ),
+                    ),
+                  ),
+                ),
+              ]),
       ),
       home: _previewScreen() ?? const _AuthGate(),
     );

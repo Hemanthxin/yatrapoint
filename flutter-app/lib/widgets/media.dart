@@ -68,9 +68,10 @@ class AnyImage extends StatelessWidget {
     // much faster scrolling.
     final dpr = MediaQuery.devicePixelRatioOf(context);
     final screenW = MediaQuery.sizeOf(context).width;
-    final cacheW = (((width != null && width!.isFinite) ? width! : screenW) * dpr)
-        .round()
-        .clamp(120, 1100);
+    final cacheW =
+        (((width != null && width!.isFinite) ? width! : screenW) * dpr)
+            .round()
+            .clamp(120, 1100);
     Widget img;
     if (url == null) {
       img = ph;

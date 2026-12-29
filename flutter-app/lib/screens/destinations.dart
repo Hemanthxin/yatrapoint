@@ -736,7 +736,7 @@ class _ReviewComposerState extends State<ReviewComposer> {
                   ),
                 if (_photos.length < 3)
                   InkWell(
-                    borderRadius: BorderRadius.circular(12),
+                    borderRadius: BorderRadius.circular(3),
                     onTap: () async {
                       final p = await pickPhotos(
                           max: 3 - _photos.length, maxDim: 1024, quality: 72);
@@ -748,7 +748,7 @@ class _ReviewComposerState extends State<ReviewComposer> {
                     child: Container(
                       width: 84,
                       decoration: BoxDecoration(
-                        borderRadius: BorderRadius.circular(12),
+                        borderRadius: BorderRadius.circular(3),
                         border: Border.all(
                             color: Theme.of(context).dividerTheme.color ??
                                 Brand.sand,
@@ -783,7 +783,7 @@ class _NearbyBanner extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 0, 16, 10),
       child: Material(
-        borderRadius: BorderRadius.circular(18),
+        borderRadius: BorderRadius.circular(4),
         clipBehavior: Clip.antiAlias,
         child: InkWell(
           onTap: () => push(context, const LiveNearbyScreen()),

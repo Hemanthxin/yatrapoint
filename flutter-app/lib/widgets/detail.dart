@@ -112,8 +112,11 @@ class _DetailScaffoldState extends State<DetailScaffold> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(widget.title,
-                      style: t.headlineSmall?.copyWith(
-                          fontWeight: FontWeight.w800, height: 1.15)),
+                      style: t.headlineLarge?.copyWith(
+                          fontSize: 34,
+                          fontWeight: FontWeight.w600,
+                          letterSpacing: -0.9,
+                          height: 1.05)),
                   const SizedBox(height: 6),
                   Row(
                     children: [
@@ -180,17 +183,17 @@ class DetailSection extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.only(top: 22),
+    final c = context.c;
+    return Container(
+      margin: const EdgeInsets.only(top: 28),
+      padding: const EdgeInsets.only(top: 14),
+      width: double.infinity,
+      decoration: BoxDecoration(border: Border(top: BorderSide(color: c.ink))),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(title,
-              style: Theme.of(context)
-                  .textTheme
-                  .titleMedium
-                  ?.copyWith(fontWeight: FontWeight.w800)),
-          const SizedBox(height: 8),
+          Text(title, style: Theme.of(context).textTheme.titleLarge),
+          const SizedBox(height: 12),
           child,
         ],
       ),
@@ -205,40 +208,39 @@ class StatRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    return Padding(
-      padding: const EdgeInsets.only(top: 16),
-      child: Row(
-        children: [
-          for (var i = 0; i < stats.length; i++) ...[
-            if (i > 0) const SizedBox(width: 10),
+    final c = context.c;
+    return Container(
+      margin: const EdgeInsets.only(top: 20),
+      decoration: BoxDecoration(
+          border: Border.symmetric(horizontal: BorderSide(color: c.line))),
+      child: IntrinsicHeight(
+        child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          for (var i = 0; i < stats.length; i++)
             Expanded(
               child: Container(
-                padding:
-                    const EdgeInsets.symmetric(vertical: 12, horizontal: 10),
-                decoration: BoxDecoration(
-                  color: scheme.primary.withAlpha(20),
-                  borderRadius: BorderRadius.circular(14),
-                ),
+                padding: EdgeInsets.fromLTRB(i == 0 ? 0 : 12, 14, 8, 14),
+                decoration: i == 0
+                    ? null
+                    : BoxDecoration(
+                        border: Border(left: BorderSide(color: c.line))),
                 child: Column(
-                  children: [
-                    Text(stats[i].$2,
-                        textAlign: TextAlign.center,
-                        style: TextStyle(
-                            fontWeight: FontWeight.w800,
-                            fontSize: 16,
-                            color: scheme.primary)),
-                    const SizedBox(height: 2),
-                    Text(stats[i].$1,
-                        textAlign: TextAlign.center,
-                        style: const TextStyle(
-                            fontSize: 11.5, color: Brand.muted)),
-                  ],
-                ),
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(stats[i].$2,
+                          style: TextStyle(
+                              fontFamily: Brand.serif,
+                              fontWeight: FontWeight.w600,
+                              fontSize: 19,
+                              height: 1.1,
+                              letterSpacing: -0.4,
+                              color: c.ink)),
+                      const SizedBox(height: 4),
+                      Text(stats[i].$1,
+                          style: TextStyle(fontSize: 11.5, color: c.muted)),
+                    ]),
               ),
             ),
-          ],
-        ],
+        ]),
       ),
     );
   }

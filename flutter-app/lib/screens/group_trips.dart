@@ -137,7 +137,7 @@ class _GroupTripsScreenState extends State<GroupTripsScreen> {
                         decoration: BoxDecoration(
                           gradient: const LinearGradient(
                               colors: [Color(0xFF8B5CF6), Color(0xFF7C3AED)]),
-                          borderRadius: BorderRadius.circular(16),
+                          borderRadius: BorderRadius.circular(4),
                         ),
                         child: const Icon(Icons.groups_2_rounded,
                             color: Colors.white, size: 30),
@@ -946,7 +946,10 @@ class _ItineraryTabState extends State<_ItineraryTab> {
         BookCarButton(
           passengers: (_n(trip['travellers']).round()).clamp(1, 7),
           startDate: trip['startDate'] as String?,
-          source: CarSource(kind: 'group', ref: '${trip['id']}', title: '${trip['name'] ?? 'Group trip'}'),
+          source: CarSource(
+              kind: 'group',
+              ref: '${trip['id']}',
+              title: '${trip['name'] ?? 'Group trip'}'),
         ),
         const SizedBox(height: 14),
       ],
@@ -955,7 +958,7 @@ class _ItineraryTabState extends State<_ItineraryTab> {
         decoration: BoxDecoration(
           gradient: const LinearGradient(
               colors: [Color(0xFF4C1D95), Color(0xFF7C3AED)]),
-          borderRadius: BorderRadius.circular(22),
+          borderRadius: BorderRadius.circular(4),
         ),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           const Text('GROUP TOTAL',

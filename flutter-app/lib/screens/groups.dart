@@ -437,7 +437,7 @@ class _CreateCommunityScreenState extends State<CreateCommunityScreen> {
               if (p.isNotEmpty) setState(() => _cover = p.first);
             },
             child: ClipRRect(
-              borderRadius: BorderRadius.circular(18),
+              borderRadius: BorderRadius.circular(4),
               child: SizedBox(
                 height: 150,
                 child: _cover != null

@@ -173,9 +173,8 @@ class _HomeScreenState extends State<HomeScreen> {
             ),
     ];
 
-    // Spacing from the website: 32 around the hero and shortcuts, 40 between
-    // the main sections, 20 between the widgets.
-    double gap(int i) => i < 3 ? 32 : (i < items.length - 3 ? 40 : 20);
+    // Sections are separated by white space and a rule, not by boxes.
+    double gap(int i) => i == 0 ? 12 : (i < items.length - 3 ? 52 : 36);
 
     return Scaffold(
       body: SafeArea(
@@ -183,7 +182,7 @@ class _HomeScreenState extends State<HomeScreen> {
         child: RefreshIndicator(
           onRefresh: _refresh,
           child: ListView.builder(
-            padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
+            padding: const EdgeInsets.fromLTRB(22, 4, 22, 32),
             itemCount: items.length,
             itemBuilder: (_, i) => Padding(
               padding:
@@ -211,7 +210,7 @@ class _TopBar extends StatelessWidget {
       height: 56,
       child: Row(children: [
         ClipRRect(
-            borderRadius: BorderRadius.circular(11),
+            borderRadius: BorderRadius.circular(3),
             child: Image.asset('assets/icon.png', width: 36, height: 36)),
         const SizedBox(width: 10),
         Text('Saafera',
@@ -281,230 +280,156 @@ class _HeroState extends State<_Hero> {
   @override
   Widget build(BuildContext context) {
     final c = context.c;
-    return Container(
-      clipBehavior: Clip.antiAlias,
-      decoration: BoxDecoration(
-          color: c.paper,
-          borderRadius: BorderRadius.circular(26),
-          border: Border.all(color: c.line)),
-      child: Topo(
-        color: c.isDark ? const Color(0x0DFFFFFF) : const Color(0x140F3A2C),
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(20, 28, 20, 28),
-          child:
-              Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            FadeUp(
-                dy: 10,
-                child:
-                    ScriptLine('${widget.hello}, ${widget.name}!', size: 25.6)),
-            const SizedBox(height: 8),
-            FadeUp(
-              delay: const Duration(milliseconds: 80),
-              child: Text.rich(
-                TextSpan(children: [
-                  const TextSpan(text: 'Where to\nnext? '),
-                  TextSpan(
-                      text: 'Let’s go.',
-                      style: displayStyle(context, 38.4,
-                          height: 0.96,
-                          style: FontStyle.italic,
-                          color: c.terra,
-                          weight: FontWeight.w500)),
-                ]),
-                style: displayStyle(context, 38.4, height: 0.96),
-              ),
-            ),
-            const SizedBox(height: 20),
-            FadeUp(
-              delay: const Duration(milliseconds: 300),
-              dy: 14,
-              child: Text(
-                'Search temples, beaches, hill stations and hidden waterfalls — then plan the trip in a minute.',
-                style: TextStyle(fontSize: 16.8, height: 1.6, color: c.soft),
-              ),
-            ),
-            const SizedBox(height: 24),
-            FadeUp(
-              delay: const Duration(milliseconds: 420),
-              child: Container(
-                padding: const EdgeInsets.fromLTRB(20, 8, 8, 8),
-                decoration: BoxDecoration(
-                  color: c.isDark ? c.cream : Colors.white,
-                  borderRadius: BorderRadius.circular(40),
-                  border: Border.all(color: c.line),
-                  boxShadow: const [
-                    BoxShadow(
-                        color: Color(0x6617211C),
-                        blurRadius: 50,
-                        offset: Offset(0, 24),
-                        spreadRadius: -28)
-                  ],
+    final hello = widget.hello;
+    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      const _LeadPhoto(),
+      const SizedBox(height: 22),
+      FadeUp(
+          dy: 10,
+          child: Text(
+              '${hello[0].toUpperCase()}${hello.substring(1)}, ${widget.name}',
+              style: TextStyle(fontSize: 14, color: c.muted))),
+      const SizedBox(height: 10),
+      FadeUp(
+        delay: const Duration(milliseconds: 80),
+        child: Text.rich(
+          TextSpan(children: [
+            const TextSpan(text: 'Where to\nnext'),
+            TextSpan(text: '?', style: TextStyle(color: c.terra)),
+          ]),
+          style: displayStyle(context, 64, height: 0.92),
+        ),
+      ),
+      const SizedBox(height: 20),
+      FadeUp(
+        delay: const Duration(milliseconds: 300),
+        dy: 14,
+        child: Text(
+          'Search temples, beaches and hidden waterfalls, then plan the trip in a minute.',
+          style: TextStyle(fontSize: 16, height: 1.55, color: c.soft),
+        ),
+      ),
+      const SizedBox(height: 24),
+      FadeUp(
+        delay: const Duration(milliseconds: 420),
+        child: Container(
+          padding: const EdgeInsets.fromLTRB(14, 5, 5, 5),
+          decoration: BoxDecoration(
+            color: c.paper,
+            borderRadius: BorderRadius.circular(Brand.corner),
+            border:
+                Border.all(color: c.isDark ? const Color(0xFF3A3A3A) : c.ink),
+          ),
+          child: Row(children: [
+            Icon(Icons.search_rounded, size: 20, color: c.muted),
+            const SizedBox(width: 8),
+            Expanded(
+              child: TextField(
+                controller: _query,
+                textInputAction: TextInputAction.search,
+                onSubmitted: (_) => _search(),
+                style: TextStyle(fontSize: 15, color: c.ink),
+                decoration: InputDecoration(
+                  isDense: true,
+                  filled: false,
+                  border: InputBorder.none,
+                  enabledBorder: InputBorder.none,
+                  focusedBorder: InputBorder.none,
+                  contentPadding:
+                      const EdgeInsets.symmetric(vertical: 12, horizontal: 4),
+                  hintText: 'Try “Coorg”, “waterfalls” or “Hampi”',
+                  hintStyle: TextStyle(fontSize: 14, color: c.muted),
                 ),
-                child: Row(children: [
-                  Icon(Icons.search_rounded, size: 20, color: c.muted),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: TextField(
-                      controller: _query,
-                      textInputAction: TextInputAction.search,
-                      onSubmitted: (_) => _search(),
-                      style: TextStyle(fontSize: 15, color: c.ink),
-                      decoration: InputDecoration(
-                        isDense: true,
-                        filled: false,
-                        border: InputBorder.none,
-                        enabledBorder: InputBorder.none,
-                        focusedBorder: InputBorder.none,
-                        contentPadding: const EdgeInsets.symmetric(
-                            vertical: 12, horizontal: 4),
-                        hintText: 'Try “Coorg”, “waterfalls” or “Hampi”',
-                        hintStyle: TextStyle(fontSize: 14, color: c.muted),
-                      ),
-                    ),
-                  ),
-                  Material(
-                    color: c.terra,
-                    shape: const StadiumBorder(),
-                    child: InkWell(
-                      customBorder: const StadiumBorder(),
-                      onTap: _search,
-                      child: Padding(
-                        padding: const EdgeInsets.symmetric(
-                            horizontal: 16, vertical: 12),
-                        child: Row(mainAxisSize: MainAxisSize.min, children: [
-                          Text('Search',
-                              style: TextStyle(
-                                  fontSize: 14,
-                                  fontWeight: FontWeight.w600,
-                                  color: c.onAccent)),
-                          const SizedBox(width: 6),
-                          Icon(Icons.arrow_forward_rounded,
-                              size: 16, color: c.onAccent),
-                        ]),
-                      ),
-                    ),
-                  ),
-                ]),
               ),
             ),
-            const SizedBox(height: 24),
-            FadeUp(
-              delay: const Duration(milliseconds: 550),
-              dy: 12,
-              child: Wrap(spacing: 8, runSpacing: 8, children: [
-                for (final (slug, label, icon) in _categories)
-                  Material(
-                    color: c.cream,
-                    shape: StadiumBorder(side: BorderSide(color: c.line)),
-                    child: InkWell(
-                      customBorder: const StadiumBorder(),
-                      onTap: () => push(context,
-                          DestinationsScreen(category: slug, title: label)),
-                      child: Padding(
-                        padding: const EdgeInsets.symmetric(
-                            horizontal: 14, vertical: 7),
-                        child: Row(mainAxisSize: MainAxisSize.min, children: [
-                          Icon(icon, size: 14, color: c.soft),
-                          const SizedBox(width: 6),
-                          Text(label,
-                              style: TextStyle(
-                                  fontSize: 13,
-                                  fontWeight: FontWeight.w500,
-                                  color: c.soft)),
-                        ]),
-                      ),
-                    ),
-                  ),
-              ]),
+            Material(
+              color: c.terra,
+              borderRadius: BorderRadius.circular(2),
+              child: InkWell(
+                borderRadius: BorderRadius.circular(2),
+                onTap: _search,
+                child: Padding(
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                  child: Row(mainAxisSize: MainAxisSize.min, children: [
+                    Text('Search',
+                        style: TextStyle(
+                            fontSize: 14,
+                            fontWeight: FontWeight.w600,
+                            color: c.onAccent)),
+                    const SizedBox(width: 6),
+                    Icon(Icons.arrow_forward_rounded,
+                        size: 16, color: c.onAccent),
+                  ]),
+                ),
+              ),
             ),
-            const SizedBox(height: 24),
-            const _Collage(),
           ]),
         ),
       ),
-    );
+      const SizedBox(height: 24),
+      FadeUp(
+        delay: const Duration(milliseconds: 550),
+        dy: 12,
+        child: Wrap(spacing: 20, runSpacing: 0, children: [
+          for (final (slug, label, _) in _categories)
+            InkWell(
+              onTap: () => push(
+                  context, DestinationsScreen(category: slug, title: label)),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(vertical: 11),
+                child: Text(label,
+                    style: TextStyle(
+                        fontSize: 15,
+                        fontWeight: FontWeight.w600,
+                        color: c.ink,
+                        decoration: TextDecoration.underline,
+                        decorationColor: c.terra,
+                        decorationThickness: 1.5)),
+              ),
+            ),
+        ]),
+      ),
+    ]);
   }
 }
 
-/// The photo collage: an arch photo, a round photo and the spinning stamp.
-class _Collage extends StatelessWidget {
-  const _Collage();
+/// The opening photo. It runs off the right edge of the screen and is
+/// uncovered from left to right once.
+class _LeadPhoto extends StatelessWidget {
+  const _LeadPhoto();
 
   @override
   Widget build(BuildContext context) {
-    final c = context.c;
     return SizedBox(
-      height: 260,
+      height: 250,
       child: LayoutBuilder(builder: (context, box) {
-        final w = box.maxWidth;
-        return Stack(children: [
-          // Arch photo rises from the bottom.
+        // 22 is the page margin this photo ignores on its right side.
+        final w = box.maxWidth * 0.82 + 22;
+        return Stack(clipBehavior: Clip.none, children: [
           Positioned(
-            right: 0,
+            right: -22,
             top: 0,
             bottom: 0,
-            width: w * 0.58,
+            width: w,
             child: DelayedAnim(
-              delay: const Duration(milliseconds: 150),
-              duration: const Duration(milliseconds: 1300),
+              delay: const Duration(milliseconds: 120),
+              duration: const Duration(milliseconds: 1100),
               curve: const Cubic(0.22, 1, 0.36, 1),
               builder: (_, t) => ClipRect(
                 child: Align(
-                  alignment: Alignment.bottomCenter,
-                  heightFactor: t.clamp(0.001, 1),
+                  alignment: Alignment.centerRight,
+                  widthFactor: t.clamp(0.001, 1),
                   child: SizedBox(
-                    height: 260,
-                    width: w * 0.58,
-                    child: ClipRRect(
-                      borderRadius: const BorderRadius.only(
-                        topLeft: Radius.circular(999),
-                        topRight: Radius.circular(999),
-                        bottomLeft: Radius.circular(28),
-                        bottomRight: Radius.circular(28),
-                      ),
+                    width: w,
+                    height: 250,
+                    child: Transform.scale(
+                      scale: 1.12 - 0.12 * t,
                       child: Image.asset('assets/images/dash-arch.jpg',
-                          fit: BoxFit.cover),
+                          fit: BoxFit.cover, excludeFromSemantics: true),
                     ),
                   ),
                 ),
-              ),
-            ),
-          ),
-          // Round photo with a ring the colour of the card.
-          Positioned(
-            left: w * 0.06 - 8,
-            top: 10 - 8,
-            child: DelayedAnim(
-              delay: const Duration(milliseconds: 450),
-              duration: const Duration(milliseconds: 1000),
-              curve: Curves.easeOutBack,
-              builder: (_, t) => Opacity(
-                opacity: t.clamp(0, 1),
-                child: Transform.scale(
-                  scale: 0.6 + 0.4 * t,
-                  child: Container(
-                    padding: const EdgeInsets.all(8),
-                    decoration:
-                        BoxDecoration(shape: BoxShape.circle, color: c.paper),
-                    child: ClipOval(
-                        child: Image.asset('assets/images/dash-circle.jpg',
-                            width: 112, height: 112, fit: BoxFit.cover)),
-                  ),
-                ),
-              ),
-            ),
-          ),
-          Positioned(
-            left: w * 0.16,
-            bottom: 260 * 0.06,
-            child: DelayedAnim(
-              delay: const Duration(milliseconds: 800),
-              duration: const Duration(milliseconds: 900),
-              curve: Curves.easeOutBack,
-              builder: (_, t) => Opacity(
-                opacity: t.clamp(0, 1),
-                child: Transform.scale(
-                    scale: 0.4 + 0.6 * t, child: const StampBadge(size: 80)),
               ),
             ),
           ),
@@ -523,82 +448,62 @@ class _Actions extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = context.c;
-    final items = <(String, IconData, VoidCallback)>[
+    final items = <(String, String, VoidCallback)>[
       (
         'Plan a trip',
-        Icons.account_balance_wallet_outlined,
+        'from your budget',
         () => push(context, const PlannerScreen())
       ),
       (
         'Tourist places',
-        Icons.flag_outlined,
+        'all of India',
         () => push(context, const DestinationsScreen(title: 'Tourist places'))
       ),
-      (
-        'Near me',
-        Icons.place_outlined,
-        () => push(context, const LiveNearbyScreen())
-      ),
+      ('Near me', 'around you', () => push(context, const LiveNearbyScreen())),
       (
         'Group trip',
-        Icons.groups_outlined,
+        'with friends',
         () => onNeedsAccount(
             const GroupTripsScreen(), 'Sign in to plan with friends.')
       ),
       (
         'Trip cart',
-        Icons.shopping_bag_outlined,
+        'places you picked',
         () => push(context, const TripCartScreen())
       ),
       (
         'Book a car',
-        Icons.directions_car_outlined,
+        'with a driver',
         () => push(context, const CarBookingsTab())
       ),
     ];
-    return LayoutBuilder(builder: (context, box) {
-      final w = (box.maxWidth - 12) / 2;
-      return Wrap(spacing: 12, runSpacing: 12, children: [
-        for (var i = 0; i < items.length; i++)
-          SizedBox(
-            width: w,
-            child: FadeUp(
-              delay: Duration(milliseconds: i * 50),
-              dy: 18,
-              child: Material(
-                color: c.paper,
-                shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(22),
-                    side: BorderSide(color: c.line)),
-                child: InkWell(
-                  customBorder: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(22)),
-                  onTap: items[i].$3,
-                  child: Padding(
-                    padding: const EdgeInsets.all(12),
-                    child: Row(children: [
-                      Container(
-                        width: 40,
-                        height: 40,
-                        decoration: BoxDecoration(
-                            shape: BoxShape.circle, color: c.sand),
-                        child: Icon(items[i].$2,
-                            size: 20, color: c.isDark ? c.ink : c.forest),
-                      ),
-                      const SizedBox(width: 12),
-                      Expanded(
-                          child: Text(items[i].$1,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: displayStyle(context, 16, height: 1.1))),
-                    ]),
-                  ),
-                ),
-              ),
+    return Column(children: [
+      for (var i = 0; i < items.length; i++)
+        FadeUp(
+          delay: Duration(milliseconds: i * 55),
+          dy: 14,
+          child: InkWell(
+            onTap: items[i].$3,
+            child: Container(
+              padding: const EdgeInsets.symmetric(vertical: 17),
+              decoration: BoxDecoration(
+                  border: Border(
+                      top: BorderSide(color: i == 0 ? c.ink : c.line),
+                      bottom: i == items.length - 1
+                          ? BorderSide(color: c.line)
+                          : BorderSide.none)),
+              child: Row(children: [
+                Expanded(
+                    child: Text(items[i].$1,
+                        style: displayStyle(context, i == 0 ? 30 : 22,
+                            height: 1.05, color: i == 0 ? c.terra : c.ink))),
+                Text(items[i].$2,
+                    style: TextStyle(fontSize: 13, color: c.muted)),
+              ]),
             ),
           ),
-      ]);
-    });
+        ),
+    ]);
   }
 }
 
@@ -645,27 +550,18 @@ class _StatsSection extends StatelessWidget {
 
     final planAnother = Material(
       color: c.terra,
-      shape: const StadiumBorder(),
+      borderRadius: BorderRadius.circular(Brand.corner),
       child: InkWell(
-        customBorder: const StadiumBorder(),
+        borderRadius: BorderRadius.circular(Brand.corner),
         onTap: () => push(context, const PlannerScreen()),
         child: Padding(
-          padding: const EdgeInsets.fromLTRB(20, 10, 12, 10),
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 13),
           child: Row(mainAxisSize: MainAxisSize.min, children: [
             Text('Plan another',
                 style: TextStyle(
                     fontSize: 14,
                     fontWeight: FontWeight.w600,
                     color: c.onAccent)),
-            const SizedBox(width: 10),
-            Container(
-              width: 24,
-              height: 24,
-              decoration: BoxDecoration(
-                  shape: BoxShape.circle, color: c.onAccent.withAlpha(46)),
-              child:
-                  Icon(Icons.north_east_rounded, size: 14, color: c.onAccent),
-            ),
           ]),
         ),
       ),
@@ -676,7 +572,7 @@ class _StatsSection extends StatelessWidget {
         clipBehavior: Clip.antiAlias,
         decoration: BoxDecoration(
             color: c.forest,
-            borderRadius: BorderRadius.circular(28),
+            borderRadius: BorderRadius.circular(Brand.corner),
             border: c.isDark ? Border.all(color: c.line) : null),
         child: Topo(
           color: const Color(0x12F7F2E8),
@@ -694,21 +590,14 @@ class _StatsSection extends StatelessWidget {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         mainAxisSize: MainAxisSize.min,
                         children: [
-                          ScriptLine(
-                              signedIn
-                                  ? 'your travel so far'
-                                  : 'your travel log',
-                              size: 27.2,
-                              color: c.gold),
-                          const SizedBox(height: 4),
                           Text(
                               signedIn
                                   ? 'Every trip adds up.'
-                                  : 'Sign in to track it.',
-                              style: displayStyle(context, 24,
-                                  height: 1.1, color: c.onForest)),
+                                  : 'Keep a log of\nevery trip.',
+                              style: displayStyle(context, 28,
+                                  height: 1.05, color: c.onForest)),
                         ]),
-                    planAnother,
+                    if (signedIn) planAnother,
                   ]),
               const SizedBox(height: 24),
               if (signedIn)
@@ -725,11 +614,11 @@ class _StatsSection extends StatelessWidget {
                               children: [
                                 if (it.$3)
                                   Text(_inr(it.$2),
-                                      style: displayStyle(context, 27.2,
+                                      style: displayStyle(context, 36,
                                           height: 1, color: c.onForest))
                                 else
                                   CountUp(it.$2.round(),
-                                      style: displayStyle(context, 27.2,
+                                      style: displayStyle(context, 36,
                                           height: 1, color: c.onForest)),
                                 const SizedBox(height: 8),
                                 Text(it.$1,
@@ -766,9 +655,7 @@ class _Popular extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // The website's phone layout: one wide tile, a pair, then the rest.
-    // Its grid leaves the right-hand cell of the fourth row empty, and this
-    // matches it.
+    // One lead story, then two uneven pairs.
     Widget tile(int i, double h, {bool big = false}) => _PlaceTile(
         place: places[i],
         height: h,
@@ -776,7 +663,7 @@ class _Popular extends StatelessWidget {
         delay: Duration(milliseconds: i * 70));
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       SectionHead(
-        script: 'trending this season',
+        script: 'Trending this season',
         title: state == null ? 'Popular' : 'Popular in',
         emphasis: state ?? 'destinations',
         onViewAll: () => push(
@@ -787,21 +674,23 @@ class _Popular extends StatelessWidget {
                     : 'Popular in $state',
                 initialState: state)),
       ),
-      tile(0, 224, big: true),
-      const SizedBox(height: 12),
-      Row(children: [
-        Expanded(child: tile(1, 160)),
-        const SizedBox(width: 12),
-        Expanded(child: tile(2, 160))
+      tile(0, 300, big: true),
+      const SizedBox(height: 28),
+      // Uneven widths, and the narrow one hangs lower.
+      Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Expanded(flex: 6, child: tile(1, 220)),
+        const SizedBox(width: 18),
+        Expanded(
+            flex: 4,
+            child: Padding(
+                padding: const EdgeInsets.only(top: 44), child: tile(2, 150))),
       ]),
-      const SizedBox(height: 12),
-      Row(children: [
-        Expanded(child: tile(3, 160)),
-        const SizedBox(width: 12),
-        const Expanded(child: SizedBox.shrink())
+      const SizedBox(height: 28),
+      Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Expanded(flex: 4, child: tile(3, 150)),
+        const SizedBox(width: 18),
+        Expanded(flex: 6, child: tile(4, 190)),
       ]),
-      const SizedBox(height: 12),
-      tile(4, 160),
     ]);
   }
 }
@@ -827,101 +716,44 @@ class _PlaceTile extends StatelessWidget {
     final url = mediaUrl(d.imageUrl);
     return FadeUp(
       delay: delay,
-      child: SizedBox(
-        height: height,
-        child: ClipRRect(
-          borderRadius: BorderRadius.circular(24),
-          child: Material(
-            color: Colors.transparent,
-            child: InkWell(
-              onTap: () => push(context,
-                  DestinationDetailScreen(slug: d.slug, title: d.name)),
-              child: Stack(fit: StackFit.expand, children: [
-                // Fallback for places with no photo: a deep gradient and a pin.
-                DecoratedBox(
-                  decoration: BoxDecoration(
-                    gradient: LinearGradient(
-                      begin: Alignment.topLeft,
-                      end: Alignment.bottomRight,
-                      colors: c.isDark
-                          ? const [Color(0xFF2B2B2B), Color(0xFF0A0A0A)]
-                          : const [Color(0xFF1F6B45), Color(0xFF0F3A2C)],
-                    ),
-                  ),
-                  child: const Center(
-                      child: Text('📍', style: TextStyle(fontSize: 48))),
-                ),
-                if (url != null)
-                  url.startsWith('data:')
-                      ? AnyImage(url)
-                      : CachedNetworkImage(
-                          imageUrl: url,
-                          fit: BoxFit.cover,
-                          fadeInDuration: const Duration(milliseconds: 300),
-                          placeholder: (_, __) => const SizedBox.shrink(),
-                          errorWidget: (_, __, ___) => const SizedBox.shrink(),
-                        ),
-                const DecoratedBox(
-                  decoration: BoxDecoration(
-                    gradient: LinearGradient(
-                      begin: Alignment.bottomCenter,
-                      end: Alignment.topCenter,
-                      colors: [
-                        Color(0xCC0B1F17),
-                        Color(0x1A0B1F17),
-                        Colors.transparent
-                      ],
-                      stops: [0, 0.5, 1],
-                    ),
-                  ),
-                ),
-                Positioned(
-                  left: 16,
-                  top: 16,
-                  child: Container(
-                    padding:
-                        const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
-                    decoration: BoxDecoration(
-                        color: c.isDark ? c.cream : const Color(0xFFF7F2E8),
-                        borderRadius: BorderRadius.circular(20)),
-                    child: Text(titleCase(d.category),
-                        style: TextStyle(
-                            fontSize: 12,
-                            fontWeight: FontWeight.w600,
-                            color: c.isDark ? c.ink : c.forest)),
-                  ),
-                ),
-                Positioned(
-                  left: 20,
-                  right: 20,
-                  bottom: 20,
-                  child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Row(children: [
-                          const Icon(Icons.place_outlined,
-                              size: 14, color: Color(0xCCFFFFFF)),
-                          const SizedBox(width: 4),
-                          Expanded(
-                              child: Text(where,
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: const TextStyle(
-                                      fontSize: 13, color: Color(0xCCFFFFFF)))),
-                        ]),
-                        const SizedBox(height: 4),
-                        Text(d.name,
-                            maxLines: 2,
-                            overflow: TextOverflow.ellipsis,
-                            style: displayStyle(context, big ? 25.6 : 17.6,
-                                height: 1.05, color: Colors.white)),
-                      ]),
-                ),
-              ]),
+      child: InkWell(
+        onTap: () =>
+            push(context, DestinationDetailScreen(slug: d.slug, title: d.name)),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          SizedBox(
+            height: height,
+            width: double.infinity,
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(2),
+              child: ColoredBox(
+                color: c.sand,
+                child: url == null
+                    ? Center(
+                        child: Icon(Icons.landscape_outlined, color: c.muted))
+                    : url.startsWith('data:')
+                        ? AnyImage(url)
+                        : CachedNetworkImage(
+                            imageUrl: url,
+                            fit: BoxFit.cover,
+                            fadeInDuration: const Duration(milliseconds: 300),
+                            placeholder: (_, __) => const SizedBox.shrink(),
+                            errorWidget: (_, __, ___) =>
+                                const SizedBox.shrink(),
+                          ),
+              ),
             ),
           ),
-        ),
+          const SizedBox(height: 10),
+          Text(d.name,
+              maxLines: 3,
+              overflow: TextOverflow.ellipsis,
+              style: displayStyle(context, big ? 30 : 18, height: 1.08)),
+          const SizedBox(height: 4),
+          Text(big ? '${titleCase(d.category)} in $where' : where,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(fontSize: big ? 14 : 12.5, color: c.muted)),
+        ]),
       ),
     );
   }
@@ -965,19 +797,15 @@ class _NearbySectionState extends State<_NearbySection> {
     final places = _places;
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       SectionHead(
-          script: 'around you',
+          script: 'Around you',
           title: 'Nearby',
           emphasis: 'places',
           onViewAll: () => push(context, const LiveNearbyScreen())),
       if (places == null || places.isEmpty)
         Container(
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 32),
-          decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(16),
-              border: Border.all(color: c.line)),
-          child: Column(children: [
-            Icon(Icons.location_searching_rounded, size: 48, color: c.muted),
-            const SizedBox(height: 8),
+          padding: const EdgeInsets.only(bottom: 8),
+          child:
+              Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Text(
                 !_located
                     ? 'We need your location'
@@ -992,110 +820,62 @@ class _NearbySectionState extends State<_NearbySection> {
           ]),
         )
       else
-        LayoutBuilder(builder: (context, box) {
-          final w = (box.maxWidth - 16) / 2;
-          return Wrap(spacing: 16, runSpacing: 16, children: [
-            for (var i = 0; i < places.length; i++)
-              SizedBox(
-                  width: w,
-                  child: FadeUp(
-                      delay: Duration(milliseconds: i * 60),
-                      child: _NearCard(place: places[i]))),
-          ]);
-        }),
+        for (var i = 0; i < places.length; i++)
+          FadeUp(
+              delay: Duration(milliseconds: i * 60),
+              child: _NearCard(place: places[i], first: i == 0)),
     ]);
   }
 }
 
 class _NearCard extends StatelessWidget {
-  const _NearCard({required this.place});
+  const _NearCard({required this.place, required this.first});
   final NearPlace place;
+  final bool first;
 
   @override
   Widget build(BuildContext context) {
     final c = context.c;
     final p = place;
-    return Material(
-      color: Theme.of(context).cardTheme.color,
-      clipBehavior: Clip.antiAlias,
-      shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(16),
-          side: BorderSide(color: c.line)),
-      child: InkWell(
-        onTap: () => openNearPlace(context, p),
-        child:
-            Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+    return InkWell(
+      onTap: () => openNearPlace(context, p),
+      child: Container(
+        padding: EdgeInsets.only(top: first ? 0 : 14, bottom: 14),
+        decoration:
+            BoxDecoration(border: Border(bottom: BorderSide(color: c.line))),
+        child: Row(children: [
           SizedBox(
-            height: 128,
-            child: Stack(fit: StackFit.expand, children: [
-              Container(
-                decoration: BoxDecoration(
-                  gradient: LinearGradient(
-                      colors: c.isDark
-                          ? const [Color(0xFF2B2B2B), Color(0xFF0A0A0A)]
-                          : const [Color(0xFF34D399), Color(0xFF15803D)]),
-                ),
-                alignment: Alignment.center,
-                child: const Text('📍', style: TextStyle(fontSize: 36)),
+            width: 72,
+            height: 72,
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(2),
+              child: ColoredBox(
+                color: c.sand,
+                child: p.imageUrl == null
+                    ? Icon(Icons.landscape_outlined, color: c.muted)
+                    : AnyImage(p.imageUrl),
               ),
-              if (p.imageUrl != null) AnyImage(p.imageUrl),
-              Positioned(
-                left: 8,
-                top: 8,
-                child: Container(
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-                  decoration: BoxDecoration(
-                      color: const Color(0x8C000000),
-                      borderRadius: BorderRadius.circular(20)),
-                  child: Text(kmLabel(p.km),
-                      style: const TextStyle(
-                          fontSize: 10,
-                          fontWeight: FontWeight.w800,
-                          color: Colors.white)),
-                ),
-              ),
+            ),
+          ),
+          const SizedBox(width: 16),
+          Expanded(
+            child:
+                Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text(p.name,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: displayStyle(context, 18, height: 1.15)),
+              const SizedBox(height: 3),
+              Text(p.area?.isNotEmpty == true ? p.area! : 'Nearby',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(fontSize: 12.5, color: c.muted)),
             ]),
           ),
-          Padding(
-            padding: const EdgeInsets.all(12),
-            child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Expanded(
-                child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(p.name,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(
-                              fontSize: 14,
-                              fontWeight: FontWeight.w800,
-                              color: c.ink)),
-                      const SizedBox(height: 2),
-                      Row(children: [
-                        Icon(Icons.place_outlined, size: 12, color: c.muted),
-                        const SizedBox(width: 4),
-                        Expanded(
-                          child: Text(
-                              p.area?.isNotEmpty == true ? p.area! : 'Nearby',
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: TextStyle(fontSize: 11, color: c.muted)),
-                        ),
-                      ]),
-                    ]),
-              ),
-              const SizedBox(width: 8),
-              Container(
-                width: 32,
-                height: 32,
-                decoration: BoxDecoration(
-                    shape: BoxShape.circle, border: Border.all(color: c.line)),
-                child: Icon(Icons.favorite_border_rounded,
-                    size: 16, color: c.muted),
-              ),
-            ]),
-          ),
+          const SizedBox(width: 12),
+          Text(kmLabel(p.km),
+              style: TextStyle(
+                  fontSize: 14, fontWeight: FontWeight.w700, color: c.ink)),
         ]),
       ),
     );

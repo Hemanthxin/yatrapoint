@@ -131,7 +131,7 @@ class _ChooserOption extends StatelessWidget {
                     colors: colors,
                     begin: Alignment.topLeft,
                     end: Alignment.bottomRight),
-                borderRadius: BorderRadius.circular(14),
+                borderRadius: BorderRadius.circular(4),
                 boxShadow: [
                   BoxShadow(
                       color: colors.first.withAlpha(80),
@@ -152,7 +152,9 @@ class _ChooserOption extends StatelessWidget {
                     const SizedBox(height: 2),
                     Text(subtitle,
                         style: TextStyle(
-                            fontSize: 12.5, color: context.c.muted, height: 1.4)),
+                            fontSize: 12.5,
+                            color: context.c.muted,
+                            height: 1.4)),
                   ]),
             ),
             Icon(Icons.chevron_right_rounded, color: context.c.muted),
@@ -555,7 +557,7 @@ class _BigToggle extends StatelessWidget {
         decoration: BoxDecoration(
           color:
               active ? green.withAlpha(26) : Theme.of(context).cardTheme.color,
-          borderRadius: BorderRadius.circular(18),
+          borderRadius: BorderRadius.circular(4),
           border: Border.all(
               color: active
                   ? green
@@ -780,7 +782,7 @@ class _PlanResultScreenState extends State<PlanResultScreen> {
                       end: Alignment.bottomRight,
                       colors: context.c.heroGradient,
                     ),
-                    borderRadius: BorderRadius.circular(24),
+                    borderRadius: BorderRadius.circular(4),
                     boxShadow: Brand.shadow(1.2),
                   ),
                   child: Column(
@@ -954,7 +956,7 @@ class _Notice extends StatelessWidget {
         color: dark ? const Color(0xFF1A110A) : const Color(0xFFFFF7ED),
         border: Border.all(
             color: dark ? const Color(0xFF3A2414) : const Color(0xFFFED7AA)),
-        borderRadius: BorderRadius.circular(14),
+        borderRadius: BorderRadius.circular(4),
       ),
       child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Icon(Icons.info_outline_rounded, size: 18, color: fg),

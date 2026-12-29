@@ -56,11 +56,8 @@ class MoreScreen extends StatelessWidget {
       (
         'Plan',
         [
-          _Item(
-              Icons.account_balance_wallet_rounded,
-              'Trip planner',
-              const Color(0xFF16A34A),
-              () => push(context, const PlannerScreen())),
+          _Item(Icons.account_balance_wallet_rounded, 'Trip planner',
+              Brand.accent, () => push(context, const PlannerScreen())),
           _Item(
               Icons.groups_2_rounded,
               'Group trips',
@@ -82,7 +79,7 @@ class MoreScreen extends StatelessWidget {
           _Item(
               Icons.flag_rounded,
               'Tourist places',
-              Brand.green,
+              Brand.accent,
               () => push(
                   context, const DestinationsScreen(title: 'Tourist places'))),
           _Item(
@@ -117,7 +114,7 @@ class MoreScreen extends StatelessWidget {
           _Item(
               Icons.person_rounded,
               'My profile',
-              Brand.green,
+              Brand.accent,
               () => needsAccount(
                   const MyProfileScreen(), 'Sign in to see your profile.')),
           _Item(Icons.favorite_rounded, 'Saved places', Colors.redAccent,
@@ -148,11 +145,11 @@ class MoreScreen extends StatelessWidget {
     return Scaffold(
       appBar: AppBar(title: const Text('More')),
       body: ListView(
-          padding: const EdgeInsets.fromLTRB(16, 4, 16, 32),
+          padding: const EdgeInsets.fromLTRB(22, 16, 22, 32),
           children: [
             Card(
               child: InkWell(
-                borderRadius: BorderRadius.circular(20),
+                borderRadius: BorderRadius.circular(4),
                 onTap: () => user == null
                     ? requireSignIn(context,
                         reason: 'Sign in or create an account.')
@@ -186,18 +183,30 @@ class MoreScreen extends StatelessWidget {
             const SizedBox(height: 12),
             const AppearanceCard(),
             for (final (title, items) in sections) ...[
-              Padding(
-                padding: const EdgeInsets.fromLTRB(4, 22, 4, 10),
-                child: Text(title, style: t.titleMedium),
-              ),
-              GridView.count(
-                crossAxisCount: 3,
-                shrinkWrap: true,
-                physics: const NeverScrollableScrollPhysics(),
-                mainAxisSpacing: 10,
-                crossAxisSpacing: 10,
-                childAspectRatio: 1.05,
-                children: [for (final i in items) _Tile(item: i)],
+              const SizedBox(height: 32),
+              // The section name hangs in the margin beside its list.
+              DecoratedBox(
+                decoration: BoxDecoration(
+                    border: Border(top: BorderSide(color: context.c.ink))),
+                child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      SizedBox(
+                        width: 92,
+                        child: Padding(
+                          padding: const EdgeInsets.only(top: 19),
+                          child: Text(title,
+                              style: TextStyle(
+                                  fontSize: 13, color: context.c.muted)),
+                        ),
+                      ),
+                      Expanded(
+                        child: Column(children: [
+                          for (var i = 0; i < items.length; i++)
+                            _Tile(item: items[i], last: i == items.length - 1),
+                        ]),
+                      ),
+                    ]),
               ),
             ],
             const SizedBox(height: 22),
@@ -252,36 +261,33 @@ class _Item {
 }
 
 class _Tile extends StatelessWidget {
-  const _Tile({required this.item});
+  const _Tile({required this.item, required this.last});
   final _Item item;
+  final bool last;
+
   @override
-  Widget build(BuildContext context) => Card(
-        child: InkWell(
-          borderRadius: BorderRadius.circular(20),
-          onTap: item.onTap,
-          child: Padding(
-            padding: const EdgeInsets.all(8),
-            child:
-                Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-              Container(
-                padding: const EdgeInsets.all(10),
-                decoration: BoxDecoration(
-                    color: item.color.withAlpha(30),
-                    borderRadius: BorderRadius.circular(14)),
-                child: Icon(item.icon, color: item.color, size: 24),
-              ),
-              const SizedBox(height: 8),
-              Text(item.label,
-                  textAlign: TextAlign.center,
-                  maxLines: 2,
-                  style: const TextStyle(
-                      fontSize: 12.5,
-                      fontWeight: FontWeight.w600,
-                      height: 1.2)),
-            ]),
+  Widget build(BuildContext context) {
+    final c = context.c;
+    return InkWell(
+      onTap: item.onTap,
+      child: Container(
+        padding: const EdgeInsets.symmetric(vertical: 15),
+        decoration: last
+            ? null
+            : BoxDecoration(border: Border(bottom: BorderSide(color: c.line))),
+        child: Row(children: [
+          Expanded(
+            child: Text(item.label,
+                style: Theme.of(context)
+                    .textTheme
+                    .titleLarge
+                    ?.copyWith(fontSize: 20)),
           ),
-        ),
-      );
+          Icon(item.icon, size: 20, color: c.muted),
+        ]),
+      ),
+    );
+  }
 }
 
 // ───────────────────────────── Trip categories ─────────────────────────────
@@ -310,7 +316,7 @@ class TripCategoriesScreen extends StatelessWidget {
           children: [
             for (final (slug, label, emoji, color) in _cats)
               InkWell(
-                borderRadius: BorderRadius.circular(22),
+                borderRadius: BorderRadius.circular(4),
                 onTap: () => push(
                     context, DestinationsScreen(category: slug, title: label)),
                 child: Container(
@@ -319,7 +325,7 @@ class TripCategoriesScreen extends StatelessWidget {
                         colors: [color.withAlpha(220), color],
                         begin: Alignment.topLeft,
                         end: Alignment.bottomRight),
-                    borderRadius: BorderRadius.circular(22),
+                    borderRadius: BorderRadius.circular(4),
                     boxShadow: [
                       BoxShadow(
                           color: color.withAlpha(70),
@@ -410,10 +416,8 @@ class _MyProfileScreenState extends State<MyProfileScreen> {
                   ),
                 ),
                 const SliverToBoxAdapter(
-                    child: TabBar(tabs: [
-                  Tab(text: 'Trips'),
-                  Tab(text: 'Saved')
-                ])),
+                    child:
+                        TabBar(tabs: [Tab(text: 'Trips'), Tab(text: 'Saved')])),
               ],
               body: TabBarView(children: [
                 plans.isEmpty
