@@ -46,6 +46,15 @@ android {
     if (System.getenv("SAAFERA_PHONE_ONLY") == "1") {
         packaging { jniLibs.excludes += setOf("lib/x86_64/**", "lib/x86/**") }
     }
+    // PhonePe Appstore can fail to upload the split APKs it makes from a bundle:
+    // SAAFERA_NO_SPLITS=1 makes the bundle produce a single APK.
+    if (System.getenv("SAAFERA_NO_SPLITS") == "1") {
+        bundle {
+            language { enableSplit = false }
+            density { enableSplit = false }
+            abi { enableSplit = false }
+        }
+    }
 
     signingConfigs {
         create("release") {
