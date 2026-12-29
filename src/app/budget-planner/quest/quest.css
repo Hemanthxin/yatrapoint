@@ -21,6 +21,17 @@
   --q-gold: rgb(var(--gold, 240 172 36));
 }
 
+/* Dark theme: the cards were still cream parchment while the text turned
+   near-white, so names and details could not be read. Use the black
+   surfaces of the rest of the dark theme. */
+html:root[data-theme="dark"] :is(.ql, .ts, .q-coins, .q-days, .q-people) {
+  --q-paper: #101010;
+  --q-paper2: #080808;
+  --q-ring: rgba(255, 255, 255, 0.14);
+  --paper-hi-rgb: 16 16 16;
+  --shadow: 0 0 0;
+}
+
 /* ───────────────────────── GUIDE SCENE ───────────────────────── */
 .qg {
   position: relative;
