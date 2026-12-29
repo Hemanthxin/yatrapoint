@@ -41,6 +41,12 @@ android {
         versionName = flutter.versionName
     }
 
+    // Smaller phone-only build: SAAFERA_PHONE_ONLY=1 with --target-platform android-arm,android-arm64.
+    // Plugins still add x86_64 files, which would crash there without the Flutter engine.
+    if (System.getenv("SAAFERA_PHONE_ONLY") == "1") {
+        packaging { jniLibs.excludes += setOf("lib/x86_64/**", "lib/x86/**") }
+    }
+
     signingConfigs {
         create("release") {
             if (hasReleaseKey) {
