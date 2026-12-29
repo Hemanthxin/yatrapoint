@@ -94,23 +94,63 @@ function jaccard(a: Set<string>, b: Set<string>): number {
   return inter / (a.size + b.size - inter);
 }
 
+// Everything isSamePlace derives from one place. A de-dupe pass over a dense
+// city compares millions of pairs, and re-running these regexes for every pair
+// made one Bengaluru plan take ~19 s, so they are worked out once per place.
+interface PlaceKeys {
+  name: string;
+  lat: number;
+  lng: number;
+  coord: string;
+  nameK: string;
+  squashed: string;
+  tokens: Set<string>;
+}
+const keysCache = new WeakMap<DedupPlace, PlaceKeys>();
+
+function keysOf(p: DedupPlace): PlaceKeys {
+  const hit = keysCache.get(p);
+  // Re-derive if the object was edited since it was cached.
+  if (hit && hit.name === p.name && hit.lat === p.lat && hit.lng === p.lng) return hit;
+  const keys: PlaceKeys = {
+    name: p.name,
+    lat: p.lat,
+    lng: p.lng,
+    coord: coordKey(p.lat, p.lng),
+    nameK: nameKey(p.name),
+    squashed: squashedKey(p.name),
+    tokens: tokensOf(p.name),
+  };
+  keysCache.set(p, keys);
+  return keys;
+}
+
+// Every distance-based rule below stops at 10 km. A degree of latitude is
+// ~111 km, so a gap of 0.1 degrees (~11 km) already rules all of them out.
+const MAX_RULE_LAT_GAP = 0.1;
+
 // True when `a` and `b` are the same real place catalogued twice.
 export function isSamePlace(a: DedupPlace, b: DedupPlace): boolean {
-  if (coordKey(a.lat, a.lng) === coordKey(b.lat, b.lng)) return true;
-  const na = nameKey(a.name);
-  const nb = nameKey(b.name);
+  const ka = keysOf(a);
+  const kb = keysOf(b);
+  if (ka.coord === kb.coord) return true;
+  const na = ka.nameK;
+  const nb = kb.nameK;
   if (na && na === nb) return true;
 
   // Same name written with different spacing/honorifics — "Sri
   // Ranganathaswamy Temple" vs "Ranganatha Swamy Temple". Treated exactly like
   // an equal name above, since after removing spacing they ARE equal.
-  const sa = squashedKey(a.name);
-  const sb = squashedKey(b.name);
+  const sa = ka.squashed;
+  const sb = kb.squashed;
   if (sa && sa === sb) return true;
 
-  const ta = tokensOf(a.name);
-  const tb = tokensOf(b.name);
+  if (Math.abs(a.lat - b.lat) > MAX_RULE_LAT_GAP) return false;
   const gapKm = haversineKm({ lat: a.lat, lng: a.lng }, { lat: b.lat, lng: b.lng });
+  if (gapKm > 10) return false;
+
+  const ta = ka.tokens;
+  const tb = kb.tokens;
   const aSubB = isSubset(ta, tb);
   const bSubA = isSubset(tb, ta);
 
