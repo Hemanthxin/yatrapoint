@@ -347,51 +347,81 @@ class SectionHead extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = context.c;
-    return Container(
-      margin: const EdgeInsets.only(bottom: 20),
-      padding: const EdgeInsets.only(top: 14),
-      decoration: BoxDecoration(border: Border(top: BorderSide(color: c.ink))),
-      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Row(children: [
-          Expanded(
-              child:
-                  Text(script, style: TextStyle(fontSize: 13, color: c.muted))),
-          if (onViewAll != null)
-            InkWell(
-              onTap: onViewAll,
-              child: Padding(
-                padding: const EdgeInsets.symmetric(vertical: 8),
-                child: Text('View all',
-                    style: TextStyle(
-                        fontSize: 13,
-                        fontWeight: FontWeight.w700,
-                        color: c.terra)),
-              ),
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 24),
+      child: Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
+        Expanded(
+          child:
+              Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            ScriptLine(script, size: 20.8),
+            const SizedBox(height: 4),
+            Text.rich(
+              TextSpan(children: [
+                TextSpan(text: '$title '),
+                TextSpan(
+                    text: emphasis,
+                    style: displayStyle(context, 27.2,
+                        height: 1, style: FontStyle.italic, color: c.terra)),
+              ]),
+              style: displayStyle(context, 27.2, height: 1),
             ),
-        ]),
-        const SizedBox(height: 6),
-        Text('$title $emphasis', style: displayStyle(context, 34, height: 1)),
+          ]),
+        ),
+        if (onViewAll != null)
+          InkWell(
+            borderRadius: BorderRadius.circular(20),
+            onTap: onViewAll,
+            child: Padding(
+              padding: const EdgeInsets.only(left: 12, bottom: 2),
+              child: Row(mainAxisSize: MainAxisSize.min, children: [
+                Text('View all',
+                    style: TextStyle(
+                      fontSize: 14,
+                      fontWeight: FontWeight.w600,
+                      color: c.ink,
+                      decoration: TextDecoration.underline,
+                      decorationColor: c.ink.withAlpha(120),
+                    )),
+                const SizedBox(width: 8),
+                Container(
+                  width: 32,
+                  height: 32,
+                  decoration: BoxDecoration(
+                      shape: BoxShape.circle, color: c.isDark ? c.sand : c.ink),
+                  child: Icon(Icons.arrow_forward_rounded,
+                      size: 16, color: c.isDark ? c.ink : Colors.white),
+                ),
+              ]),
+            ),
+          ),
       ]),
     );
   }
 }
 
-/// A block on the page, set off by a rule above it rather than a box.
+/// A rounded card on the page: the website's `.card` (surface + hairline border).
 class DashCard extends StatelessWidget {
   const DashCard(
       {super.key,
       required this.child,
-      this.padding = const EdgeInsets.symmetric(vertical: 18)});
+      this.padding = const EdgeInsets.all(20),
+      this.radius = 24,
+      this.color});
   final Widget child;
   final EdgeInsetsGeometry padding;
+  final double radius;
+  final Color? color;
 
   @override
   Widget build(BuildContext context) {
     final c = context.c;
     return Container(
-      width: double.infinity,
       padding: padding,
-      decoration: BoxDecoration(border: Border(top: BorderSide(color: c.ink))),
+      decoration: BoxDecoration(
+        color: color ?? Theme.of(context).cardTheme.color,
+        borderRadius: BorderRadius.circular(radius),
+        border: Border.all(color: c.line),
+      ),
       child: child,
     );
   }

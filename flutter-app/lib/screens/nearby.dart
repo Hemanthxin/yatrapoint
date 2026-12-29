@@ -70,8 +70,7 @@ class NearPlace {
 Future<List<NearPlace>> loadNearby(double lat, double lng) async {
   final results = await Future.wait([
     // The app's own lookup: photo links instead of megabytes of inline photos.
-    Api.instance
-        .get('/nearby', {'lat': lat, 'lng': lng, 'radiusKm': 30, 'limit': 40}),
+    Api.instance.get('/nearby', {'lat': lat, 'lng': lng, 'radiusKm': 30, 'limit': 40}),
     Api.instance.get('/api/overpass/places', {
       'lat': lat,
       'lng': lng,
@@ -289,7 +288,7 @@ class NearTile extends StatelessWidget {
                     decoration: BoxDecoration(
                         color:
                             Theme.of(context).colorScheme.primary.withAlpha(26),
-                        borderRadius: BorderRadius.circular(3)),
+                        borderRadius: BorderRadius.circular(12)),
                     child: Icon(Icons.place_rounded,
                         color: Theme.of(context).colorScheme.primary, size: 30),
                   ),

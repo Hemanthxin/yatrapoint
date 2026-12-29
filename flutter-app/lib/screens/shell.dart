@@ -1,3 +1,5 @@
+import 'dart:ui' show ImageFilter;
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
@@ -127,52 +129,86 @@ class _Dock extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final bottom = MediaQuery.paddingOf(context).bottom;
-    final c = context.c;
+    final dark = Theme.of(context).brightness == Brightness.dark;
     return SizedBox(
-      height: 62 + bottom + 9,
-      child: Stack(clipBehavior: Clip.none, children: [
-        Positioned(
-          left: 0,
-          right: 0,
-          bottom: 0,
-          child: Container(
-            height: 62 + bottom,
-            padding: EdgeInsets.only(left: 8, right: 8, bottom: bottom),
-            decoration: BoxDecoration(
-              color: c.isDark ? Colors.black : c.paper,
-              border: Border(top: BorderSide(color: c.isDark ? c.line : c.ink)),
-            ),
-            child: Row(children: [
-              _Tab(
-                  icon: Icons.home_outlined,
-                  label: 'Home',
-                  active: index == 0,
-                  onTap: () => onSelect(0)),
-              _Tab(
-                  icon: Icons.explore_outlined,
-                  label: 'Explore',
-                  active: index == 1,
-                  onTap: () => onSelect(1)),
-              const SizedBox(width: 84),
-              _Tab(
-                  icon: Icons.directions_car_outlined,
-                  label: 'Cars',
-                  active: index == 2,
-                  onTap: () => onSelect(2)),
-              _Tab(
-                  icon: Icons.menu_rounded,
-                  label: 'More',
-                  active: index == 3,
-                  onTap: () => onSelect(3)),
-            ]),
-          ),
-        ),
-        Positioned(
+      height: 64 + 12 + bottom + 22,
+      child: Stack(
+        clipBehavior: Clip.none,
+        alignment: Alignment.bottomCenter,
+        children: [
+          Positioned(
             left: 0,
             right: 0,
-            bottom: 14 + bottom,
-            child: Center(child: _PlanButton(onTap: onPlan))),
-      ]),
+            bottom: 12 + bottom,
+            child: Center(
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 360),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 16),
+                  child: Container(
+                    height: 64,
+                    decoration: BoxDecoration(
+                      borderRadius: BorderRadius.circular(28),
+                      boxShadow: const [
+                        BoxShadow(
+                            color: Color(0x5502061A),
+                            blurRadius: 50,
+                            offset: Offset(0, 18),
+                            spreadRadius: -12)
+                      ],
+                    ),
+                    child: ClipRRect(
+                      borderRadius: BorderRadius.circular(28),
+                      child: BackdropFilter(
+                        filter: ImageFilter.blur(sigmaX: 18, sigmaY: 18),
+                        child: Container(
+                          decoration: BoxDecoration(
+                            color: dark
+                                ? const Color(0xE60A0A0A)
+                                : const Color(0xE6FFFFFF),
+                            borderRadius: BorderRadius.circular(28),
+                            border: Border.all(
+                                color: dark
+                                    ? const Color(0xFF262626)
+                                    : const Color(0x99FFFFFF)),
+                          ),
+                          padding: const EdgeInsets.symmetric(horizontal: 8),
+                          child: Row(children: [
+                            _Tab(
+                                icon: Icons.home_rounded,
+                                label: 'Home',
+                                active: index == 0,
+                                onTap: () => onSelect(0)),
+                            _Tab(
+                                icon: Icons.explore_outlined,
+                                label: 'Explore',
+                                active: index == 1,
+                                onTap: () => onSelect(1)),
+                            const SizedBox(width: 76),
+                            _Tab(
+                                icon: Icons.directions_car_outlined,
+                                label: 'Cars',
+                                active: index == 2,
+                                onTap: () => onSelect(2)),
+                            _Tab(
+                                icon: Icons.menu_rounded,
+                                label: 'More',
+                                active: index == 3,
+                                onTap: () => onSelect(3)),
+                          ]),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+          // Raised, glowing centre "Plan" button.
+          Positioned(
+              bottom: 12 + bottom + 6, child: _PlanButton(onTap: onPlan)),
+        ],
+      ),
     );
   }
 }
@@ -190,37 +226,54 @@ class _Tab extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final c = context.c;
-    final color = active ? c.ink : c.muted;
+    final green = Theme.of(context).colorScheme.primary;
+    const muted = Color(0xFF94A3B8);
     return Expanded(
       child: Semantics(
         button: true,
         selected: active,
         label: label,
-        excludeSemantics: true,
-        child: InkResponse(
+        child: GestureDetector(
+          behavior: HitTestBehavior.opaque,
           onTap: onTap,
-          radius: 40,
           child: Stack(alignment: Alignment.center, children: [
-            // The accent rule grows out from the centre of the active tab.
             Positioned(
-              top: -1,
-              child: AnimatedContainer(
-                duration: const Duration(milliseconds: 320),
-                curve: Curves.easeOutCubic,
-                height: 3,
-                width: active ? 36 : 0,
-                color: c.terra,
+              top: 6,
+              child: AnimatedScale(
+                scale: active ? 1 : 0.5,
+                duration: const Duration(milliseconds: 300),
+                curve: Curves.easeOutBack,
+                child: AnimatedOpacity(
+                  opacity: active ? 1 : 0,
+                  duration: const Duration(milliseconds: 250),
+                  child: Container(
+                    height: 36,
+                    width: 48,
+                    decoration: BoxDecoration(
+                      borderRadius: BorderRadius.circular(16),
+                      gradient: LinearGradient(
+                        begin: Alignment.topCenter,
+                        end: Alignment.bottomCenter,
+                        colors: [green.withAlpha(46), green.withAlpha(20)],
+                      ),
+                    ),
+                  ),
+                ),
               ),
             ),
             Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-              Icon(icon, size: 22, color: color),
+              AnimatedSlide(
+                offset: Offset(0, active ? -0.06 : 0),
+                duration: const Duration(milliseconds: 300),
+                child: Icon(icon, size: 21, color: active ? green : muted),
+              ),
               const SizedBox(height: 3),
               Text(label,
                   style: TextStyle(
-                      fontSize: 11,
-                      fontWeight: active ? FontWeight.w700 : FontWeight.w500,
-                      color: color)),
+                    fontSize: 10,
+                    fontWeight: active ? FontWeight.w700 : FontWeight.w600,
+                    color: active ? green : muted,
+                  )),
             ]),
           ]),
         ),
@@ -236,19 +289,33 @@ class _PlanButton extends StatefulWidget {
   State<_PlanButton> createState() => _PlanButtonState();
 }
 
-class _PlanButtonState extends State<_PlanButton> {
+class _PlanButtonState extends State<_PlanButton>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _glow = AnimationController(
+      vsync: this, duration: const Duration(milliseconds: 2400))
+    ..repeat(reverse: true);
   bool _down = false;
 
   @override
+  void dispose() {
+    _glow.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
-    final c = context.c;
-    // A physical key: it sits on a solid edge and sinks onto it when pressed.
-    final edge = c.isDark ? const Color(0xFF8A4520) : const Color(0xFF74290D);
+    final ring = Theme.of(context).scaffoldBackgroundColor;
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    final label = dark ? context.c.terra : const Color(0xFF047857);
+    // Green on Light; the orange accent on the black Dark theme.
+    final gradient = dark
+        ? [context.c.terra, const Color(0xFFD9692E)]
+        : const [Color(0xFF10B981), Color(0xFF16A34A)];
+    final glow = dark ? context.c.terra : const Color(0xFF10B981);
+    final iconColor = dark ? Colors.black : Colors.white;
     return Semantics(
       button: true,
       label: 'Plan a trip',
-      excludeSemantics: true,
-      onTap: widget.onTap,
       child: GestureDetector(
         onTapDown: (_) => setState(() => _down = true),
         onTapCancel: () => setState(() => _down = false),
@@ -257,28 +324,42 @@ class _PlanButtonState extends State<_PlanButton> {
           HapticFeedback.lightImpact();
           widget.onTap();
         },
-        child: AnimatedContainer(
-          duration: const Duration(milliseconds: 90),
-          width: 76,
-          height: 56,
-          transform: Matrix4.translationValues(0, _down ? 4 : 0, 0),
-          decoration: BoxDecoration(
-            color: c.terra,
-            borderRadius: BorderRadius.circular(Brand.corner),
-            boxShadow: [
-              BoxShadow(color: edge, offset: Offset(0, _down ? 0 : 4)),
-            ],
+        child: Column(mainAxisSize: MainAxisSize.min, children: [
+          AnimatedBuilder(
+            animation: _glow,
+            builder: (_, child) => AnimatedScale(
+              scale: _down ? 0.94 : 1,
+              duration: const Duration(milliseconds: 100),
+              child: Container(
+                width: 64,
+                height: 64,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  gradient: LinearGradient(
+                    begin: Alignment.topLeft,
+                    end: Alignment.bottomRight,
+                    colors: gradient,
+                  ),
+                  border: Border.all(color: ring, width: 5),
+                  boxShadow: [
+                    BoxShadow(
+                      color: glow.withAlpha((70 + 70 * _glow.value).round()),
+                      blurRadius: 14 + 12 * _glow.value,
+                      offset: const Offset(0, 6),
+                    ),
+                  ],
+                ),
+                child: child,
+              ),
+            ),
+            child: Icon(Icons.account_balance_wallet_rounded,
+                color: iconColor, size: 24),
           ),
-          child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-            Icon(Icons.route_outlined, color: c.onAccent, size: 22),
-            const SizedBox(height: 2),
-            Text('Plan',
-                style: TextStyle(
-                    fontSize: 12,
-                    fontWeight: FontWeight.w700,
-                    color: c.onAccent)),
-          ]),
-        ),
+          const SizedBox(height: 2),
+          Text('Plan',
+              style: TextStyle(
+                  fontSize: 11, fontWeight: FontWeight.w800, color: label)),
+        ]),
       ),
     );
   }

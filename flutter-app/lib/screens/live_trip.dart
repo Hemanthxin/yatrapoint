@@ -156,7 +156,7 @@ class _LiveTripScreenState extends State<LiveTripScreen> {
                 colors: context.c.heroGradient,
                 begin: Alignment.topLeft,
                 end: Alignment.bottomRight),
-            borderRadius: BorderRadius.circular(4),
+            borderRadius: BorderRadius.circular(24),
           ),
           child:
               Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -310,7 +310,7 @@ class _PhasePill extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
       decoration:
-          BoxDecoration(color: color, borderRadius: BorderRadius.circular(4)),
+          BoxDecoration(color: color, borderRadius: BorderRadius.circular(20)),
       child: Row(mainAxisSize: MainAxisSize.min, children: [
         if (phase == _Phase.tracking) ...[
           const Icon(Icons.fiber_manual_record_rounded,

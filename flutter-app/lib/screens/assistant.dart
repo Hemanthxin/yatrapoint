@@ -474,11 +474,11 @@ class _TileGrid extends StatelessWidget {
               child: Material(
                 color: c.paper,
                 shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(4),
+                    borderRadius: BorderRadius.circular(18),
                     side: BorderSide(color: c.line)),
                 child: InkWell(
                   customBorder: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(4)),
+                      borderRadius: BorderRadius.circular(18)),
                   onTap: () => onTap(q),
                   child: Padding(
                     padding: const EdgeInsets.all(12),

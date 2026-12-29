@@ -159,7 +159,7 @@ class _Count extends StatelessWidget {
   final VoidCallback? onTap;
   @override
   Widget build(BuildContext context) => InkWell(
-        borderRadius: BorderRadius.circular(3),
+        borderRadius: BorderRadius.circular(12),
         onTap: onTap,
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
@@ -521,7 +521,7 @@ class _ThreadScreenState extends State<ThreadScreen> {
                                               .dividerTheme
                                               .color ??
                                           Brand.sand),
-                              borderRadius: BorderRadius.circular(4),
+                              borderRadius: BorderRadius.circular(18),
                             ),
                             child: Column(
                                 crossAxisAlignment: CrossAxisAlignment.end,

@@ -170,9 +170,13 @@ class EmptyView extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(icon, size: 36, color: context.c.terra),
+            Icon(icon,
+                size: 52,
+                color: Theme.of(context).colorScheme.primary.withAlpha(150)),
             const SizedBox(height: 12),
-            Text(title, style: t.titleLarge, textAlign: TextAlign.center),
+            Text(title,
+                style: t.titleMedium?.copyWith(fontWeight: FontWeight.w700),
+                textAlign: TextAlign.center),
             if (message != null) ...[
               const SizedBox(height: 6),
               Text(message!, style: t.bodyMedium, textAlign: TextAlign.center),
@@ -203,7 +207,8 @@ class SectionHeader extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(title, style: t.titleLarge?.copyWith(fontSize: 24)),
+                Text(title,
+                    style: t.titleLarge?.copyWith(fontWeight: FontWeight.w800)),
                 if (subtitle != null)
                   Padding(
                     padding: const EdgeInsets.only(top: 2),
@@ -241,36 +246,62 @@ class RailCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final c = context.c;
-    return SizedBox(
+    return Container(
       width: width,
+      margin: const EdgeInsets.only(bottom: 10),
+      decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(22), boxShadow: Brand.shadow()),
       child: InkWell(
         onTap: onTap,
-        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Expanded(
-            child: Stack(fit: StackFit.expand, children: [
-              NetImage(imageUrl, radius: 2),
+        borderRadius: BorderRadius.circular(22),
+        child: ClipRRect(
+          borderRadius: BorderRadius.circular(22),
+          child: Stack(
+            fit: StackFit.expand,
+            children: [
+              NetImage(imageUrl),
+              const DecoratedBox(
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                    begin: Alignment.topCenter,
+                    end: Alignment.bottomCenter,
+                    colors: [Colors.transparent, Color(0xCC000000)],
+                    stops: [0.45, 1],
+                  ),
+                ),
+              ),
               if (badge != null)
-                Positioned(top: 0, left: 0, child: Pill(badge!, light: true)),
-            ]),
+                Positioned(top: 10, left: 10, child: Pill(badge!, light: true)),
+              Positioned(
+                left: 12,
+                right: 12,
+                bottom: 12,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      title,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                          color: Colors.white,
+                          fontWeight: FontWeight.w800,
+                          fontSize: 16),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      subtitle,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                          color: Color(0xE6FFFFFF), fontSize: 12.5),
+                    ),
+                  ],
+                ),
+              ),
+            ],
           ),
-          const SizedBox(height: 10),
-          Text(title,
-              maxLines: 2,
-              overflow: TextOverflow.ellipsis,
-              style: TextStyle(
-                  fontFamily: Brand.serif,
-                  fontWeight: FontWeight.w600,
-                  fontSize: 17,
-                  height: 1.15,
-                  letterSpacing: -0.3,
-                  color: c.ink)),
-          const SizedBox(height: 3),
-          Text(subtitle,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: TextStyle(color: c.muted, fontSize: 12.5)),
-        ]),
+        ),
       ),
     );
   }
@@ -299,18 +330,17 @@ class ListCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final t = Theme.of(context).textTheme;
-    return DecoratedBox(
-      decoration: BoxDecoration(
-          border: Border(bottom: BorderSide(color: context.c.line))),
+    return Card(
+      clipBehavior: Clip.antiAlias,
       child: InkWell(
         onTap: onTap,
         child: Padding(
-          padding: const EdgeInsets.symmetric(vertical: 14),
+          padding: const EdgeInsets.all(10),
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              leading ?? NetImage(imageUrl, width: 92, height: 112, radius: 2),
-              const SizedBox(width: 16),
+              leading ?? NetImage(imageUrl, width: 96, height: 96, radius: 12),
+              const SizedBox(width: 12),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -318,7 +348,8 @@ class ListCard extends StatelessWidget {
                     Text(title,
                         maxLines: 2,
                         overflow: TextOverflow.ellipsis,
-                        style: t.titleLarge?.copyWith(fontSize: 19)),
+                        style: t.titleMedium?.copyWith(
+                            fontWeight: FontWeight.w700, height: 1.2)),
                     const SizedBox(height: 4),
                     Text(subtitle,
                         maxLines: 2,
@@ -351,14 +382,13 @@ class Pill extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final c = context.c;
-    final fg = light ? c.ink : c.soft;
+    final scheme = Theme.of(context).colorScheme;
+    final bg = light ? const Color(0xE6FFFFFF) : scheme.primary.withAlpha(28);
+    final fg = light ? Brand.ink : scheme.primary;
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-      decoration: BoxDecoration(
-          color: light ? c.bg : null,
-          borderRadius: light ? null : BorderRadius.circular(2),
-          border: light ? null : Border.all(color: c.line)),
+      padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
+      decoration:
+          BoxDecoration(color: bg, borderRadius: BorderRadius.circular(20)),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
@@ -368,7 +398,7 @@ class Pill extends StatelessWidget {
           ],
           Text(text,
               style: TextStyle(
-                  color: fg, fontSize: 11.5, fontWeight: FontWeight.w600)),
+                  color: fg, fontSize: 11.5, fontWeight: FontWeight.w700)),
         ],
       ),
     );
@@ -394,11 +424,16 @@ class InfoTile extends StatelessWidget {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Padding(
-            padding: const EdgeInsets.only(top: 2),
-            child: Icon(icon, size: 18, color: context.c.muted),
+          Container(
+            padding: const EdgeInsets.all(8),
+            decoration: BoxDecoration(
+              color: Theme.of(context).colorScheme.primary.withAlpha(24),
+              borderRadius: BorderRadius.circular(10),
+            ),
+            child: Icon(icon,
+                size: 18, color: Theme.of(context).colorScheme.primary),
           ),
-          const SizedBox(width: 16),
+          const SizedBox(width: 12),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -452,7 +487,7 @@ class Rail extends StatelessWidget {
         scrollDirection: Axis.horizontal,
         padding: const EdgeInsets.symmetric(horizontal: 20),
         itemCount: children.length,
-        separatorBuilder: (_, __) => const SizedBox(width: 18),
+        separatorBuilder: (_, __) => const SizedBox(width: 12),
         itemBuilder: (_, i) => children[i],
       ),
     );

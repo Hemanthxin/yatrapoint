@@ -4,14 +4,9 @@ import 'package:flutter/services.dart';
 /// Brand constants that read the same in both themes.
 /// Anything that must change between Light and Dark lives in [AppColors].
 class Brand {
-  /// The app's single accent on Light (Dark uses the brighter AppColors.terra).
-  static const accent = Color(0xFFB9481C);
-
-  /// Near-black warm ink for solid blocks.
-  static const slab = Color(0xFF1E1C18);
-
-  /// One small corner everywhere: crisp, like cut paper.
-  static const double corner = 4;
+  static const green = Color(0xFF16A34A);
+  static const greenDark = Color(0xFF15803D);
+  static const forest = Color(0xFF0F3D2E);
   static const cream = Color(0xFFFAF6EC);
   static const sand = Color(0xFFF1EADB);
   static const ink = Color(0xFF0B1B2B);
@@ -71,14 +66,14 @@ class AppColors extends ThemeExtension<AppColors> {
     paper: Color(0xFFFFFCF6),
     cream: Color(0xFFF7F2E8),
     sand: Color(0xFFECE2CF),
-    ink: Color(0xFF1B1916),
-    soft: Color(0xFF4F4A41),
-    muted: Color(0xFF746D60),
-    line: Color(0xFFD9CDB6),
-    forest: Brand.slab,
+    ink: Color(0xFF17211C),
+    soft: Color(0xFF4A564F),
+    muted: Color(0xFF7A857E),
+    line: Color(0xFFE2D7C3),
+    forest: Color(0xFF0F3A2C),
     onForest: Colors.white,
-    onForestMuted: Color(0xFFC4BCAC),
-    terra: Brand.accent,
+    onForestMuted: Color(0xFFB9C9BF),
+    terra: Color(0xFFD4612A),
     gold: Color(0xFFE9B44C),
     onAccent: Colors.white,
     isDark: false,
@@ -103,13 +98,15 @@ class AppColors extends ThemeExtension<AppColors> {
     isDark: true,
   );
 
-  /// Big banner blocks: a barely-there wash of ink, never a colour ramp.
+  /// The big dark-green banner gradient on Light; neutral black on Dark.
   List<Color> get heroGradient => isDark
       ? const [Color(0xFF2A2A2A), Color(0xFF0A0A0A)]
-      : const [Color(0xFF2B2822), Brand.slab];
+      : const [Color(0xFF0F3D2E), Color(0xFF16A34A)];
 
-  /// Accent badges are one flat colour.
-  List<Color> get accentGradient => [terra, terra];
+  /// Gradient for accent badges: green on Light, orange on Dark.
+  List<Color> get accentGradient => isDark
+      ? [terra, const Color(0xFFD9692E)]
+      : const [Color(0xFF10B981), Color(0xFF16A34A)];
 
   @override
   AppColors copyWith() => this;
@@ -173,31 +170,16 @@ ThemeData buildTheme(Brightness brightness) {
           onInverseSurface: Colors.black,
         )
       : ColorScheme.fromSeed(
-          seedColor: Brand.accent,
+          seedColor: Brand.green,
           brightness: brightness,
-          primary: Brand.accent,
-          onPrimary: Colors.white,
-          primaryContainer: const Color(0xFFF3E0D2),
-          onPrimaryContainer: const Color(0xFF7A2C0D),
-          secondaryContainer: c.sand,
-          onSecondaryContainer: c.ink,
+          primary: Brand.green,
           surface: c.bg,
           onSurface: c.ink,
-          onSurfaceVariant: c.soft,
-          surfaceTint: Colors.transparent,
-          surfaceContainerLowest: c.paper,
-          surfaceContainerLow: c.paper,
-          surfaceContainer: c.cream,
-          surfaceContainerHigh: c.cream,
-          surfaceContainerHighest: c.sand,
-          outline: c.muted,
-          outlineVariant: c.line,
         );
 
-  final card = dark ? const Color(0xFF0B0B0B) : c.paper;
-  final field = dark ? const Color(0xFF0D0D0D) : c.paper;
-  final line = c.line;
-  final corner = BorderRadius.circular(Brand.corner);
+  final card = dark ? const Color(0xFF0D0D0D) : Colors.white;
+  final field = dark ? const Color(0xFF0D0D0D) : Colors.white;
+  final line = dark ? c.line : const Color(0xFFECE4D3);
   final ink = c.ink;
 
   final base = ThemeData(
@@ -223,7 +205,7 @@ ThemeData buildTheme(Brightness brightness) {
     headlineLarge: serif(t.headlineLarge),
     headlineMedium: serif(t.headlineMedium),
     headlineSmall: serif(t.headlineSmall),
-    titleLarge: serif(t.titleLarge, w: FontWeight.w600, spacing: -0.4),
+    titleLarge: serif(t.titleLarge, w: FontWeight.w600, spacing: -0.2),
     titleMedium: t.titleMedium
         ?.copyWith(fontWeight: FontWeight.w700, letterSpacing: -0.1),
     titleSmall: t.titleSmall?.copyWith(fontWeight: FontWeight.w700),
@@ -249,7 +231,6 @@ ThemeData buildTheme(Brightness brightness) {
       scrolledUnderElevation: 0,
       surfaceTintColor: Colors.transparent,
       centerTitle: false,
-      shape: Border(bottom: BorderSide(color: line)),
       systemOverlayStyle: overlay.style,
       titleTextStyle: textTheme.titleLarge?.copyWith(fontSize: 22),
     ),
@@ -259,7 +240,7 @@ ThemeData buildTheme(Brightness brightness) {
       margin: EdgeInsets.zero,
       surfaceTintColor: Colors.transparent,
       shape: RoundedRectangleBorder(
-        borderRadius: corner,
+        borderRadius: BorderRadius.circular(20),
         side: BorderSide(color: line),
       ),
     ),
@@ -267,45 +248,36 @@ ThemeData buildTheme(Brightness brightness) {
       filled: true,
       fillColor: field,
       hintStyle: TextStyle(color: Brand.muted.withAlpha(200)),
-      border:
-          OutlineInputBorder(borderRadius: corner, borderSide: BorderSide.none),
+      border: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(16), borderSide: BorderSide.none),
       enabledBorder: OutlineInputBorder(
-        borderRadius: corner,
+        borderRadius: BorderRadius.circular(16),
         borderSide: BorderSide(color: line),
       ),
       focusedBorder: OutlineInputBorder(
-        borderRadius: corner,
+        borderRadius: BorderRadius.circular(16),
         borderSide: BorderSide(color: scheme.primary, width: 1.6),
       ),
       errorBorder: OutlineInputBorder(
-        borderRadius: corner,
+        borderRadius: BorderRadius.circular(16),
         borderSide: BorderSide(color: scheme.error),
       ),
       contentPadding: const EdgeInsets.symmetric(horizontal: 18, vertical: 16),
     ),
     filledButtonTheme: FilledButtonThemeData(
       style: FilledButton.styleFrom(
-        minimumSize: const Size(64, 52),
-        shape: RoundedRectangleBorder(borderRadius: corner),
+        minimumSize: const Size(64, 54),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
         textStyle: const TextStyle(
-            fontFamily: 'Inter', fontWeight: FontWeight.w700, fontSize: 15),
-      ).copyWith(
-        shadowColor: WidgetStatePropertyAll(
-            dark ? Colors.transparent : const Color(0xFF3B2F1A)),
-        // Raised at rest, flat under the finger.
-        elevation: WidgetStateProperty.resolveWith((s) =>
-            s.contains(WidgetState.disabled) || s.contains(WidgetState.pressed)
-                ? 0
-                : 2),
+            fontFamily: 'Inter', fontWeight: FontWeight.w700, fontSize: 15.5),
       ),
     ),
     outlinedButtonTheme: OutlinedButtonThemeData(
       style: OutlinedButton.styleFrom(
         minimumSize: const Size(64, 52),
         foregroundColor: ink,
-        side:
-            BorderSide(color: dark ? const Color(0xFF3A3A3A) : c.ink, width: 1),
-        shape: RoundedRectangleBorder(borderRadius: corner),
+        side: BorderSide(color: line, width: 1.4),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
         textStyle: const TextStyle(
             fontFamily: 'Inter', fontWeight: FontWeight.w700, fontSize: 15),
       ),
@@ -324,7 +296,7 @@ ThemeData buildTheme(Brightness brightness) {
           fontWeight: FontWeight.w600,
           color: ink,
           fontSize: 13),
-      shape: RoundedRectangleBorder(borderRadius: corner),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(30)),
       padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 6),
     ),
     tabBarTheme: TabBarThemeData(
@@ -363,19 +335,19 @@ ThemeData buildTheme(Brightness brightness) {
       backgroundColor: dark ? const Color(0xFF0A0A0A) : c.bg,
       surfaceTintColor: Colors.transparent,
       shape: const RoundedRectangleBorder(
-          borderRadius: BorderRadius.vertical(top: Radius.circular(6))),
+          borderRadius: BorderRadius.vertical(top: Radius.circular(28))),
     ),
     dialogTheme: DialogThemeData(
       backgroundColor: card,
       surfaceTintColor: Colors.transparent,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(6)),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
     ),
     snackBarTheme: SnackBarThemeData(
       behavior: SnackBarBehavior.floating,
-      backgroundColor: dark ? const Color(0xFF1C1C1C) : Brand.slab,
+      backgroundColor: dark ? const Color(0xFF1C1C1C) : Brand.forest,
       contentTextStyle:
           const TextStyle(fontFamily: 'Inter', color: Colors.white),
-      shape: RoundedRectangleBorder(borderRadius: corner),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
     ),
     switchTheme: SwitchThemeData(
       thumbColor: WidgetStateProperty.resolveWith(

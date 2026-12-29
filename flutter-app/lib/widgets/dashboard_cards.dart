@@ -130,78 +130,147 @@ class _WeatherCardState extends State<WeatherCard> {
   @override
   Widget build(BuildContext context) {
     final c = context.c;
+    final accent = c.isDark ? c.terra : Brand.green;
     final w = _w;
     final (label, icon) =
         w == null ? ('', Icons.cloud_rounded) : _describe(w.code);
     return DashCard(
-      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Text('Weather in $_place',
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: TextStyle(fontSize: 13, color: c.muted)),
-        if (w == null)
-          SizedBox(
-            height: 96,
-            child: Align(
-              alignment: Alignment.centerLeft,
-              child: Text(_failed ? 'Weather unavailable' : 'Checking the sky…',
-                  style: TextStyle(fontSize: 14, color: c.soft)),
-            ),
-          )
-        else ...[
-          const SizedBox(height: 10),
-          Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
-            Text('${w.temp}°', style: displayStyle(context, 72, height: 0.95)),
-            const SizedBox(width: 16),
-            Expanded(
-              child: Padding(
-                padding: const EdgeInsets.only(bottom: 8),
-                child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(label,
-                          style: displayStyle(context, 19, height: 1.15)),
-                      const SizedBox(height: 2),
-                      Text('Feels like ${w.feels}°',
-                          style: TextStyle(fontSize: 13, color: c.muted)),
-                    ]),
+      padding: EdgeInsets.zero,
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(24),
+        child: Stack(children: [
+          // Soft sky wash so the weather card reads distinct from the others.
+          if (!c.isDark)
+            const Positioned.fill(
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                    begin: Alignment.topLeft,
+                    end: Alignment.bottomRight,
+                    colors: [
+                      Color(0x99E0F2FE),
+                      Color(0x00FFFFFF),
+                      Color(0x80D1FAE5)
+                    ],
+                  ),
+                ),
               ),
             ),
-            Padding(
-              padding: const EdgeInsets.only(bottom: 10),
-              child: Icon(icon, size: 34, color: c.ink),
-            ),
-          ]),
-          const SizedBox(height: 18),
-          Row(children: [
-            _Metric('Humidity', '${w.humidity}%'),
-            _Metric('Wind', '${w.wind} km/h'),
-            _Metric('Air quality', w.aqi?.toString() ?? '—',
-                tone: w.aqi == null ? null : _aqiColor(w.aqi!)),
-          ]),
-        ],
-      ]),
+          Padding(
+            padding: const EdgeInsets.all(20),
+            child:
+                Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Row(children: [
+                Icon(Icons.place_rounded, size: 14, color: accent),
+                const SizedBox(width: 6),
+                Expanded(
+                    child: Text(_place,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                            fontSize: 14,
+                            fontWeight: FontWeight.w800,
+                            color: c.ink))),
+              ]),
+              if (w == null)
+                SizedBox(
+                  height: 96,
+                  child: Center(
+                    child: _failed
+                        ? Text('Weather unavailable',
+                            style: TextStyle(
+                                fontSize: 12,
+                                fontWeight: FontWeight.w500,
+                                color: c.muted))
+                        : SizedBox(
+                            width: 20,
+                            height: 20,
+                            child: CircularProgressIndicator(
+                                strokeWidth: 2, color: c.muted)),
+                  ),
+                )
+              else ...[
+                const SizedBox(height: 12),
+                Row(children: [
+                  Expanded(
+                    child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text('${w.temp}°C',
+                              style: TextStyle(
+                                  fontSize: 48,
+                                  fontWeight: FontWeight.w900,
+                                  height: 1,
+                                  color: c.ink)),
+                          const SizedBox(height: 6),
+                          Text(label,
+                              style: TextStyle(
+                                  fontSize: 14,
+                                  fontWeight: FontWeight.w800,
+                                  color: c.ink)),
+                          Text('Feels like ${w.feels}°',
+                              style: TextStyle(fontSize: 12, color: c.muted)),
+                        ]),
+                  ),
+                  Container(
+                    width: 64,
+                    height: 64,
+                    decoration: BoxDecoration(
+                      color: c.isDark ? c.sand : const Color(0xB3FFFFFF),
+                      borderRadius: BorderRadius.circular(16),
+                    ),
+                    child: Icon(icon, size: 36, color: accent),
+                  ),
+                ]),
+                const SizedBox(height: 16),
+                Container(
+                  padding: const EdgeInsets.all(12),
+                  decoration: BoxDecoration(
+                    color: c.isDark ? c.cream : const Color(0x99FFFFFF),
+                    borderRadius: BorderRadius.circular(16),
+                  ),
+                  child: Row(children: [
+                    _Metric(
+                        Icons.water_drop_outlined, 'Humidity', '${w.humidity}%',
+                        accent: accent),
+                    _Metric(Icons.air_rounded, 'Wind', '${w.wind} km/h',
+                        accent: accent),
+                    _Metric(
+                        Icons.speed_rounded, 'AQI', w.aqi?.toString() ?? '—',
+                        accent: accent,
+                        tone: w.aqi == null ? null : _aqiColor(w.aqi!)),
+                  ]),
+                ),
+              ],
+            ]),
+          ),
+        ]),
+      ),
     );
   }
 }
 
 class _Metric extends StatelessWidget {
-  const _Metric(this.label, this.value, {this.tone});
+  const _Metric(this.icon, this.label, this.value,
+      {required this.accent, this.tone});
+  final IconData icon;
   final String label, value;
+  final Color accent;
   final Color? tone;
 
   @override
   Widget build(BuildContext context) {
     final c = context.c;
     return Expanded(
-      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      child: Column(children: [
+        Icon(icon, size: 16, color: accent),
+        const SizedBox(height: 4),
+        Text(label, style: TextStyle(fontSize: 11, color: c.muted)),
         Text(value,
             style: TextStyle(
-                fontSize: 16,
-                fontWeight: FontWeight.w700,
+                fontSize: 13,
+                fontWeight: FontWeight.w800,
                 color: tone ?? c.ink)),
-        const SizedBox(height: 2),
-        Text(label, style: TextStyle(fontSize: 12, color: c.muted)),
       ]),
     );
   }
@@ -244,22 +313,65 @@ class UpcomingTripsCard extends StatelessWidget {
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Row(children: [
           Expanded(
-              child: Text('Your next trips',
-                  style: displayStyle(context, 24, height: 1.1))),
+              child: Text('Upcoming Trips',
+                  style: TextStyle(
+                      fontSize: 14,
+                      fontWeight: FontWeight.w800,
+                      color: c.ink))),
           InkWell(
             onTap: onViewAll,
-            child: Text('View all',
+            child: Text('View all →',
                 style: TextStyle(
-                    fontSize: 13, fontWeight: FontWeight.w700, color: c.terra)),
+                    fontSize: 12,
+                    fontWeight: FontWeight.w800,
+                    color: c.isDark ? c.terra : const Color(0xFF047857))),
           ),
         ]),
         const SizedBox(height: 12),
         if (trips.isEmpty)
-          Text('No trips yet. Plan one and it’ll show up here.',
-              style: TextStyle(fontSize: 14, height: 1.5, color: c.soft))
+          Container(
+            width: double.infinity,
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 24),
+            decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(16),
+                border: Border.all(color: c.line)),
+            child: Column(children: [
+              Icon(Icons.luggage_outlined, size: 44, color: c.muted),
+              const SizedBox(height: 8),
+              Text('No trips yet',
+                  style: TextStyle(
+                      fontSize: 14,
+                      fontWeight: FontWeight.w600,
+                      color: c.soft)),
+              const SizedBox(height: 2),
+              Text('Plan one and it’ll show up here.',
+                  style: TextStyle(fontSize: 12, color: c.muted)),
+            ]),
+          )
         else
           for (final t in trips.take(3)) ...[
             Row(children: [
+              Container(
+                width: 44,
+                height: 44,
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(12),
+                  gradient: LinearGradient(
+                    begin: Alignment.topLeft,
+                    end: Alignment.bottomRight,
+                    colors: c.isDark
+                        ? const [Color(0xFF2A2A2A), Color(0xFF141414)]
+                        : const [
+                            Color(0xFF34D399),
+                            Color(0xFF10B981),
+                            Color(0xFF15803D)
+                          ],
+                  ),
+                ),
+                child: const Text('🏞️', style: TextStyle(fontSize: 18)),
+              ),
+              const SizedBox(width: 12),
               Expanded(
                 child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -268,13 +380,13 @@ class UpcomingTripsCard extends StatelessWidget {
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: TextStyle(
-                              fontSize: 15,
-                              fontWeight: FontWeight.w700,
+                              fontSize: 14,
+                              fontWeight: FontWeight.w800,
                               color: c.ink)),
                       Text(
                           _range(t['createdAt'],
                               (t['days'] as num?)?.toInt() ?? 1),
-                          style: TextStyle(fontSize: 12.5, color: c.muted)),
+                          style: TextStyle(fontSize: 11, color: c.muted)),
                     ]),
               ),
               _StatusBadge(
@@ -293,11 +405,16 @@ class _StatusBadge extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final c = context.c;
-    return Text(confirmed ? 'Confirmed' : 'Draft',
-        style: TextStyle(
-            fontSize: 12.5,
-            fontWeight: FontWeight.w600,
-            color: confirmed ? c.terra : c.muted));
+    final (label, bg, fg) = confirmed
+        ? ('Confirmed', const Color(0x2610B981), const Color(0xFF059669))
+        : ('Pending', const Color(0x26F59E0B), const Color(0xFFD97706));
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+      decoration:
+          BoxDecoration(color: bg, borderRadius: BorderRadius.circular(20)),
+      child: Text(label,
+          style:
+              TextStyle(fontSize: 10, fontWeight: FontWeight.w800, color: fg)),
+    );
   }
 }
