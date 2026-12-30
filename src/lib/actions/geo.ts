@@ -64,6 +64,28 @@ export async function searchLocation(query: string): Promise<GeocodeHit[]> {
   return nominatimSearch(query, "YatraPoint/1.0 (user location search)");
 }
 
+// The full street address of a point, for a car pickup: the driver needs the
+// road and area, not just the locality reverseGeocode gives.
+export async function reverseGeocodeAddress(lat: number, lng: number): Promise<string | null> {
+  const session = await auth();
+  if (!session?.user) return null;
+  if (!Number.isFinite(lat) || !Number.isFinite(lng)) return null;
+  const url =
+    "https://nominatim.openstreetmap.org/reverse?" +
+    new URLSearchParams({ format: "jsonv2", lat: String(lat), lon: String(lng), zoom: "18", addressdetails: "0" }).toString();
+  try {
+    const res = await fetch(url, {
+      headers: { "User-Agent": "YatraPoint/1.0 (reverse geocoding)", Accept: "application/json" },
+      signal: AbortSignal.timeout(8000),
+    });
+    if (!res.ok) return null;
+    const data = (await res.json()) as { display_name?: string };
+    return data.display_name?.replace(/, India$/, "").slice(0, 280) || null;
+  } catch {
+    return null;
+  }
+}
+
 // Turns detected coordinates into a short, human-readable place name (e.g.
 // "HSR Layout, Karnataka") for display next to "Using your live location" —
 // raw lat/lng numbers don't tell a traveller where they actually are.

@@ -36,6 +36,13 @@ const niceTime = (hhmm: string) => {
   return `${((h + 11) % 12) + 1}:${String(m).padStart(2, "0")} ${h < 12 ? "AM" : "PM"}`;
 };
 
+/** Pickup and drop together, so the approved templates keep their number of placeholders. */
+const pickupAndDrop = (b: CarBooking) => {
+  if (!b.dropDate && !b.dropAddress) return b.pickupAddress;
+  const where = !b.dropAddress || b.dropAddress === b.pickupAddress ? "same place" : b.dropAddress;
+  return `${b.pickupAddress} (drop: ${where}${b.dropDate ? `, ${niceDate(b.dropDate)}` : ""})`;
+};
+
 async function sendTemplate(to: string, template: string, params: string[]): Promise<string> {
   if (!whatsappConfigured()) return "not sent: WhatsApp is not set up yet";
   const number = waNumber(to);
@@ -51,7 +58,7 @@ async function sendTemplate(to: string, template: string, params: string[]): Pro
         template: {
           name: template,
           language: { code: process.env.WHATSAPP_TEMPLATE_LANG ?? "en" },
-          components: [{ type: "body", parameters: params.map((text) => ({ type: "text", text: text.slice(0, 900) || "-" })) }],
+          components: [{ type: "body", parameters: params.map((text) => ({ type: "text", text: text.replace(/\s+/g, " ").slice(0, 900) || "-" })) }],
         },
       }),
       signal: AbortSignal.timeout(10_000),
@@ -76,7 +83,7 @@ export function sendBookingReceived(b: CarBooking): Promise<string> {
     b.tripTitle,
     niceDate(b.startDate),
     niceTime(b.pickupTime),
-    b.pickupAddress,
+    pickupAndDrop(b),
     b.carLabel,
     inr(b.fareEstimate),
   ]);
@@ -111,7 +118,7 @@ export function sendPartnerAlert(b: CarBooking): Promise<string> {
     b.carLabel,
     niceDate(b.startDate),
     niceTime(b.pickupTime),
-    b.pickupAddress,
+    pickupAndDrop(b),
     b.userName ?? "Traveller",
     b.phone,
     inr(b.fareEstimate),

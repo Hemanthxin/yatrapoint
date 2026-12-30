@@ -17,6 +17,8 @@ interface Row {
   startDate: string;
   pickupTime: string;
   pickupAddress: string;
+  dropDate: string | null;
+  dropAddress: string | null;
   days: number;
   km: number;
   passengers: number;
@@ -55,6 +57,8 @@ const when = (d: string, t: string) => {
   const date = new Date(`${d}T${t}:00+05:30`);
   return date.toLocaleString("en-IN", { weekday: "short", day: "numeric", month: "short", hour: "numeric", minute: "2-digit", timeZone: "Asia/Kolkata" });
 };
+
+const day = (d: string) => new Date(`${d}T00:00:00+05:30`).toLocaleDateString("en-IN", { weekday: "short", day: "numeric", month: "short", timeZone: "Asia/Kolkata" });
 
 export function BookingAdminList({ bookings, status }: { bookings: Row[]; status: string }) {
   return (
@@ -136,6 +140,9 @@ function BookingCard({ b }: { b: Row }) {
           <p className="flex items-center gap-2"><CalendarDays className="h-4 w-4 text-slate-400" /> {when(b.startDate, b.pickupTime)} · {b.days} {b.days === 1 ? "day" : "days"}</p>
           <p className="flex items-center gap-2"><Users className="h-4 w-4 text-slate-400" /> {b.passengers} passengers · {b.carLabel}</p>
           <p><span className="font-semibold">Pickup:</span> {b.pickupAddress}</p>
+          {(b.dropDate || b.dropAddress) && (
+            <p><span className="font-semibold">Drop:</span> {b.dropDate ? `${day(b.dropDate)} · ` : ""}{!b.dropAddress || b.dropAddress === b.pickupAddress ? "Same as pickup" : b.dropAddress}</p>
+          )}
           {b.note && <p><span className="font-semibold">Note:</span> {b.note}</p>}
         </div>
         <div className="space-y-1.5 text-sm text-slate-700">

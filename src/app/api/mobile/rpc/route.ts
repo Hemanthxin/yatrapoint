@@ -127,6 +127,7 @@ const ACTIONS: Record<string, Fn> = {
   "geo.geocodePlace": geoActions.geocodePlace,
   "geo.searchLocation": geoActions.searchLocation,
   "geo.reverseGeocode": geoActions.reverseGeocode,
+  "geo.reverseGeocodeAddress": geoActions.reverseGeocodeAddress,
 };
 
 class Denied extends Error {}

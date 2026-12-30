@@ -2,7 +2,7 @@
 
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { CalendarDays, CarFront, MapPin, Phone, Users } from "lucide-react";
+import { CalendarDays, CarFront, Flag, MapPin, Phone, Users } from "lucide-react";
 import { PriceBreakdown, type PriceLine } from "@/components/app/carbooking/PriceBreakdown";
 
 interface Row {
@@ -13,6 +13,8 @@ interface Row {
   startDate: string;
   pickupTime: string;
   pickupAddress: string;
+  dropDate: string | null;
+  dropAddress: string | null;
   days: number;
   passengers: number;
   carLabel: string;
@@ -35,6 +37,8 @@ const LABEL: Record<Row["status"], [string, string]> = {
 const inr = (n: number) => "₹" + n.toLocaleString("en-IN");
 const when = (d: string, t: string) =>
   new Date(`${d}T${t}:00+05:30`).toLocaleString("en-IN", { weekday: "short", day: "numeric", month: "short", hour: "numeric", minute: "2-digit", timeZone: "Asia/Kolkata" });
+
+const day = (d: string) => new Date(`${d}T00:00:00+05:30`).toLocaleDateString("en-IN", { weekday: "short", day: "numeric", month: "short", timeZone: "Asia/Kolkata" });
 
 export function MyCarBookings({ bookings }: { bookings: Row[] }) {
   const router = useRouter();
@@ -79,7 +83,10 @@ export function MyCarBookings({ bookings }: { bookings: Row[] }) {
             <div className="mt-3 space-y-1.5 text-sm text-slate-600">
               <p className="flex items-center gap-2"><CalendarDays className="h-4 w-4 text-slate-400" /> {when(b.startDate, b.pickupTime)} · {b.days} {b.days === 1 ? "day" : "days"}</p>
               <p className="flex items-center gap-2"><Users className="h-4 w-4 text-slate-400" /> {b.carLabel} · {b.passengers} passengers</p>
-              <p className="flex items-start gap-2"><MapPin className="mt-0.5 h-4 w-4 shrink-0 text-slate-400" /> {b.pickupAddress}</p>
+              <p className="flex items-start gap-2"><MapPin className="mt-0.5 h-4 w-4 shrink-0 text-slate-400" /> <span className="min-w-0 break-words">Pickup: {b.pickupAddress}</span></p>
+              {(b.dropDate || b.dropAddress) && (
+                <p className="flex items-start gap-2"><Flag className="mt-0.5 h-4 w-4 shrink-0 text-slate-400" /> <span className="min-w-0 break-words">Drop: {b.dropDate ? `${day(b.dropDate)} · ` : ""}{!b.dropAddress || b.dropAddress === b.pickupAddress ? "same as pickup" : b.dropAddress}</span></p>
+              )}
             </div>
             {b.status === "confirmed" && b.driverName && (
               <div className="mt-3 flex items-center justify-between gap-3 rounded-2xl bg-sky-50 p-3">

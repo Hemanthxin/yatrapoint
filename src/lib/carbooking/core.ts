@@ -82,6 +82,8 @@ function ensureTables(): Promise<void> {
         "created_at" timestamp DEFAULT now() NOT NULL,
         "updated_at" timestamp DEFAULT now() NOT NULL
       )`);
+      // Drop details arrived later; bookings from before have none.
+      await db.execute(sql`ALTER TABLE car_bookings ADD COLUMN IF NOT EXISTS drop_date varchar(10), ADD COLUMN IF NOT EXISTS drop_address varchar(300)`);
       await db.execute(sql`CREATE INDEX IF NOT EXISTS "car_bookings_user_idx" ON "car_bookings" ("user_id", "created_at")`);
       await db.execute(sql`CREATE INDEX IF NOT EXISTS "car_bookings_status_idx" ON "car_bookings" ("status", "created_at")`);
     })().catch((e) => {
@@ -136,6 +138,8 @@ export interface CarBooking {
   startDate: string;
   pickupTime: string;
   pickupAddress: string;
+  dropDate: string | null;
+  dropAddress: string | null;
   days: number;
   km: number;
   hours: number;
@@ -186,6 +190,8 @@ export interface NewCarBooking extends TripInput {
   startDate: string;
   pickupTime: string;
   pickupAddress: string;
+  dropDate: string | null;
+  dropAddress: string | null;
   carType: CarType;
   /** Only for cars with a fuel choice; ignored for the rest. */
   fuel?: Fuel | null;
@@ -206,11 +212,11 @@ export async function createCarBooking(input: NewCarBooking): Promise<{ ok: true
   for (let attempt = 0; attempt < 4; attempt++) {
     try {
       const [row] = await q<CarBooking>(sql`INSERT INTO car_bookings (id, ref, user_id, user_name, phone, source_kind, source_ref,
-          trip_title, route_summary, start_date, pickup_time, pickup_address, days, km, hours, passengers, car_type, car_label,
+          trip_title, route_summary, start_date, pickup_time, pickup_address, drop_date, drop_address, days, km, hours, passengers, car_type, car_label,
           trip_kind, fare_estimate, saved, breakdown_json, note)
         VALUES (${id}, ${newRef()}, ${input.userId}, ${input.userName}, ${input.phone}, ${input.sourceKind}, ${input.sourceRef},
           ${input.tripTitle.slice(0, 200)}, ${input.routeSummary?.slice(0, 2000) ?? null}, ${input.startDate}, ${input.pickupTime},
-          ${input.pickupAddress.slice(0, 300)}, ${Math.round(input.days)}, ${Math.round(input.km)}, ${input.hours}, ${input.passengers},
+          ${input.pickupAddress.slice(0, 300)}, ${input.dropDate}, ${input.dropAddress?.slice(0, 300) ?? null}, ${Math.round(input.days)}, ${Math.round(input.km)}, ${input.hours}, ${input.passengers},
           ${rate.carType}, ${carLabel}, ${quote.tripKind}, ${quote.total}, ${quote.saved}, ${JSON.stringify(quote.breakdown)},
           ${input.note?.slice(0, 400) || null})
         RETURNING *`);

@@ -1,13 +1,15 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import Link from "next/link";
-import { CalendarDays, CarFront, Check, Loader2, MapPin, PartyPopper, Phone, Users, X } from "lucide-react";
+import { CalendarDays, CarFront, Check, Flag, Loader2, LocateFixed, MapPin, PartyPopper, Phone, Users, X } from "lucide-react";
 import { Confetti } from "./Confetti";
 import { FuelSelect, withFuel, type FuelPrice } from "./FuelSelect";
 import { PriceBreakdown, type PriceLine } from "./PriceBreakdown";
 import { CAR_META } from "@/lib/carbooking/car-meta";
+import { MAX_DAYS, daysBetween } from "@/lib/carbooking/dates";
+import { reverseGeocodeAddress } from "@/lib/actions/geo";
 
 export type BookSource = {
   kind: "planner" | "group" | "long-trip" | "one-day";
@@ -37,12 +39,37 @@ interface Quote {
   terms: string[];
 }
 interface Booked {
-  booking: { id: string; ref: string; tripTitle: string; startDate: string; pickupTime: string; carLabel: string; fareEstimate: number };
+  booking: { id: string; ref: string; tripTitle: string; startDate: string; pickupTime: string; dropDate?: string | null; carLabel: string; fareEstimate: number };
   saved: number | null;
 }
 
 const inr = (n: number) => "₹" + n.toLocaleString("en-IN");
 const todayIst = () => new Date(Date.now() + 5.5 * 3600_000).toISOString().slice(0, 10);
+
+const addDays = (ymd: string, n: number) => {
+  const t = Date.parse(ymd + "T00:00:00Z");
+  return Number.isNaN(t) ? "" : new Date(t + n * 86_400_000).toISOString().slice(0, 10);
+};
+
+function devicePosition(): Promise<GeolocationPosition> {
+  return new Promise((resolve, reject) => {
+    if (!("geolocation" in navigator)) return reject(new Error("This browser can’t share your location. Type the pickup address instead."));
+    const refused = () => reject(new Error("Location is turned off. Allow it for this site in your browser and in Saafera settings, or type the pickup address."));
+    navigator.geolocation.getCurrentPosition(
+      resolve,
+      (e) => {
+        if (e.code === 1) return refused();
+        // No GPS fix in time (indoors, or a laptop): take the network location.
+        navigator.geolocation.getCurrentPosition(
+          resolve,
+          (x) => (x.code === 1 ? refused() : reject(new Error("Couldn’t find your location. Type the pickup address instead."))),
+          { enableHighAccuracy: false, timeout: 10_000, maximumAge: 60_000 },
+        );
+      },
+      { enableHighAccuracy: true, timeout: 10_000, maximumAge: 30_000 },
+    );
+  });
+}
 
 async function post<T>(url: string, body: unknown): Promise<T> {
   const res = await fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
@@ -96,20 +123,42 @@ export function BookCarSheet({ source, passengers: initialPax, startDate, initia
   const [fuels, setFuels] = useState<Record<string, string>>(initialCar && initialFuel ? { [initialCar]: initialFuel } : {});
   const [date, setDate] = useState(startDate && startDate >= todayIst() ? startDate : "");
   const [time, setTime] = useState("07:00");
-  const [address, setAddress] = useState("");
+  // Drop date the traveller picked; null follows the length of the trip.
+  const [end, setEnd] = useState<string | null>(null);
+  const [address, setAddressState] = useState("");
+  const addressRef = useRef("");
+  const setAddress = (v: string) => {
+    addressRef.current = v;
+    setAddressState(v);
+  };
+  const [sameDrop, setSameDrop] = useState(true);
+  const [drop, setDrop] = useState("");
+  const [locating, setLocating] = useState(false);
+  const [locNote, setLocNote] = useState<{ ok: boolean; text: string } | null>(null);
+  // True while the prices on screen don't match the form yet.
+  const [stale, setStale] = useState(true);
+  const [tries, setTries] = useState(0);
   const [phone, setPhone] = useState("");
   const [note, setNote] = useState("");
   const [busy, setBusy] = useState(false);
   const [done, setDone] = useState<Booked | null>(null);
 
+  const planDays = quote?.trip.days ?? 1;
+  const endDate = end ?? (date && quote ? addDays(date, planDays - 1) : "");
+  const span = date && endDate ? daysBetween(date, endDate) : planDays;
+  const spanOk = span >= planDays && span <= Math.max(MAX_DAYS, planDays);
+  const days = spanOk ? span : planDays;
+
   useEffect(() => {
     let live = true;
+    setStale(true);
     setError("");
-    post<Quote>("/api/car-booking/quote", { source, passengers: pax, pickupTime: time })
+    post<Quote>("/api/car-booking/quote", { source, passengers: pax, pickupTime: time, days: end && days > 1 ? Math.min(days, MAX_DAYS) : null })
       .then((q) => {
         if (!live) return;
         setQuote(q);
-        if (q.trip.pickup && !address) setAddress(q.trip.pickup);
+        setStale(false);
+        if (q.trip.pickup && !addressRef.current) setAddress(q.trip.pickup);
         setCar((c) => (c && q.cars.find((x) => x.carType === c)?.fits ? c : q.cars.find((x) => x.fits)?.carType ?? null));
       })
       .catch((e) => live && setError(e.message));
@@ -117,7 +166,7 @@ export function BookCarSheet({ source, passengers: initialPax, startDate, initia
       live = false;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [pax, time]);
+  }, [pax, time, end ? days : 0, tries]);
 
   useEffect(() => {
     const prev = document.body.style.overflow;
@@ -130,13 +179,44 @@ export function BookCarSheet({ source, passengers: initialPax, startDate, initia
   const cars = quote?.cars.map((c) => withFuel(c, fuels[c.carType]));
   const chosen = cars?.find((c) => c.carType === car);
 
+  function changeDate(v: string) {
+    // A drop date picked by hand moves along, so the car is kept for as many days.
+    if (end && v) setEnd(addDays(v, days - 1) || null);
+    setDate(v);
+  }
+
+  async function fillCurrentLocation() {
+    const before = addressRef.current;
+    setLocating(true);
+    setLocNote(null);
+    try {
+      const { latitude: lat, longitude: lng, accuracy } = (await devicePosition()).coords;
+      const found = await reverseGeocodeAddress(lat, lng).catch(() => null);
+      // Typed something meanwhile: that wins.
+      if (addressRef.current !== before) return;
+      setAddress(found ?? `Map location ${lat.toFixed(5)}, ${lng.toFixed(5)}`);
+      setLocNote({
+        ok: true,
+        text: accuracy > 1000 ? "This is only your approximate area. Please correct the address." : "Check the address and add your house or flat number.",
+      });
+    } catch (e) {
+      setLocNote({ ok: false, text: (e as Error).message });
+    } finally {
+      setLocating(false);
+    }
+  }
+
   async function book() {
     if (!car) return setError("Choose a car.");
-    if (!date) return setError("Choose the trip date.");
+    if (!date) return setError("Choose the pickup date.");
+    if (span < planDays) return setError(planDays > 1 ? `This trip takes ${planDays} days. Choose a later drop date.` : "The drop date can’t be before the pickup date.");
+    if (!spanOk) return setError(`A car can be booked for up to ${MAX_DAYS} days.`);
+    if (address.trim().length < 5) return setError("Enter the pickup location.");
+    if (!sameDrop && drop.trim().length < 5) return setError("Enter the drop location.");
     setBusy(true);
     setError("");
     try {
-      setDone(await post<Booked>("/api/car-booking/book", { source, carType: car, fuel: chosen?.fuel ?? null, passengers: pax, startDate: date, pickupTime: time, pickupAddress: address, phone, note: note || null }));
+      setDone(await post<Booked>("/api/car-booking/book", { source, carType: car, fuel: chosen?.fuel ?? null, passengers: pax, startDate: date, pickupTime: time, pickupAddress: address, endDate, dropAddress: sameDrop ? address : drop, phone, note: note || null }));
     } catch (e) {
       setError((e as Error).message);
     } finally {
@@ -244,16 +324,45 @@ export function BookCarSheet({ source, passengers: initialPax, startDate, initia
                   </div>
                 </label>
                 <label className="text-xs font-bold text-[color:var(--muted,#7a857e)]">
-                  <span className="mb-1 flex items-center gap-1"><CalendarDays className="h-3.5 w-3.5" /> Date</span>
-                  <input type="date" min={todayIst()} value={date} onChange={(e) => setDate(e.target.value)} className={field} />
+                  <span className="mb-1 flex items-center gap-1"><CalendarDays className="h-3.5 w-3.5" /> Pickup date</span>
+                  <input type="date" min={todayIst()} value={date} onChange={(e) => changeDate(e.target.value)} className={field} />
                 </label>
                 <label className="text-xs font-bold text-[color:var(--muted,#7a857e)]">
                   <span className="mb-1 block">Pickup time</span>
                   <input type="time" min="06:00" max="22:00" step={900} value={time} onChange={(e) => setTime(e.target.value)} className={field} />
                 </label>
+                <div className="col-span-2 text-xs font-bold text-[color:var(--muted,#7a857e)]">
+                  <div className="mb-1 flex items-center justify-between gap-2">
+                    <label htmlFor="car-pickup" className="flex items-center gap-1"><MapPin className="h-3.5 w-3.5" /> Pickup location</label>
+                    <button type="button" onClick={fillCurrentLocation} disabled={locating} className="flex min-h-[36px] items-center gap-1.5 rounded-full border border-[color:var(--s-terra,#d4612a)] px-3 text-xs font-bold text-[color:var(--s-terra,#d4612a)] disabled:opacity-60">
+                      {locating ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <LocateFixed className="h-3.5 w-3.5" />}
+                      {locating ? "Finding you…" : "Use current location"}
+                    </button>
+                  </div>
+                  <textarea id="car-pickup" rows={3} maxLength={300} value={address} onChange={(e) => setAddress(e.target.value)} placeholder="Or type: house / building, area, landmark" className={field} />
+                  {locNote && <p role="status" className={`mt-1 font-semibold ${locNote.ok ? "" : "text-red-600"}`}>{locNote.text}</p>}
+                </div>
+                <div className="col-span-2 text-xs font-bold text-[color:var(--muted,#7a857e)]">
+                  <div className="mb-1 flex min-h-[36px] items-center justify-between gap-2">
+                    <span className="flex items-center gap-1"><Flag className="h-3.5 w-3.5" /> Drop location</span>
+                    <label className="flex min-h-[36px] cursor-pointer items-center gap-2">
+                      <input type="checkbox" checked={sameDrop} onChange={(e) => setSameDrop(e.target.checked)} className="h-4 w-4 accent-[color:var(--s-terra,#d4612a)]" />
+                      Same as pickup
+                    </label>
+                  </div>
+                  {!sameDrop && (
+                    <>
+                      <textarea aria-label="Drop location" rows={2} maxLength={300} value={drop} onChange={(e) => setDrop(e.target.value)} placeholder="Where should the driver drop you?" className={field} />
+                      <p className="mt-1 font-medium">A different drop place can change the distance. The final amount is settled on the actual km.</p>
+                    </>
+                  )}
+                </div>
                 <label className="col-span-2 text-xs font-bold text-[color:var(--muted,#7a857e)]">
-                  <span className="mb-1 flex items-center gap-1"><MapPin className="h-3.5 w-3.5" /> Pickup address</span>
-                  <textarea rows={2} value={address} onChange={(e) => setAddress(e.target.value)} placeholder="House / building, area, landmark" className={field} />
+                  <span className="mb-1 flex items-center gap-1"><CalendarDays className="h-3.5 w-3.5" /> Drop date</span>
+                  <input type="date" min={date ? addDays(date, planDays - 1) : todayIst()} max={date ? addDays(date, Math.max(MAX_DAYS, planDays) - 1) : undefined} value={endDate} disabled={!date} onChange={(e) => setEnd(e.target.value || null)} className={`${field} disabled:opacity-60`} />
+                  <span className="mt-1 block font-medium">
+                    {!date ? "Choose the pickup date first." : !spanOk ? (span < planDays ? `This trip takes ${planDays} ${planDays === 1 ? "day" : "days"}. Choose a later date.` : `A car can be booked for up to ${MAX_DAYS} days.`) : `${days} ${days === 1 ? "day" : "days"}${days > planDays ? `, ${days - planDays} more than the trip needs. The price includes this.` : ""}`}
+                  </span>
                 </label>
                 <label className="col-span-2 text-xs font-bold text-[color:var(--muted,#7a857e)]">
                   <span className="mb-1 flex items-center gap-1"><Phone className="h-3.5 w-3.5" /> Mobile number (for WhatsApp updates)</span>
@@ -278,12 +387,12 @@ export function BookCarSheet({ source, passengers: initialPax, startDate, initia
               {error && <p className="mb-2 rounded-xl bg-red-500/10 px-3 py-2 text-sm font-semibold text-red-600">{error}</p>}
               <button
                 type="button"
-                onClick={book}
-                disabled={busy || !chosen}
+                onClick={stale && error ? () => setTries((n) => n + 1) : book}
+                disabled={busy || (stale ? !error : !chosen)}
                 className="flex min-h-[52px] w-full items-center justify-center gap-2 rounded-2xl bg-[color:var(--s-terra,#d4612a)] px-5 text-base font-extrabold text-white disabled:opacity-50"
               >
-                {busy ? <Loader2 className="h-5 w-5 animate-spin" /> : <CarFront className="h-5 w-5" />}
-                {chosen ? `Book ${chosen.label} · ${inr(chosen.total)}` : "Choose a car"}
+                {busy || (stale && !error) ? <Loader2 className="h-5 w-5 animate-spin" /> : <CarFront className="h-5 w-5" />}
+                {stale ? (error ? "Try again" : "Updating price…") : chosen ? `Book ${chosen.label} · ${inr(chosen.total)}` : "Choose a car"}
               </button>
               <p className="mt-2 text-center text-[11px] text-[color:var(--muted,#7a857e)]">Pay the driver after the trip. No payment now.</p>
             </footer>
@@ -315,6 +424,7 @@ function Celebration({ done, onClose }: { done: Booked; onClose: () => void }) {
         <div className="flex justify-between"><dt className="text-[color:var(--muted,#7a857e)]">Booking ID</dt><dd className="font-extrabold">{b.ref}</dd></div>
         <div className="flex justify-between"><dt className="text-[color:var(--muted,#7a857e)]">Car</dt><dd className="font-bold">{b.carLabel}</dd></div>
         <div className="flex justify-between"><dt className="text-[color:var(--muted,#7a857e)]">Pickup</dt><dd className="font-bold">{new Date(`${b.startDate}T${b.pickupTime}:00+05:30`).toLocaleString("en-IN", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit", timeZone: "Asia/Kolkata" })}</dd></div>
+        {b.dropDate && <div className="flex justify-between"><dt className="text-[color:var(--muted,#7a857e)]">Drop</dt><dd className="font-bold">{new Date(`${b.dropDate}T00:00:00+05:30`).toLocaleDateString("en-IN", { day: "numeric", month: "short", timeZone: "Asia/Kolkata" })}</dd></div>}
         <div className="flex justify-between"><dt className="text-[color:var(--muted,#7a857e)]">Estimated fare</dt><dd className="font-extrabold">{inr(b.fareEstimate)}</dd></div>
       </dl>
       <p className="mt-4 text-sm text-[color:var(--muted,#7a857e)]">We’ve sent the details to your WhatsApp. The driver’s name and car number will follow once your booking is confirmed.</p>

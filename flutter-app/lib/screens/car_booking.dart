@@ -1,9 +1,12 @@
+import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 
 import '../api/api.dart';
+import '../location.dart';
 import '../state/auth.dart';
 import '../theme.dart';
 import '../util.dart';
@@ -154,11 +157,31 @@ class _BookCarSheetState extends State<_BookCarSheet> {
   };
   DateTime? _date;
   TimeOfDay _time = const TimeOfDay(hour: 7, minute: 0);
+  /// Drop date the traveller picked; null follows the length of the trip.
+  DateTime? _end;
   final _address = TextEditingController();
+  final _drop = TextEditingController();
+  bool _sameDrop = true;
+  bool _locating = false;
+  String? _locNote;
+  bool _locFailed = false;
+
+  /// True while the prices on screen don't match the form yet.
+  bool _stale = true;
   late final _phone = TextEditingController(text: context.read<AuthState>().user?.phone ?? '');
   final _note = TextEditingController();
   bool _busy = false;
   int _quoteSeq = 0;
+
+  static const _maxDays = 30;
+  int get _planDays => math.max(1, _int(_map(_quote?['trip'])['days']));
+  DateTime? get _dropDate => _end ?? (_date == null || _quote == null ? null : _addDays(_date!, _planDays - 1));
+  int get _days => _date == null || _dropDate == null ? _planDays : _dayDiff(_date!, _dropDate!) + 1;
+
+  // Calendar days, so a clock change can't shift them.
+  static DateTime _addDays(DateTime d, int n) => DateTime(d.year, d.month, d.day + n);
+  static int _dayDiff(DateTime a, DateTime b) =>
+      DateTime.utc(b.year, b.month, b.day).difference(DateTime.utc(a.year, a.month, a.day)).inDays;
 
   @override
   void initState() {
@@ -172,6 +195,7 @@ class _BookCarSheetState extends State<_BookCarSheet> {
   @override
   void dispose() {
     _address.dispose();
+    _drop.dispose();
     _phone.dispose();
     _note.dispose();
     super.dispose();
@@ -179,12 +203,16 @@ class _BookCarSheetState extends State<_BookCarSheet> {
 
   Future<void> _load() async {
     final seq = ++_quoteSeq;
-    setState(() => _error = null);
+    setState(() {
+      _error = null;
+      _stale = true;
+    });
     try {
       final q = await Api.instance.post('/api/car-booking/quote', {
         'source': widget.source.toJson(),
         'passengers': _pax,
         'pickupTime': _hm(_time),
+        if (_end != null) 'days': _days,
       });
       if (!mounted || seq != _quoteSeq) return;
       final cars = _maps(q['cars']);
@@ -192,6 +220,7 @@ class _BookCarSheetState extends State<_BookCarSheet> {
       if (_address.text.isEmpty && pickup is String) _address.text = pickup;
       setState(() {
         _quote = q;
+        _stale = false;
         final current = cars.where((c) => c['carType'] == _car && c['fits'] == true);
         if (current.isEmpty) _car = cars.where((c) => c['fits'] == true).map((c) => c['carType'] as String).firstOrNull;
       });
@@ -208,7 +237,66 @@ class _BookCarSheetState extends State<_BookCarSheet> {
       lastDate: now.add(const Duration(days: 365)),
       initialDate: _date ?? DateUtils.dateOnly(now).add(const Duration(days: 1)),
     );
-    if (d != null) setState(() => _date = d);
+    if (d == null) return;
+    // A drop date picked by hand moves along, so the car is kept for as many days.
+    final days = _days;
+    setState(() {
+      if (_end != null) _end = _addDays(d, days - 1);
+      _date = d;
+    });
+  }
+
+  Future<void> _pickDropDate() async {
+    if (_date == null || _quote == null) return toast(context, 'Choose the pickup date first.');
+    final d = await showDatePicker(
+      context: context,
+      firstDate: _addDays(_date!, _planDays - 1),
+      lastDate: _addDays(_date!, math.max(_maxDays, _planDays) - 1),
+      initialDate: _dropDate,
+      helpText: _planDays > 1 ? 'Drop date (this trip takes $_planDays days)' : 'Drop date',
+    );
+    if (d == null || !mounted) return;
+    setState(() => _end = d);
+    _load();
+  }
+
+  Future<void> _useCurrentLocation() async {
+    final before = _address.text;
+    setState(() {
+      _locating = true;
+      _locNote = null;
+    });
+    try {
+      final consent = _map(await Api.instance.rpc('consent.getMyConsentStatus'));
+      if (consent['locationAllowed'] == false) throw 'Location is turned off in Saafera settings. Turn it on there, or type the pickup address.';
+      final p = await currentPosition();
+      Object? found;
+      try {
+        found = await Api.instance.rpc('geo.reverseGeocodeAddress', [p.latitude, p.longitude]);
+      } catch (_) {
+        // The coordinates still tell the driver where to come.
+      }
+      // Typed something meanwhile: that wins.
+      if (!mounted || _address.text != before) return;
+      _address.text = found is String && found.isNotEmpty
+          ? found
+          : 'Map location ${p.latitude.toStringAsFixed(5)}, ${p.longitude.toStringAsFixed(5)}';
+      setState(() {
+        _locFailed = false;
+        _locNote = p.accuracy > 1000
+            ? 'This is only your approximate area. Please correct the address.'
+            : 'Check the address and add your house or flat number.';
+      });
+    } catch (e) {
+      if (mounted) {
+        setState(() {
+          _locFailed = true;
+          _locNote = e is TimeoutException ? 'Couldn’t find your location. Type the pickup address instead.' : '$e';
+        });
+      }
+    } finally {
+      if (mounted) setState(() => _locating = false);
+    }
   }
 
   Future<void> _pickTime() async {
@@ -225,7 +313,9 @@ class _BookCarSheetState extends State<_BookCarSheet> {
 
   Future<void> _book() async {
     if (_car == null) return setState(() => _error = 'Choose a car.');
-    if (_date == null) return setState(() => _error = 'Choose the trip date.');
+    if (_date == null) return setState(() => _error = 'Choose the pickup date.');
+    if (_address.text.trim().length < 5) return setState(() => _error = 'Enter the pickup location.');
+    if (!_sameDrop && _drop.text.trim().length < 5) return setState(() => _error = 'Enter the drop location.');
     setState(() {
       _busy = true;
       _error = null;
@@ -239,6 +329,8 @@ class _BookCarSheetState extends State<_BookCarSheet> {
         'startDate': _ymd(_date!),
         'pickupTime': _hm(_time),
         'pickupAddress': _address.text.trim(),
+        'endDate': _ymd(_dropDate!),
+        'dropAddress': (_sameDrop ? _address : _drop).text.trim(),
         'phone': _phone.text.trim(),
         'note': _note.text.trim().isEmpty ? null : _note.text.trim(),
       });
@@ -314,7 +406,7 @@ class _BookCarSheetState extends State<_BookCarSheet> {
             Row(children: [
               Expanded(
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  label('Date', Icons.calendar_today_outlined),
+                  label('Pickup date', Icons.calendar_today_outlined),
                   OutlinedButton(
                     style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(50), alignment: Alignment.centerLeft),
                     onPressed: _pickDate,
@@ -334,9 +426,52 @@ class _BookCarSheetState extends State<_BookCarSheet> {
                 ]),
               ),
             ]),
-            label('Pickup address', Icons.place_outlined),
-            TextField(controller: _address, minLines: 1, maxLines: 3, textCapitalization: TextCapitalization.sentences,
+            label('Pickup location', Icons.place_outlined),
+            TextField(controller: _address, minLines: 1, maxLines: 4, textCapitalization: TextCapitalization.sentences,
+                inputFormatters: [LengthLimitingTextInputFormatter(300)],
                 decoration: const InputDecoration(hintText: 'House / building, area, landmark')),
+            Align(
+              alignment: Alignment.centerLeft,
+              child: TextButton.icon(
+                style: TextButton.styleFrom(foregroundColor: c.terra, minimumSize: const Size(0, 44)),
+                onPressed: _locating ? null : _useCurrentLocation,
+                icon: _locating
+                    ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2))
+                    : const Icon(Icons.my_location_rounded, size: 18),
+                label: Text(_locating ? 'Finding you…' : 'Use current location', style: const TextStyle(fontWeight: FontWeight.w700)),
+              ),
+            ),
+            if (_locNote != null)
+              Text(_locNote!, style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: _locFailed ? Theme.of(context).colorScheme.error : c.muted)),
+            label('Drop location', Icons.flag_outlined),
+            CheckboxListTile(
+              contentPadding: EdgeInsets.zero,
+              dense: true,
+              controlAffinity: ListTileControlAffinity.leading,
+              activeColor: c.terra,
+              value: _sameDrop,
+              onChanged: (v) => setState(() => _sameDrop = v ?? true),
+              title: Text('Same as pickup', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: c.ink)),
+            ),
+            if (!_sameDrop) ...[
+              TextField(controller: _drop, minLines: 1, maxLines: 4, textCapitalization: TextCapitalization.sentences,
+                  inputFormatters: [LengthLimitingTextInputFormatter(300)],
+                  decoration: const InputDecoration(hintText: 'Where should the driver drop you?')),
+              const SizedBox(height: 6),
+              Text('A different drop place can change the distance. The final amount is settled on the actual km.',
+                  style: TextStyle(fontSize: 12, color: c.muted)),
+            ],
+            label('Drop date', Icons.event_available_outlined),
+            OutlinedButton(
+              style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(50), alignment: Alignment.centerLeft),
+              onPressed: _pickDropDate,
+              child: Text(_dropDate == null ? 'Choose the pickup date first' : '${niceDate(_ymd(_dropDate!))} · $_days ${_days == 1 ? 'day' : 'days'}'),
+            ),
+            if (_days > _planDays)
+              Padding(
+                padding: const EdgeInsets.only(top: 6),
+                child: Text('${_days - _planDays} ${_days - _planDays == 1 ? 'day' : 'days'} more than the trip needs. The price includes this.', style: TextStyle(fontSize: 12, color: c.muted)),
+              ),
             label('Mobile number (for WhatsApp updates)', Icons.phone_outlined),
             TextField(controller: _phone, keyboardType: TextInputType.phone, decoration: const InputDecoration(hintText: '10-digit mobile number')),
             label('Anything the driver should know? (optional)', Icons.notes_rounded),
@@ -369,10 +504,10 @@ class _BookCarSheetState extends State<_BookCarSheet> {
                 minimumSize: const Size.fromHeight(54),
                 shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
               ),
-              onPressed: _busy || chosen == null ? null : _book,
+              onPressed: _stale ? (_error == null ? null : _load) : (_busy || chosen == null ? null : _book),
               child: _busy
                   ? const SizedBox(width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2.5, color: Colors.white))
-                  : Text(chosen == null ? 'Choose a car' : 'Book ${chosen['label']} · ${rupees(_int(chosen['total']))}',
+                  : Text(_stale ? (_error == null ? 'Updating price…' : 'Try again') : chosen == null ? 'Choose a car' : 'Book ${chosen['label']} · ${rupees(_int(chosen['total']))}',
                       style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
             ),
             const SizedBox(height: 6),
@@ -629,6 +764,7 @@ class _Celebration extends StatelessWidget {
                     row('Booking ID', '${booking['ref'] ?? ''}'),
                     row('Car', '${booking['carLabel'] ?? ''}'),
                     row('Pickup', '${niceDate('${booking['startDate']}')}, ${niceTime('${booking['pickupTime']}')}'),
+                    if (booking['dropDate'] is String) row('Drop', niceDate('${booking['dropDate']}')),
                     row('Estimated fare', rupees(_int(booking['fareEstimate']))),
                   ]),
                 ),
@@ -1095,7 +1231,10 @@ class _BookingCard extends StatelessWidget {
         ]),
         line(Icons.calendar_today_outlined, '${niceDate('${b['startDate']}')}, ${niceTime('${b['pickupTime']}')} · $days ${days == 1 ? 'day' : 'days'}'),
         line(Icons.directions_car_outlined, '${b['carLabel']} · ${b['passengers']} passengers'),
-        line(Icons.place_outlined, '${b['pickupAddress']}'),
+        line(Icons.place_outlined, 'Pickup: ${b['pickupAddress']}'),
+        if (b['dropDate'] != null || b['dropAddress'] != null)
+          line(Icons.flag_outlined,
+              'Drop: ${b['dropDate'] == null ? '' : '${niceDate('${b['dropDate']}')} · '}${b['dropAddress'] == null || b['dropAddress'] == b['pickupAddress'] ? 'same as pickup' : b['dropAddress']}'),
         if (status == 'confirmed' && b['driverName'] != null)
           Container(
             margin: const EdgeInsets.only(top: 12),
