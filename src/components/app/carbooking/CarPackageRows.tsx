@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { Check, ChevronDown } from "lucide-react";
 import { BookCarButton, type BookSource } from "./BookCar";
+import { FuelSelect, withFuel, type FuelPrice } from "./FuelSelect";
 import { PriceBreakdown, type PriceLine } from "./PriceBreakdown";
 import { CAR_GROUPS, CAR_META, type CarGroup } from "@/lib/carbooking/car-meta";
 
@@ -17,10 +18,12 @@ export interface PackageCar {
   saved: number | null;
   covers: string;
   breakdown: PriceLine[];
+  fuels?: FuelPrice[];
 }
 
 export function CarPackageRows({ cars, source }: { cars: PackageCar[]; source: BookSource }) {
   const [open, setOpen] = useState<string | null>(null);
+  const [fuels, setFuels] = useState<Record<string, string>>({});
   const [group, setGroup] = useState<CarGroup | "All">("All");
   const groups = CAR_GROUPS.filter((g) => cars.some((c) => CAR_META[c.carType]?.group === g));
   const shown = group === "All" ? cars : cars.filter((c) => CAR_META[c.carType]?.group === group);
@@ -43,7 +46,8 @@ export function CarPackageRows({ cars, source }: { cars: PackageCar[]; source: B
       )}
 
       <div className="mt-3 space-y-2.5">
-        {shown.map((c) => {
+        {shown.map((car) => {
+          const c = withFuel(car, fuels[car.carType]);
           const meta = CAR_META[c.carType];
           const isOpen = open === c.carType;
           return (
@@ -95,6 +99,7 @@ export function CarPackageRows({ cars, source }: { cars: PackageCar[]; source: B
                 <BookCarButton
                   source={source}
                   initialCar={c.carType}
+                  initialFuel={c.fuel}
                   passengers={Math.min(2, c.seats)}
                   label="Book Now"
                   className="hidden min-h-[44px] shrink-0 items-center gap-1.5 rounded-xl bg-orange-500 px-4 text-sm font-bold text-white transition hover:bg-orange-600 active:scale-95 sm:inline-flex"
@@ -109,9 +114,11 @@ export function CarPackageRows({ cars, source }: { cars: PackageCar[]; source: B
                   ))}
                 </div>
               )}
+              <FuelSelect car={c} value={c.fuel} onChange={(f) => setFuels((v) => ({ ...v, [c.carType]: f }))} />
               <BookCarButton
                 source={source}
                 initialCar={c.carType}
+                initialFuel={c.fuel}
                 passengers={Math.min(2, c.seats)}
                 label="Book Now"
                 className="mt-2.5 inline-flex min-h-[44px] w-full items-center justify-center gap-1.5 rounded-xl bg-orange-500 px-4 text-sm font-bold text-white active:scale-95 sm:hidden"

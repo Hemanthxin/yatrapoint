@@ -5,6 +5,7 @@ import { createPortal } from "react-dom";
 import Link from "next/link";
 import { CalendarDays, CarFront, Check, Loader2, MapPin, PartyPopper, Phone, Users, X } from "lucide-react";
 import { Confetti } from "./Confetti";
+import { FuelSelect, withFuel, type FuelPrice } from "./FuelSelect";
 import { PriceBreakdown, type PriceLine } from "./PriceBreakdown";
 import { CAR_META } from "@/lib/carbooking/car-meta";
 
@@ -28,6 +29,7 @@ interface CarOption {
   total: number;
   saved: number | null;
   breakdown: PriceLine[];
+  fuels?: FuelPrice[];
 }
 interface Quote {
   trip: { title: string; summary: string | null; days: number; km: number; passengers: number; startDate: string | null; pickup: string | null };
@@ -57,6 +59,7 @@ export function BookCarButton({
   className,
   label = "Book a car for this trip",
   initialCar,
+  initialFuel,
 }: {
   source: BookSource;
   passengers?: number;
@@ -64,6 +67,7 @@ export function BookCarButton({
   className?: string;
   label?: string;
   initialCar?: string;
+  initialFuel?: string;
 }) {
   const [open, setOpen] = useState(false);
   return (
@@ -78,16 +82,18 @@ export function BookCarButton({
       >
         <CarFront className="h-5 w-5" /> {label}
       </button>
-      {open && <BookCarSheet source={source} passengers={passengers} startDate={startDate} initialCar={initialCar} onClose={() => setOpen(false)} />}
+      {open && <BookCarSheet source={source} passengers={passengers} startDate={startDate} initialCar={initialCar} initialFuel={initialFuel} onClose={() => setOpen(false)} />}
     </>
   );
 }
 
-export function BookCarSheet({ source, passengers: initialPax, startDate, initialCar, onClose }: { source: BookSource; passengers: number; startDate?: string | null; initialCar?: string; onClose: () => void }) {
+export function BookCarSheet({ source, passengers: initialPax, startDate, initialCar, initialFuel, onClose }: { source: BookSource; passengers: number; startDate?: string | null; initialCar?: string; initialFuel?: string; onClose: () => void }) {
   const [quote, setQuote] = useState<Quote | null>(null);
   const [error, setError] = useState("");
   const [pax, setPax] = useState(initialPax);
   const [car, setCar] = useState<string | null>(initialCar ?? null);
+  // Fuel picked per car; a car with no entry uses its default.
+  const [fuels, setFuels] = useState<Record<string, string>>(initialCar && initialFuel ? { [initialCar]: initialFuel } : {});
   const [date, setDate] = useState(startDate && startDate >= todayIst() ? startDate : "");
   const [time, setTime] = useState("07:00");
   const [address, setAddress] = useState("");
@@ -121,13 +127,16 @@ export function BookCarSheet({ source, passengers: initialPax, startDate, initia
     };
   }, []);
 
+  const cars = quote?.cars.map((c) => withFuel(c, fuels[c.carType]));
+  const chosen = cars?.find((c) => c.carType === car);
+
   async function book() {
     if (!car) return setError("Choose a car.");
     if (!date) return setError("Choose the trip date.");
     setBusy(true);
     setError("");
     try {
-      setDone(await post<Booked>("/api/car-booking/book", { source, carType: car, passengers: pax, startDate: date, pickupTime: time, pickupAddress: address, phone, note: note || null }));
+      setDone(await post<Booked>("/api/car-booking/book", { source, carType: car, fuel: chosen?.fuel ?? null, passengers: pax, startDate: date, pickupTime: time, pickupAddress: address, phone, note: note || null }));
     } catch (e) {
       setError((e as Error).message);
     } finally {
@@ -135,7 +144,6 @@ export function BookCarSheet({ source, passengers: initialPax, startDate, initia
     }
   }
 
-  const chosen = quote?.cars.find((c) => c.carType === car);
   const field = "w-full rounded-2xl border border-[color:var(--border,#e2d7c3)] bg-[color:var(--surface,#fff)] px-4 py-3 text-[15px] text-[color:var(--text,#17211c)] outline-none focus:border-[color:var(--s-terra,#d4612a)]";
 
   return createPortal(
@@ -165,15 +173,18 @@ export function BookCarSheet({ source, passengers: initialPax, startDate, initia
                   <p className="flex items-center gap-2 py-6 text-sm text-[color:var(--muted,#7a857e)]"><Loader2 className="h-4 w-4 animate-spin" /> Working out prices…</p>
                 )}
                 <div className="space-y-2">
-                  {quote?.cars.map((c) => (
-                    <button
+                  {cars?.map((c) => (
+                    <div
                       key={c.carType}
+                      className={`rounded-2xl border-2 p-3 transition ${
+                        car === c.carType ? "border-[color:var(--s-terra,#d4612a)] bg-orange-500/5" : "border-[color:var(--border,#e2d7c3)] bg-[color:var(--surface,#fff)]"
+                      } ${c.fits ? "" : "opacity-45"}`}
+                    >
+                    <button
                       type="button"
                       disabled={!c.fits}
                       onClick={() => setCar(c.carType)}
-                      className={`flex w-full items-center gap-3 rounded-2xl border-2 p-3 text-left transition ${
-                        car === c.carType ? "border-[color:var(--s-terra,#d4612a)] bg-orange-500/5" : "border-[color:var(--border,#e2d7c3)] bg-[color:var(--surface,#fff)]"
-                      } disabled:opacity-45`}
+                      className="flex w-full items-center gap-3 text-left"
                     >
                       {CAR_META[c.carType] ? (
                         <span className="relative shrink-0">
@@ -201,6 +212,16 @@ export function BookCarSheet({ source, passengers: initialPax, startDate, initia
                         {c.saved ? <span className="block text-[11px] font-bold text-emerald-600">Save {inr(c.saved)}</span> : null}
                       </span>
                     </button>
+                    <FuelSelect
+                      car={c}
+                      value={c.fuel}
+                      disabled={!c.fits}
+                      onChange={(f) => {
+                        setFuels((v) => ({ ...v, [c.carType]: f }));
+                        setCar(c.carType);
+                      }}
+                    />
+                    </div>
                   ))}
                 </div>
                 {chosen && (

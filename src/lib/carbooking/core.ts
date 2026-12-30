@@ -2,7 +2,7 @@ import { sql } from "drizzle-orm";
 import { createId } from "@/lib/utils/id";
 import { db } from "@/lib/db";
 import { rowsOf } from "@/lib/cab/core";
-import { CAR_TYPES, DEFAULT_MARKET, DEFAULT_RATES, quoteAll, quoteCar, type CarQuote, type CarRate, type CarType, type TripInput } from "./rates";
+import { CAR_TYPES, DEFAULT_MARKET, DEFAULT_RATES, FUEL_LABEL, hasFuelChoice, quoteAll, quoteCar, type CarQuote, type CarRate, type CarType, type Fuel, type TripInput } from "./rates";
 
 // Bookings of the travel partner's cars. Saafera takes the request, the
 // partner confirms it and fills in the driver and car; payment is to the
@@ -187,6 +187,8 @@ export interface NewCarBooking extends TripInput {
   pickupTime: string;
   pickupAddress: string;
   carType: CarType;
+  /** Only for cars with a fuel choice; ignored for the rest. */
+  fuel?: Fuel | null;
   note: string | null;
 }
 
@@ -195,7 +197,11 @@ export async function createCarBooking(input: NewCarBooking): Promise<{ ok: true
   const rate = rates.find((x) => x.carType === input.carType && x.active);
   if (!rate) return { ok: false, error: "That car is not available. Choose another." };
   if (input.passengers > rate.seats) return { ok: false, error: `${rate.label} seats ${rate.seats}. Choose a bigger car.` };
-  const quote = quoteCar(rate, input);
+  const fuel = hasFuelChoice(rate.carType) ? input.fuel : null;
+  const quote = quoteCar(rate, input, fuel);
+  // Kept in the car's name so the partner, admin and WhatsApp messages all show it.
+  const suffix = fuel ? ` (${FUEL_LABEL[fuel]})` : "";
+  const carLabel = rate.label.slice(0, 40 - suffix.length) + suffix;
   const id = createId();
   for (let attempt = 0; attempt < 4; attempt++) {
     try {
@@ -205,7 +211,7 @@ export async function createCarBooking(input: NewCarBooking): Promise<{ ok: true
         VALUES (${id}, ${newRef()}, ${input.userId}, ${input.userName}, ${input.phone}, ${input.sourceKind}, ${input.sourceRef},
           ${input.tripTitle.slice(0, 200)}, ${input.routeSummary?.slice(0, 2000) ?? null}, ${input.startDate}, ${input.pickupTime},
           ${input.pickupAddress.slice(0, 300)}, ${Math.round(input.days)}, ${Math.round(input.km)}, ${input.hours}, ${input.passengers},
-          ${rate.carType}, ${rate.label}, ${quote.tripKind}, ${quote.total}, ${quote.saved}, ${JSON.stringify(quote.breakdown)},
+          ${rate.carType}, ${carLabel}, ${quote.tripKind}, ${quote.total}, ${quote.saved}, ${JSON.stringify(quote.breakdown)},
           ${input.note?.slice(0, 400) || null})
         RETURNING *`);
       return { ok: true, booking: row, quote };

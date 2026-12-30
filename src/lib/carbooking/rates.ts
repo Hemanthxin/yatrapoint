@@ -12,6 +12,16 @@
 export const CAR_TYPES = ["hatchback", "sedan", "ertiga", "innova", "crysta"] as const;
 export type CarType = (typeof CAR_TYPES)[number];
 
+// Cars that come in more than one fuel let the traveller choose. The rate card is
+// the CNG / diesel price; a petrol car costs a little more for every km.
+export const FUELS = ["cng", "petrol", "diesel"] as const;
+export type Fuel = (typeof FUELS)[number];
+export const FUEL_LABEL: Record<Fuel, string> = { cng: "CNG", petrol: "Petrol", diesel: "Diesel" };
+/** Rupees added per km for petrol. */
+export const PETROL_EXTRA_PER_KM = 1;
+const FUEL_CHOICE_CARS: readonly CarType[] = ["hatchback", "sedan", "ertiga"];
+export const hasFuelChoice = (carType: CarType) => FUEL_CHOICE_CARS.includes(carType);
+
 export interface CarRate {
   carType: CarType;
   label: string;
@@ -100,11 +110,13 @@ export interface CarQuote {
   total: number;
   saved: number | null;
   breakdown: { label: string; amount: number }[];
+  /** The price for each fuel, when the car has a choice. The first is the default, priced above. */
+  fuels?: { fuel: Fuel; label: string; total: number; saved: number | null; breakdown: { label: string; amount: number }[] }[];
 }
 
 const r = (n: number) => Math.max(0, Math.round(n));
 
-export function quoteCar(rate: CarRate, t: TripInput): CarQuote {
+export function quoteCar(rate: CarRate, t: TripInput, fuel?: Fuel | null): CarQuote {
   const km = Math.max(1, r(t.km));
   const days = Math.max(1, Math.round(t.days));
   const hours = Math.max(1, t.hours);
@@ -159,6 +171,13 @@ export function quoteCar(rate: CarRate, t: TripInput): CarQuote {
     }
   }
 
+  // Petrol: a little more for each km charged (the real km on a local package).
+  if (fuel === "petrol" && hasFuelChoice(rate.carType)) {
+    const extra = (tripKind === "outstation" ? billedKm : km) * PETROL_EXTRA_PER_KM;
+    breakdown.push({ label: "Petrol car", amount: extra });
+    total += extra;
+  }
+
   const saved = marketTotal != null ? r(marketTotal - total) : null;
 
   return {
@@ -176,5 +195,13 @@ export function quoteCar(rate: CarRate, t: TripInput): CarQuote {
 }
 
 export function quoteAll(rates: CarRate[], t: TripInput): CarQuote[] {
-  return rates.filter((x) => x.active).sort((a, b) => a.sort - b.sort).map((x) => quoteCar(x, t));
+  return rates.filter((x) => x.active).sort((a, b) => a.sort - b.sort).map((x) => {
+    const base = quoteCar(x, t);
+    if (!hasFuelChoice(x.carType)) return base;
+    const fuels = FUELS.map((fuel) => {
+      const { total, saved, breakdown } = quoteCar(x, t, fuel);
+      return { fuel, label: FUEL_LABEL[fuel], total, saved, breakdown };
+    });
+    return { ...base, fuels };
+  });
 }

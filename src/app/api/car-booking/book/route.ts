@@ -1,10 +1,11 @@
 import { z } from "zod";
 import { after } from "next/server";
 import { auth } from "@/auth";
+import { ADMIN_CANNOT_SAVE, isAdminId } from "@/lib/admin";
 import { fail, ok, readJson } from "@/lib/cab/api";
 import { createCarBooking, setWhatsappStatus, toPublic } from "@/lib/carbooking/core";
 import { resolveSource } from "@/lib/carbooking/sources";
-import { CAR_TYPES, EARLIEST_PICKUP, LATEST_PICKUP } from "@/lib/carbooking/rates";
+import { CAR_TYPES, EARLIEST_PICKUP, FUELS, LATEST_PICKUP } from "@/lib/carbooking/rates";
 import { sendBookingReceived, sendPartnerAlert, waNumber } from "@/lib/carbooking/whatsapp";
 import { sourceSchema } from "../_shared";
 
@@ -14,6 +15,7 @@ export const dynamic = "force-dynamic";
 const schema = z.object({
   source: sourceSchema,
   carType: z.enum(CAR_TYPES),
+  fuel: z.enum(FUELS).nullish(),
   passengers: z.number().int().min(1).max(20),
   startDate: z.string().regex(/^\d{4}-\d\d-\d\d$/, "Choose the trip date"),
   pickupTime: z.string().regex(/^\d\d:\d\d$/, "Choose the pickup time"),
@@ -27,6 +29,7 @@ const todayIst = () => new Date(Date.now() + 5.5 * 3600_000).toISOString().slice
 export async function POST(req: Request) {
   const session = await auth();
   if (!session?.user?.id) return fail("Please sign in to book a car.", 401);
+  if (isAdminId(session.user.id)) return fail(ADMIN_CANNOT_SAVE, 403);
   const parsed = schema.safeParse(await readJson(req));
   if (!parsed.success) return fail(parsed.error.issues[0]?.message ?? "Check the details.");
   const d = parsed.data;
@@ -50,6 +53,7 @@ export async function POST(req: Request) {
     pickupTime: d.pickupTime,
     pickupAddress: d.pickupAddress,
     carType: d.carType,
+    fuel: d.fuel ?? null,
     note: d.note ?? null,
     km: facts.km,
     days: facts.days,

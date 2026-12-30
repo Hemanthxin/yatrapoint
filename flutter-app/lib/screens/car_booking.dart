@@ -76,7 +76,7 @@ class CarSource {
 
 /// Opens the booking sheet. Asks the traveller to sign in first.
 Future<void> openCarBooking(BuildContext context, CarSource source,
-    {int passengers = 2, String? startDate, String? car}) async {
+    {int passengers = 2, String? startDate, String? car, String? fuel}) async {
   if (!await requireSignIn(context, reason: 'Sign in to book a car.')) return;
   if (!context.mounted) return;
   await showModalBottomSheet<void>(
@@ -85,7 +85,7 @@ Future<void> openCarBooking(BuildContext context, CarSource source,
     useRootNavigator: true,
     useSafeArea: true,
     showDragHandle: true,
-    builder: (_) => _BookCarSheet(source: source, passengers: passengers, startDate: startDate, initialCar: car),
+    builder: (_) => _BookCarSheet(source: source, passengers: passengers, startDate: startDate, initialCar: car, initialFuel: fuel),
   );
 }
 
@@ -132,11 +132,12 @@ String niceTime(String hm) {
 }
 
 class _BookCarSheet extends StatefulWidget {
-  const _BookCarSheet({required this.source, required this.passengers, this.startDate, this.initialCar});
+  const _BookCarSheet({required this.source, required this.passengers, this.startDate, this.initialCar, this.initialFuel});
   final CarSource source;
   final int passengers;
   final String? startDate;
   final String? initialCar;
+  final String? initialFuel;
   @override
   State<_BookCarSheet> createState() => _BookCarSheetState();
 }
@@ -146,6 +147,11 @@ class _BookCarSheetState extends State<_BookCarSheet> {
   String? _error;
   late int _pax = widget.passengers.clamp(1, 7);
   late String? _car = widget.initialCar;
+
+  /// Fuel picked per car; a car with no entry uses its default.
+  late final Map<String, String> _fuels = {
+    if (widget.initialCar != null && widget.initialFuel != null) widget.initialCar!: widget.initialFuel!,
+  };
   DateTime? _date;
   TimeOfDay _time = const TimeOfDay(hour: 7, minute: 0);
   final _address = TextEditingController();
@@ -228,6 +234,7 @@ class _BookCarSheetState extends State<_BookCarSheet> {
       final r = await Api.instance.post('/api/car-booking/book', {
         'source': widget.source.toJson(),
         'carType': _car,
+        'fuel': _maps(_quote?['cars']).where((x) => x['carType'] == _car).map((x) => _withFuel(x, _fuels[_car])['fuel']).firstOrNull,
         'passengers': _pax,
         'startDate': _ymd(_date!),
         'pickupTime': _hm(_time),
@@ -251,7 +258,7 @@ class _BookCarSheetState extends State<_BookCarSheet> {
     final c = context.c;
     final q = _quote;
     final trip = _map(q?['trip']);
-    final cars = _maps(q?['cars']);
+    final cars = [for (final x in _maps(q?['cars'])) _withFuel(x, _fuels[x['carType']])];
     final chosen = cars.where((x) => x['carType'] == _car).firstOrNull;
     final terms = (q?['terms'] as List?)?.map((e) => '$e').toList() ?? const <String>[];
 
@@ -280,7 +287,17 @@ class _BookCarSheetState extends State<_BookCarSheet> {
             if (q == null && _error == null)
               const Padding(padding: EdgeInsets.all(24), child: Center(child: CircularProgressIndicator()))
             else
-              for (final car in cars) _CarTile(car: car, selected: car['carType'] == _car, pax: _pax, onTap: () => setState(() => _car = car['carType'] as String)),
+              for (final car in cars)
+                _CarTile(
+                  car: car,
+                  selected: car['carType'] == _car,
+                  pax: _pax,
+                  onTap: () => setState(() => _car = car['carType'] as String),
+                  onFuel: (f) => setState(() {
+                    _car = car['carType'] as String;
+                    _fuels[_car!] = f;
+                  }),
+                ),
             if (chosen != null) ...[
               Padding(
                 padding: const EdgeInsets.only(top: 4, bottom: 6),
@@ -368,11 +385,12 @@ class _BookCarSheetState extends State<_BookCarSheet> {
 }
 
 class _CarTile extends StatelessWidget {
-  const _CarTile({required this.car, required this.selected, required this.pax, required this.onTap});
+  const _CarTile({required this.car, required this.selected, required this.pax, required this.onTap, required this.onFuel});
   final Map<String, dynamic> car;
   final bool selected;
   final int pax;
   final VoidCallback onTap;
+  final ValueChanged<String> onFuel;
 
   @override
   Widget build(BuildContext context) {
@@ -394,7 +412,8 @@ class _CarTile extends StatelessWidget {
             onTap: fits ? onTap : null,
             child: Padding(
               padding: const EdgeInsets.all(12),
-              child: Row(children: [
+              child: Column(children: [
+                Row(children: [
                 Stack(clipBehavior: Clip.none, children: [
                   _carMeta[car['carType']] != null
                       ? _carPhoto(car['carType'] as String?, 72, 48)
@@ -429,6 +448,8 @@ class _CarTile extends StatelessWidget {
                   if (saved != null && saved > 0)
                     Text('Save ${rupees(saved)}', style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w800, color: Color(0xFF059669))),
                 ]),
+                ]),
+                _FuelSelect(car: car, onChanged: fits ? onFuel : null),
               ]),
             ),
           ),
@@ -471,6 +492,54 @@ class PriceBreakdown extends StatelessWidget {
             child: Text('You save ${rupees(saved)} compared with usual cab prices',
                 style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w800, color: Color(0xFF059669))),
           ),
+      ]),
+    );
+  }
+}
+
+/// The car priced for the chosen fuel; unchanged for cars with no choice.
+Map<String, dynamic> _withFuel(Map<String, dynamic> car, String? fuel) {
+  final fuels = _maps(car['fuels']);
+  if (fuels.isEmpty) return car;
+  final f = fuels.firstWhere((x) => x['fuel'] == fuel, orElse: () => fuels.first);
+  return {...car, 'fuel': f['fuel'], 'total': f['total'], 'saved': f['saved'], 'breakdown': f['breakdown']};
+}
+
+/// Fuel dropdown, shown only for cars that come in more than one.
+class _FuelSelect extends StatelessWidget {
+  const _FuelSelect({required this.car, required this.onChanged});
+  final Map<String, dynamic> car;
+  final ValueChanged<String>? onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.c;
+    final fuels = _maps(car['fuels']);
+    if (fuels.isEmpty) return const SizedBox.shrink();
+    return Padding(
+      padding: const EdgeInsets.only(top: 8),
+      child: Row(children: [
+        Icon(Icons.local_gas_station_outlined, size: 15, color: c.muted),
+        const SizedBox(width: 6),
+        Text('Fuel', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: c.muted)),
+        const SizedBox(width: 10),
+        Expanded(
+          child: Container(
+            height: 44,
+            padding: const EdgeInsets.symmetric(horizontal: 12),
+            decoration: BoxDecoration(color: c.paper, borderRadius: BorderRadius.circular(12), border: Border.all(color: c.line)),
+            child: DropdownButtonHideUnderline(
+              child: DropdownButton<String>(
+                value: car['fuel'] as String?,
+                isExpanded: true,
+                dropdownColor: c.paper,
+                style: TextStyle(fontFamily: 'Inter', fontSize: 14, fontWeight: FontWeight.w600, color: c.ink),
+                items: [for (final f in fuels) DropdownMenuItem(value: f['fuel'] as String, child: Text('${f['label']}'))],
+                onChanged: onChanged == null ? null : (v) => v == null ? null : onChanged!(v),
+              ),
+            ),
+          ),
+        ),
       ]),
     );
   }
@@ -691,6 +760,7 @@ class _CarPackagesCardState extends State<CarPackagesCard> {
   Map<String, dynamic>? _q;
   String? _open;
   String _group = 'All';
+  final Map<String, String> _fuels = {};
 
   @override
   void initState() {
@@ -783,7 +853,7 @@ class _CarPackagesCardState extends State<CarPackagesCard> {
                   ),
               ]),
             ),
-          for (final car in shown) _packageRow(context, car),
+          for (final car in shown) _packageRow(context, _withFuel(car, _fuels[car['carType']])),
         ],
         const SizedBox(height: 4),
         Container(
@@ -857,13 +927,14 @@ class _CarPackagesCardState extends State<CarPackagesCard> {
           padding: const EdgeInsets.fromLTRB(12, 0, 12, 10),
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             if (m != null) _ticks(context, m),
+            _FuelSelect(car: car, onChanged: (f) => setState(() => _fuels[type!] = f)),
             const SizedBox(height: 8),
             SizedBox(
               width: double.infinity,
               child: FilledButton.icon(
                 style: FilledButton.styleFrom(
                     backgroundColor: c.terra, foregroundColor: Colors.white, minimumSize: const Size.fromHeight(44), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12))),
-                onPressed: () => openCarBooking(context, widget.source, car: type, passengers: math.min(2, _int(car['seats']))),
+                onPressed: () => openCarBooking(context, widget.source, car: type, fuel: car['fuel'] as String?, passengers: math.min(2, _int(car['seats']))),
                 icon: const Icon(Icons.directions_car_rounded, size: 18),
                 label: const Text('Book Now', style: TextStyle(fontWeight: FontWeight.w800)),
               ),
