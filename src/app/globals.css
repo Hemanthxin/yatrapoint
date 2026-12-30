@@ -373,16 +373,16 @@ body {
   }
 }
 
-/* The signature green aura — layered emerald glows on black. */
+/* The accent aura — faint orange glows on black. */
 :root[data-theme="dark"] .aurora-canvas {
   opacity: 1;
   contain: layout paint style;
   background:
-    radial-gradient(56% 42% at 10% -6%, rgba(16, 185, 129, 0.30), transparent 60%),
-    radial-gradient(50% 40% at 106% 6%, rgba(13, 148, 136, 0.22), transparent 58%),
+    radial-gradient(56% 42% at 10% -6%, rgba(240, 138, 75, 0.10), transparent 60%),
+    radial-gradient(50% 40% at 106% 6%, rgba(240, 138, 75, 0.08), transparent 58%),
     radial-gradient(46% 40% at 88% 96%, rgba(45, 109, 240, 0.12), transparent 60%),
-    radial-gradient(80% 60% at 45% 116%, rgba(52, 211, 153, 0.18), transparent 62%),
-    #04070a;
+    radial-gradient(80% 60% at 45% 116%, rgba(240, 138, 75, 0.18), transparent 62%),
+    #000;
 }
 
 /* Re-skin the common light utilities to the dark tokens (global — the mobile
@@ -400,7 +400,7 @@ body {
 :root[data-theme="dark"] .border-slate-200,
 :root[data-theme="dark"] .border-slate-300 { border-color: var(--border) !important; }
 
-/* Frosted chrome + cards on black, edged with a faint green glow. */
+/* Frosted chrome + cards on black, edged with a faint orange glow. */
 :root[data-theme="dark"] .glass,
 :root[data-theme="dark"] .glass-strong {
   background: var(--nav-bg) !important;
@@ -410,20 +410,20 @@ body {
 :root[data-theme="dark"] .card {
   background: var(--surface) !important;
   border-color: var(--border) !important;
-  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.5), inset 0 0 0 1px rgba(52, 211, 153, 0.04);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.5), inset 0 0 0 1px rgba(240, 138, 75, 0.04);
 }
 :root[data-theme="dark"] .card-hover:hover {
-  box-shadow: 0 16px 40px -20px rgba(0, 0, 0, 0.8), 0 0 24px -6px rgba(52, 211, 153, 0.35);
-  border-color: rgba(52, 211, 153, 0.45) !important;
+  box-shadow: 0 16px 40px -20px rgba(0, 0, 0, 0.8), 0 0 24px -6px rgba(240, 138, 75, 0.35);
+  border-color: rgba(240, 138, 75, 0.45) !important;
 }
-/* Green glow on primary actions — the "aura" reads as energy. */
+/* Orange glow on primary actions — the "aura" reads as energy. */
 :root[data-theme="dark"] .btn-primary {
-  box-shadow: 0 0 20px -4px rgba(52, 211, 153, 0.55);
+  box-shadow: 0 0 20px -4px rgba(240, 138, 75, 0.55);
 }
 /* The white-background logo jpeg reads as an intentional plate on black. */
 :root[data-theme="dark"] .app-logo {
   border-radius: 0.6rem;
-  box-shadow: 0 0 0 1px rgba(52, 211, 153, 0.18);
+  box-shadow: 0 0 0 1px rgba(240, 138, 75, 0.18);
 }
 /* Same plate treatment for the dashboard's 3D logo medallion — it uses its
    own class (not `bg-white`) precisely so the generic `.bg-white → surface`
@@ -434,11 +434,11 @@ body {
   background-color: #ffffff;
 }
 :root[data-theme="dark"] .logo-plate {
-  box-shadow: 0 0 0 1px rgba(52, 211, 153, 0.18);
+  box-shadow: 0 0 0 1px rgba(240, 138, 75, 0.18);
 }
 
 /* Soft tint backgrounds (icon tiles, badges, chips) → dark, hue-preserving so
-   they still read as green / amber / rose accents on black instead of glowing
+   they still read as orange / amber / rose accents on black instead of glowing
    light patches. */
 :root[data-theme="dark"] .bg-emerald-50,
 :root[data-theme="dark"] .bg-emerald-100,
@@ -446,7 +446,7 @@ body {
 :root[data-theme="dark"] .bg-green-100,
 :root[data-theme="dark"] .bg-teal-50,
 :root[data-theme="dark"] .bg-lime-50,
-:root[data-theme="dark"] .bg-lime-100 { background-color: rgba(52, 211, 153, 0.13) !important; }
+:root[data-theme="dark"] .bg-lime-100 { background-color: rgba(240, 138, 75, 0.13) !important; }
 :root[data-theme="dark"] .bg-amber-50,
 :root[data-theme="dark"] .bg-amber-100 { background-color: rgba(240, 163, 90, 0.15) !important; }
 :root[data-theme="dark"] .bg-rose-50,
@@ -459,38 +459,57 @@ body {
 :root[data-theme="dark"] .bg-white\/70,
 :root[data-theme="dark"] .bg-white\/60,
 :root[data-theme="dark"] .bg-white\/80,
-:root[data-theme="dark"] .bg-white\/90 { background-color: rgba(18, 28, 23, 0.85) !important; }
+:root[data-theme="dark"] .bg-white\/85,
+:root[data-theme="dark"] .bg-white\/90,
+:root[data-theme="dark"] .bg-white\/95 { background-color: rgba(10, 10, 10, 0.88) !important; }
+:root[data-theme="dark"] :is(.hover\:bg-white\/60, .hover\:bg-white\/70):hover { background-color: rgba(255, 255, 255, 0.08) !important; }
+/* See-through versions of the pale tints. Tailwind makes each one a class of its
+   own, so the solid remaps above miss them and they would show as grey patches.
+   A new pale tint with an opacity needs adding here. */
+:root[data-theme="dark"] :is(.bg-slate-50\/50, .bg-slate-50\/60, .bg-slate-50\/80) { background-color: var(--surface-2) !important; }
+:root[data-theme="dark"] :is(.bg-emerald-50\/40, .bg-emerald-50\/50, .bg-emerald-50\/60, .bg-emerald-50\/70, .bg-emerald-100\/70),
+:root[data-theme="dark"] :is(.hover\:bg-emerald-50, .hover\:bg-emerald-50\/40, .hover\:bg-emerald-50\/50):hover { background-color: rgba(240, 138, 75, 0.12) !important; }
+:root[data-theme="dark"] :is(.bg-amber-50\/60, .bg-amber-100\/70) { background-color: rgba(240, 163, 90, 0.12) !important; }
+:root[data-theme="dark"] :is(.bg-rose-50\/50, .bg-red-50, .bg-red-100) { background-color: rgba(244, 63, 94, 0.14) !important; }
+:root[data-theme="dark"] :is(.bg-violet-50\/60, .bg-violet-100) { background-color: rgba(139, 92, 246, 0.14) !important; }
+:root[data-theme="dark"] .bg-sky-100 { background-color: rgba(56, 189, 248, 0.12) !important; }
+:root[data-theme="dark"] .bg-slate-200 { background-color: #262626 !important; }
+:root[data-theme="dark"] :is(.hover\:bg-slate-50, .hover\:bg-slate-100):hover { background-color: #1c1c1c !important; }
+:root[data-theme="dark"] :is(.hover\:bg-white):hover { background-color: var(--surface-2) !important; }
+@media (min-width: 1024px) {
+  :root[data-theme="dark"] .lg\:bg-emerald-50\/50 { background-color: rgba(240, 138, 75, 0.12) !important; }
+}
 
 /* Darken LIGHT gradient panels (e.g. the festival card headers
    `from-emerald-50 via-white to-teal-50`) so they don't stay bright on black.
    These override the Tailwind gradient-stop custom properties. */
 :root[data-theme="dark"] .from-emerald-50 {
-  --tw-gradient-from: #0f1a15 var(--tw-gradient-from-position) !important;
-  --tw-gradient-to: rgb(15 26 21 / 0) var(--tw-gradient-to-position) !important;
+  --tw-gradient-from: #101010 var(--tw-gradient-from-position) !important;
+  --tw-gradient-to: rgb(16 16 16 / 0) var(--tw-gradient-to-position) !important;
 }
-:root[data-theme="dark"] .from-emerald-100 { --tw-gradient-from: #122a1e var(--tw-gradient-from-position) !important; }
-:root[data-theme="dark"] .from-sky-100 { --tw-gradient-from: #0e1a1f var(--tw-gradient-from-position) !important; }
+:root[data-theme="dark"] .from-emerald-100 { --tw-gradient-from: #181310 var(--tw-gradient-from-position) !important; }
+:root[data-theme="dark"] .from-sky-100 { --tw-gradient-from: #101010 var(--tw-gradient-from-position) !important; }
 :root[data-theme="dark"] .via-white {
-  --tw-gradient-stops: var(--tw-gradient-from), #0c1310 var(--tw-gradient-via-position), var(--tw-gradient-to) !important;
+  --tw-gradient-stops: var(--tw-gradient-from), #101010 var(--tw-gradient-via-position), var(--tw-gradient-to) !important;
 }
 :root[data-theme="dark"] .via-emerald-50 {
-  --tw-gradient-stops: var(--tw-gradient-from), #0f1a15 var(--tw-gradient-via-position), var(--tw-gradient-to) !important;
+  --tw-gradient-stops: var(--tw-gradient-from), #101010 var(--tw-gradient-via-position), var(--tw-gradient-to) !important;
 }
-:root[data-theme="dark"] .to-teal-50 { --tw-gradient-to: #0f1a18 var(--tw-gradient-to-position) !important; }
-:root[data-theme="dark"] .to-emerald-50 { --tw-gradient-to: #0f1a15 var(--tw-gradient-to-position) !important; }
-:root[data-theme="dark"] .to-emerald-100 { --tw-gradient-to: #122a1e var(--tw-gradient-to-position) !important; }
-/* Light card borders that tint emerald → dark green hairline. */
+:root[data-theme="dark"] .to-teal-50 { --tw-gradient-to: #101010 var(--tw-gradient-to-position) !important; }
+:root[data-theme="dark"] .to-emerald-50 { --tw-gradient-to: #101010 var(--tw-gradient-to-position) !important; }
+:root[data-theme="dark"] .to-emerald-100 { --tw-gradient-to: #181310 var(--tw-gradient-to-position) !important; }
+/* Light card borders that tint emerald → dark orange hairline. */
 :root[data-theme="dark"] .border-emerald-100\/60,
 :root[data-theme="dark"] .border-emerald-100,
-:root[data-theme="dark"] .border-emerald-200 { border-color: rgba(52, 211, 153, 0.18) !important; }
+:root[data-theme="dark"] .border-emerald-200 { border-color: rgba(240, 138, 75, 0.18) !important; }
 
-/* Richer aura + green glow on the sticky chrome for the "aura-filled" feel. */
+/* Richer aura + orange glow on the sticky chrome for the "aura-filled" feel. */
 :root[data-theme="dark"] .glass-strong {
-  box-shadow: 0 1px 0 rgba(52, 211, 153, 0.12), 0 8px 30px -20px rgba(0, 0, 0, 0.8);
+  box-shadow: 0 1px 0 rgba(240, 138, 75, 0.12), 0 8px 30px -20px rgba(0, 0, 0, 0.8);
 }
 :root[data-theme="dark"] input:focus,
 :root[data-theme="dark"] input:focus-visible {
-  box-shadow: 0 0 0 3px rgba(52, 211, 153, 0.18) !important;
+  box-shadow: 0 0 0 3px rgba(240, 138, 75, 0.18) !important;
 }
 
 /* Hide number-input spinners (used for OTP boxes) */
