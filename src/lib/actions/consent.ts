@@ -1,11 +1,10 @@
 "use server";
 
 import { auth } from "@/auth";
+import { isAdminId } from "@/lib/admin";
 import { hasRequiredConsents, latestConsents, recordConsents } from "@/lib/consent";
 
-// Fixed admin logins have no row in `users` (their id is "admin:<email>"), so
-// consent does not apply to them.
-const isAdminId = (id: string) => id.startsWith("admin:");
+// Consent does not apply to the fixed admin logins (see isAdminId).
 
 export interface MyConsent {
   signedIn: boolean;

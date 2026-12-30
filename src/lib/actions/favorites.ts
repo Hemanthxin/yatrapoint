@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { and, eq } from "drizzle-orm";
 import { auth } from "@/auth";
+import { ADMIN_CANNOT_SAVE, isAdminId } from "@/lib/admin";
 import { db } from "@/lib/db";
 import { favorites } from "@/lib/db/schema";
 
@@ -16,6 +17,7 @@ export async function toggleFavorite(destinationId: string): Promise<{
     return { ok: false, favored: false, error: "Not signed in" };
   }
   const userId = session.user.id;
+  if (isAdminId(userId)) return { ok: false, favored: false, error: ADMIN_CANNOT_SAVE };
 
   const existing = await db
     .select()

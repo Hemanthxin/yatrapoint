@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { auth } from "@/auth";
+import { ADMIN_CANNOT_SAVE, isAdminId } from "@/lib/admin";
 import { db } from "@/lib/db";
 import { tripPlans, tripPlanItems } from "@/lib/db/schema";
 
@@ -26,6 +27,7 @@ export async function saveTripPlan(input: SaveTripInput) {
   if (!session?.user?.id) {
     return { ok: false as const, error: "Not signed in" };
   }
+  if (isAdminId(session.user.id)) return { ok: false as const, error: ADMIN_CANNOT_SAVE };
 
   const [plan] = await db
     .insert(tripPlans)

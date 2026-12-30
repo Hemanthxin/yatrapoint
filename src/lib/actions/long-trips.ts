@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { and, eq } from "drizzle-orm";
 import { auth } from "@/auth";
+import { ADMIN_CANNOT_SAVE, isAdminId } from "@/lib/admin";
 import { db } from "@/lib/db";
 import { savedLongTrips, tripHistory, longTripTemplates } from "@/lib/db/schema";
 
@@ -10,6 +11,7 @@ export async function toggleSaveLongTrip(longTripId: string) {
   const session = await auth();
   if (!session?.user?.id) return { ok: false as const, error: "Not signed in" };
   const userId = session.user.id;
+  if (isAdminId(userId)) return { ok: false as const, error: ADMIN_CANNOT_SAVE };
 
   const existing = await db
     .select()
@@ -40,16 +42,22 @@ export async function logTripHistory(input: {
   snapshot?: unknown;
 }) {
   const session = await auth();
-  if (!session?.user?.id) return { ok: false as const };
+  if (!session?.user?.id || isAdminId(session.user.id)) return { ok: false as const };
 
-  await db.insert(tripHistory).values({
-    userId: session.user.id,
-    kind: input.kind,
-    refSlug: input.refSlug ?? null,
-    title: input.title,
-    snapshot: input.snapshot ? JSON.stringify(input.snapshot) : null,
-  });
-  return { ok: true as const };
+  try {
+    await db.insert(tripHistory).values({
+      userId: session.user.id,
+      kind: input.kind,
+      refSlug: input.refSlug ?? null,
+      title: input.title,
+      snapshot: input.snapshot ? JSON.stringify(input.snapshot) : null,
+    });
+    return { ok: true as const };
+  } catch (err) {
+    // This runs while the trip page loads: a missed history entry must not take the page down.
+    console.error("[logTripHistory] failed:", err);
+    return { ok: false as const };
+  }
 }
 
 export async function clearTripHistory() {

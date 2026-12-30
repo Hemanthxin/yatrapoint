@@ -4,7 +4,7 @@ import { and, eq, sql } from "drizzle-orm";
 import { auth } from "@/auth";
 import { db } from "@/lib/db";
 import { placeReviews } from "@/lib/db/schema";
-import { isAdminSession } from "@/lib/admin";
+import { ADMIN_CANNOT_SAVE, isAdminId, isAdminSession } from "@/lib/admin";
 import { ensureReviewsTable } from "@/lib/db/ensure-reviews";
 import {
   MAX_REVIEW_IMAGES,
@@ -31,6 +31,7 @@ export async function saveReview(
   const session = await auth();
   const userId = session?.user?.id;
   if (!userId) return { ok: false, error: "Please sign in to write a review." };
+  if (isAdminId(userId)) return { ok: false, error: ADMIN_CANNOT_SAVE };
 
   if (typeof placeId !== "string" || !placeId || placeId.length > 100) {
     return { ok: false, error: "Unknown place." };

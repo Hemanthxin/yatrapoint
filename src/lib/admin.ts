@@ -36,6 +36,15 @@ export function validateAdminCredentials(email?: string | null, password?: strin
   return isAdminEmail(email) && password === ADMIN_PASSWORD;
 }
 
+/**
+ * Fixed admin logins have no row in `users` (their id is "admin:<email>"), so
+ * nothing that belongs to a user can be saved for them: the insert would fail.
+ */
+export function isAdminId(id: string): boolean {
+  return id.startsWith("admin:");
+}
+export const ADMIN_CANNOT_SAVE = "You are signed in as admin. Sign in with a normal account to do this.";
+
 export function adminDisplayName(email?: string | null): string {
   const normalized = normalizeEmail(email);
   const match = ADMIN_ACCOUNTS.find((a) => a.email === normalized);
