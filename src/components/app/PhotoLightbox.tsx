@@ -1,5 +1,6 @@
 "use client";
 
+import { photoAt } from "@/lib/photo-src";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { ChevronLeft, ChevronRight, X } from "lucide-react";
@@ -185,7 +186,7 @@ export function PhotoLightbox({
               }`}
             >
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={img.url} alt="" loading="lazy" className="h-full w-full object-cover" />
+              <img src={photoAt(img.url, 480)} alt="" loading="lazy" className="h-full w-full object-cover" />
             </button>
           ))}
         </div>

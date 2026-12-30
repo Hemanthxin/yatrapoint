@@ -1,5 +1,6 @@
 import { eq, or, sql, type SQL } from "drizzle-orm";
 import { db } from "@/lib/db";
+import { placePhoto } from "@/lib/place-photo";
 import { places, festivalSuggestions } from "@/lib/db/schema";
 import { visibleWhere, searchPlaces } from "@/lib/queries/places";
 import { searchVariants } from "@/lib/place-aliases";
@@ -701,7 +702,7 @@ async function findItineraryCandidates(areaText: string, limit: number): Promise
       googleRating: places.googleRating,
       latitude: places.latitude,
       longitude: places.longitude,
-      imageUrl: places.imageUrl,
+      imageUrl: placePhoto,
       idealHoursAtPlace: places.idealHoursAtPlace,
       idealMinutesAtPlace: places.idealMinutesAtPlace,
     })

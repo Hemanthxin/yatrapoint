@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { fallbackImageUrl } from "@/lib/place-images";
 import { resolvePlaceImage } from "@/lib/actions/place-image";
+import { photoAt, photoSrcSet } from "@/lib/photo-src";
 import { Glyph, tileTone } from "@/components/app/Glyph";
 
 // Shows a photo for a place, fast and reliably:
@@ -110,9 +111,12 @@ export function PlaceImage({
     // eslint-disable-next-line @next/next/no-img-element
     <img
       key={src}
-      src={src}
+      src={photoAt(src, 960)}
+      srcSet={photoSrcSet(src)}
+      sizes="(max-width: 1023px) 50vw, 25vw"
       alt={name}
       loading="lazy"
+      decoding="async"
       onError={onError}
       className={`object-cover ${className}`}
     />

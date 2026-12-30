@@ -1,5 +1,6 @@
 import { sql } from "drizzle-orm";
 import { db } from "@/lib/db";
+import { placePhoto } from "@/lib/place-photo";
 import { places } from "@/lib/db/schema";
 import { haversineKm } from "@/lib/geo";
 import routes from "@/lib/data/long-trip-routes.json";
@@ -122,7 +123,7 @@ async function matchCatalogue(stops: RouteStop[]): Promise<Map<string, Catalogue
         lat: places.latitude,
         lng: places.longitude,
         short: places.shortDescription,
-        image: places.imageUrl,
+        image: placePhoto,
         timings: places.openingTimings,
         fee: places.entryFeePerPerson,
         hours: places.idealHoursAtPlace,
@@ -146,7 +147,7 @@ async function matchCatalogue(stops: RouteStop[]): Promise<Map<string, Catalogue
         found.set(`${s.day}:${s.item}`, {
           id: best.id,
           href: placeHref(best.kinds ?? "", best.slug),
-          image: best.image?.startsWith("data:") ? `/api/mobile/media/place/${best.id}` : best.image,
+          image: best.image,
           summary: best.short || null,
           timings: best.timings || null,
           entryFee: best.fee ?? null,

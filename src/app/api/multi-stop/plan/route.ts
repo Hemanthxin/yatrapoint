@@ -4,6 +4,7 @@ import { and, eq, inArray, sql } from "drizzle-orm";
 import { auth } from "@/auth";
 import { mobileUserFromRequest } from "@/lib/mobile/token";
 import { db } from "@/lib/db";
+import { PLACE_COLUMNS, placePhoto } from "@/lib/place-photo";
 import { places } from "@/lib/db/schema";
 import { fetchOverpassPlaces, findNearestStation, type OverpassCategory } from "@/lib/overpass";
 import { fetchRoute } from "@/lib/routing";
@@ -384,7 +385,7 @@ export async function POST(req: NextRequest) {
   // 0) Hand-picked catalogue places — pinned so the planner pulls them in first.
   const pinnedCandidates: Candidate[] = [];
   if (placeIds.length > 0) {
-    const picked = await db.select().from(places).where(inArray(places.id, placeIds));
+    const picked = await db.select(PLACE_COLUMNS).from(places).where(inArray(places.id, placeIds));
     for (const d of picked) {
       const lat = Number(d.latitude);
       const lng = Number(d.longitude);
@@ -997,7 +998,7 @@ export async function POST(req: NextRequest) {
           businessStatus: places.googleBusinessStatus,
           // Catalogue photo, deferred from the bounding-box scan above —
           // fetched here for only the handful of places in the final plan.
-          imageUrl: places.imageUrl,
+          imageUrl: placePhoto,
         })
         .from(places)
         .where(inArray(places.id, statusIds))

@@ -1,5 +1,6 @@
 "use client";
 
+import { photoAt } from "@/lib/photo-src";
 import { PlaceImage } from "@/components/app/PlaceImage";
 
 // A stop's photo block on the trip-plan card — a row/grid of the place's
@@ -58,7 +59,7 @@ export function StopImageGrid({
               error-fallback chain here, that's for the single hero photo. */}
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
-            src={img.url}
+            src={photoAt(img.url, 480)}
             alt={img.caption || name}
             loading="lazy"
             className="h-32 w-full object-cover sm:h-36"

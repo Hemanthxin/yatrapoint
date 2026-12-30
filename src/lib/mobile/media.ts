@@ -50,6 +50,8 @@ export function slimMedia<T>(value: T, origin: string): T {
         const v = o[r.key];
         const id = o[r.idKey];
         if (isDataUrl(v) && typeof id === "string" && id) o[r.key] = mediaLink(origin, r.path(id));
+        // Place photos are already links, but the app needs the full address.
+        else if (typeof v === "string" && v.startsWith("/api/place-photo/")) o[r.key] = origin + v;
       }
       for (const k of Object.keys(o)) {
         const v = o[k];

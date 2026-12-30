@@ -1,5 +1,6 @@
 import { and, desc, eq, inArray, sql } from "drizzle-orm";
 import { db } from "@/lib/db";
+import { placePhoto } from "@/lib/place-photo";
 import { ensureGroupTripTimes } from "@/lib/db/ensure-group-trips";
 import { groupTrips, groupTripMembers, groupTripPlaces, groupTripVotes, places, users, type GroupTrip } from "@/lib/db/schema";
 
@@ -103,7 +104,7 @@ export async function listSuggestionsWithVotes(groupTripId: string, currentUserI
       placeId: places.id,
       name: places.name,
       category: places.category,
-      imageUrl: places.imageUrl,
+      imageUrl: placePhoto,
       shortDescription: places.shortDescription,
       entryFeePerPerson: places.entryFeePerPerson,
       googleRating: places.googleRating,

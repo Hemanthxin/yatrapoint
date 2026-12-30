@@ -2,6 +2,7 @@
 
 import { inArray } from "drizzle-orm";
 import { db } from "@/lib/db";
+import { PLACE_COLUMNS } from "@/lib/place-photo";
 import { places } from "@/lib/db/schema";
 import { isVisiblePlace } from "@/lib/place-visibility";
 import { PLACE_KINDS, kindsOf } from "@/lib/queries/places";
@@ -75,7 +76,7 @@ export async function resolveTripStops(
     .map((i) => (i.id.startsWith("dest-") ? i.id.slice(5) : i.id.slice(7)));
 
   const rows = catalogueIds.length
-    ? await db.select().from(places).where(inArray(places.id, catalogueIds))
+    ? await db.select(PLACE_COLUMNS).from(places).where(inArray(places.id, catalogueIds))
     : [];
   const byId = new Map(rows.map((p) => [p.id, p]));
 

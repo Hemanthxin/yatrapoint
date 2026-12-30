@@ -6,6 +6,7 @@ import { and, eq, sql } from "drizzle-orm";
 
 import { auth } from "@/auth";
 import { db } from "@/lib/db";
+import { placePhoto } from "@/lib/place-photo";
 import { ensureGroupTripTimes } from "@/lib/db/ensure-group-trips";
 import { groupTrips, groupTripMembers, groupTripPlaces, groupTripVotes, places } from "@/lib/db/schema";
 import type { VehicleKind } from "@/lib/budget";
@@ -374,7 +375,7 @@ export async function generateItinerary(groupTripId: string): Promise<ActionResu
         placeId: places.id,
         name: places.name,
         category: places.category,
-        imageUrl: places.imageUrl,
+        imageUrl: placePhoto,
         entryFeePerPerson: places.entryFeePerPerson,
         idealMinutesAtPlace: places.idealMinutesAtPlace,
         idealHoursAtPlace: places.idealHoursAtPlace,

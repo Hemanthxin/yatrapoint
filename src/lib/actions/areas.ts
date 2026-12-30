@@ -3,6 +3,7 @@
 import { and, eq, inArray, sql } from "drizzle-orm";
 
 import { db } from "@/lib/db";
+import { placePhoto } from "@/lib/place-photo";
 import { places } from "@/lib/db/schema";
 import { INDIA_STATES } from "@/lib/india-states";
 import { INDIA_DISTRICTS } from "@/lib/india-districts";
@@ -280,7 +281,7 @@ export async function listAreaPlaces(
       category: places.category,
       latitude: places.latitude,
       longitude: places.longitude,
-      imageUrl: places.imageUrl,
+      imageUrl: placePhoto,
       googleBusinessStatus: places.googleBusinessStatus,
     })
     .from(places)

@@ -39,6 +39,7 @@ export default auth((req) => {
 });
 
 export const config = {
-  // Run on everything except static assets and the auth API itself.
-  matcher: ["/((?!_next/static|_next/image|favicon.ico|images|api/auth).*)"],
+  // Run on everything except static assets the auth API itself, and place photos
+  // (public, and only the CDN can answer them if no session cookie is touched).
+  matcher: ["/((?!_next/static|_next/image|favicon.ico|images|api/auth|api/place-photo).*)"],
 };

@@ -1,6 +1,8 @@
 import { and, desc, eq, like, lte, or, sql } from "drizzle-orm";
 import { db } from "@/lib/db";
 import { places, type NearbyDestination } from "@/lib/db/schema";
+import { PLACE_COLUMNS, placePhoto } from "@/lib/place-photo";
+import { cachedCatalog } from "@/lib/catalog-cache";
 import {
   PLACE_KINDS,
   hasKind,
@@ -23,7 +25,7 @@ const NEARBY_COLUMNS = {
   category: places.category,
   description: places.description,
   shortDescription: places.shortDescription,
-  imageUrl: places.imageUrl,
+  imageUrl: placePhoto,
   distanceKm: places.distanceKm,
   drivingMinutes: places.drivingMinutes,
   entryFeePerPerson: places.entryFeePerPerson,
@@ -57,9 +59,9 @@ export interface NearbyFilters {
 
 const isDayTrip = hasKind(PLACE_KINDS.dayTrip);
 
-export async function listNearby(
+export const listNearby = cachedCatalog("nearby", async (
   filters: NearbyFilters = {}
-): Promise<NearbyDestination[]> {
+): Promise<NearbyDestination[]> => {
   const where = [isDayTrip, notPermanentlyClosed];
   if (filters.baseCity) where.push(eq(places.baseCity, filters.baseCity));
   if (filters.category) where.push(eq(places.category, filters.category));
@@ -77,13 +79,13 @@ export async function listNearby(
 
   const rows = await (filters.limit ? query.limit(filters.limit) : query);
   return rows.map(toNearbyDestination);
-}
+});
 
 export async function getNearbyBySlug(slug: string) {
   // Matches the place's current slug or any it was merged out of, so day-trip
   // links minted before the catalogues were consolidated still resolve.
   const [row] = await db
-    .select()
+    .select(PLACE_COLUMNS)
     .from(places)
     .where(and(isDayTrip, slugMatches(slug)))
     .limit(1);
@@ -95,7 +97,7 @@ export async function getNearbyBySlug(slug: string) {
 export async function searchNearby(query: string, limit = 12): Promise<NearbyDestination[]> {
   const q = `%${query.toLowerCase()}%`;
   const rows = await db
-    .select()
+    .select(PLACE_COLUMNS)
     .from(places)
     .where(
       and(

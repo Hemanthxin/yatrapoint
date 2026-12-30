@@ -1,6 +1,7 @@
 import { and, eq, inArray, asc } from "drizzle-orm";
 import { db } from "@/lib/db";
 import { placeImages } from "@/lib/db/schema";
+import { galleryPhoto } from "@/lib/place-photo";
 import type { ImageSource } from "@/lib/queries/admin-images";
 import { MAX_GALLERY_IMAGES } from "@/lib/gallery-constants";
 
@@ -17,7 +18,7 @@ export interface GalleryImage {
 // card's photos.
 export async function listGalleryImages(placeId: string, placeType: ImageSource): Promise<GalleryImage[]> {
   const rows = await db
-    .select({ id: placeImages.id, url: placeImages.url, caption: placeImages.caption, position: placeImages.position })
+    .select({ id: placeImages.id, url: galleryPhoto, caption: placeImages.caption, position: placeImages.position })
     .from(placeImages)
     .where(and(eq(placeImages.placeId, placeId), eq(placeImages.placeType, placeType)))
     .orderBy(asc(placeImages.position));
@@ -47,7 +48,7 @@ export async function listGalleryImagesForPlaces(
         .select({
           placeId: placeImages.placeId,
           id: placeImages.id,
-          url: placeImages.url,
+          url: galleryPhoto,
           caption: placeImages.caption,
           position: placeImages.position,
         })

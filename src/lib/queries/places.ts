@@ -1,6 +1,7 @@
 import { and, isNull, ne, or, like, sql, type SQL } from "drizzle-orm";
 import { places, type Place } from "@/lib/db/schema";
 import type { Destination, NearbyDestination, CityPlace } from "@/lib/db/schema";
+import { PLACE_COLUMNS } from "@/lib/place-photo";
 import { searchVariants } from "@/lib/place-aliases";
 
 // The single place catalogue. Everything that used to read `destinations`,
@@ -129,7 +130,7 @@ export async function searchPlaces(
   const relevance = sql`((${best(nameScore)}) + (${best(locationScore)}) + (${best(proseScore)}))`;
 
   const rows = await db.execute(sql`
-    SELECT *, ${relevance} AS __score
+    SELECT ${SEARCH_COLUMNS}, ${relevance} AS __score
     FROM ${places}
     WHERE (${relevance}) > 0
       AND (${places.googleBusinessStatus} IS NULL
@@ -143,6 +144,12 @@ export async function searchPlaces(
   const list = ((rows as any).rows ?? rows) as Record<string, unknown>[];
   return list.map((r) => ({ place: rowToPlace(r), score: Number(r.__score ?? 0) }));
 }
+
+// Named one by one, not `*`, so stored photos come back as links.
+const SEARCH_COLUMNS = sql.join(
+  Object.entries(PLACE_COLUMNS).map(([key, col]) => (key === "imageUrl" ? sql`${col} AS image_url` : sql`${col}`)),
+  sql`, `
+);
 
 // A raw SQL row (snake_case) back into the Place shape drizzle would return.
 function rowToPlace(r: Record<string, unknown>): Place {

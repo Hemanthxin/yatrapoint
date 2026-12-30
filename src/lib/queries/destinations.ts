@@ -3,6 +3,8 @@ import { db } from "@/lib/db";
 import { places, favorites } from "@/lib/db/schema";
 import type { Destination } from "@/lib/db/schema";
 import { haversineKm } from "@/lib/geo";
+import { PLACE_COLUMNS } from "@/lib/place-photo";
+import { cachedCatalog } from "@/lib/catalog-cache";
 import { dedupeCatalogueRows, SOURCE_PRIORITY } from "@/lib/place-dedup";
 import { districtKey, districtMatches } from "@/lib/district-match";
 import {
@@ -77,14 +79,14 @@ function buildWhere(filters: DestinationFilters, districtOptions?: string[]) {
   return and(...where);
 }
 
-export async function listDestinations(
+async function readDestinations(
   filters: DestinationFilters = {},
   districtOptions?: string[]
 ): Promise<Destination[]> {
   const resolvedDistrictOptions =
     districtOptions ?? (filters.district ? await districtSpellings(filters.district, filters.state) : undefined);
   const rows = await db
-    .select()
+    .select(PLACE_COLUMNS)
     .from(places)
     .where(buildWhere(filters, resolvedDistrictOptions))
     .orderBy(desc(places.popularity), places.id)
@@ -94,11 +96,18 @@ export async function listDestinations(
   return rows.map(toDestination);
 }
 
+const cachedDestinations = cachedCatalog("destinations", readDestinations);
+
+// Typed searches are too varied to be worth keeping; everything else is cached.
+export function listDestinations(filters: DestinationFilters = {}, districtOptions?: string[]): Promise<Destination[]> {
+  return (filters.query ? readDestinations : cachedDestinations)(filters, districtOptions);
+}
+
 // Total count matching the same filters as `listDestinations`, for pagination.
 // Accepts a pre-resolved `districtOptions` (see `resolveDistrictOptions`) so a
 // caller running this alongside `listDestinations` for the same filters — the
 // page always does — doesn't scan the catalogue twice for the same spellings.
-export async function countDestinations(
+async function readDestinationCount(
   filters: DestinationFilters = {},
   districtOptions?: string[]
 ): Promise<number> {
@@ -111,6 +120,12 @@ export async function countDestinations(
   return row?.count ?? 0;
 }
 
+const cachedDestinationCount = cachedCatalog("destination-count", readDestinationCount);
+
+export function countDestinations(filters: DestinationFilters = {}, districtOptions?: string[]): Promise<number> {
+  return (filters.query ? readDestinationCount : cachedDestinationCount)(filters, districtOptions);
+}
+
 // Resolve a district filter's spellings ONCE, to pass into both
 // `listDestinations` and `countDestinations` for the same request instead of
 // each re-running the same catalogue-wide scan.
@@ -119,7 +134,7 @@ export async function resolveDistrictOptions(filters: Pick<DestinationFilters, "
 }
 
 export async function getDestinationBySlug(slug: string) {
-  const [row] = await db.select().from(places).where(eq(places.slug, slug)).limit(1);
+  const [row] = await db.select(PLACE_COLUMNS).from(places).where(eq(places.slug, slug)).limit(1);
   return row ? toDestination(row) : null;
 }
 
@@ -140,7 +155,7 @@ export async function listFavoritedDestinations(
     .where(eq(favorites.userId, userId));
   if (ids.length === 0) return [];
   const rows = await db
-    .select()
+    .select(PLACE_COLUMNS)
     .from(places)
     .where(
       and(
@@ -201,7 +216,7 @@ export async function listDestinationsNear(
   const dLatDeg = radiusKm / 111;
   const dLngDeg = radiusKm / (111 * Math.max(0.2, Math.cos((lat * Math.PI) / 180)));
   const rows = await db
-    .select()
+    .select(PLACE_COLUMNS)
     .from(places)
     .where(
       and(
@@ -242,7 +257,7 @@ export interface CountsByCategory {
   total: number;
 }
 
-export async function countsByCategory(): Promise<CountsByCategory[]> {
+export const countsByCategory = cachedCatalog("counts-by-category", async (): Promise<CountsByCategory[]> => {
   return db
     .select({
       category: places.category,
@@ -251,20 +266,20 @@ export async function countsByCategory(): Promise<CountsByCategory[]> {
     .from(places)
     .where(isDestination)
     .groupBy(places.category);
-}
+});
 
-export async function listStates(): Promise<string[]> {
+export const listStates = cachedCatalog("states", async (): Promise<string[]> => {
   const rows = await db
     .selectDistinct({ state: places.state })
     .from(places)
     .where(and(isDestination, notPermanentlyClosed))
     .orderBy(places.state);
   return rows.map((r) => r.state).filter((s): s is string => !!s && s.trim().length > 0);
-}
+});
 
 // Distinct districts present in the catalogue, optionally narrowed to one
 // state. Powers the State-page district dropdown.
-export async function listDistricts(state?: string): Promise<string[]> {
+export const listDistricts = cachedCatalog("districts", async (state?: string): Promise<string[]> => {
   const rows = await db
     .selectDistinct({ district: places.district })
     .from(places)
@@ -290,4 +305,4 @@ export async function listDistricts(state?: string): Promise<string[]> {
     if (!held || d.length > held.length) byKey.set(key, d);
   }
   return [...byKey.values()].sort((a, b) => a.localeCompare(b));
-}
+});

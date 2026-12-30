@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { and, inArray, or, sql } from "drizzle-orm";
 import { db } from "@/lib/db";
+import { placePhoto } from "@/lib/place-photo";
 import { places } from "@/lib/db/schema";
 import { haversineKm } from "@/lib/geo";
 import { isVisiblePlace } from "@/lib/place-visibility";
@@ -179,11 +180,8 @@ export async function GET(req: NextRequest) {
 
     // Images only ever get fetched for the final shortlist, not the up-to-2000
     // bounding-box candidates above — that's the whole point of the split.
-    // And inline (base64) ones only for the nearest 60: hundreds of them can
-    // exceed the database's response limit and fail the whole list. Plain links
-    // are small, so every place keeps those.
+    // Stored photos come back as short links (lib/place-photo.ts).
     if (result.length > 0) {
-      const inline = result.slice(0, 60).map((p) => p.id);
       const imageRows = await db
         .select({
           id: places.id,
@@ -197,7 +195,7 @@ export async function GET(req: NextRequest) {
           googleRatingCount: places.googleRatingCount,
           googleWeeklyHours: places.googleWeeklyHours,
           googleBusinessStatus: places.googleBusinessStatus,
-          imageUrl: sql<string | null>`CASE WHEN length(${places.imageUrl}) < 2000 OR ${inArray(places.id, inline)} THEN ${places.imageUrl} END`,
+          imageUrl: placePhoto,
         })
         .from(places)
         .where(inArray(places.id, result.map((p) => p.id)));

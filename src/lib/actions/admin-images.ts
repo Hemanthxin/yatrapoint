@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { refreshCatalog } from "@/lib/catalog-cache";
 import { eq } from "drizzle-orm";
 import { auth } from "@/auth";
 import { db } from "@/lib/db";
@@ -77,6 +78,7 @@ export async function updatePlaceImage(
       .returning({ slug: places.slug, kinds: places.kinds });
     if (!row) return { ok: false, error: "Place not found." };
 
+    refreshCatalog();
     // Revalidate every route this place is reachable through — a place can be
     // a destination AND a day trip AND a city listing at once.
     const kinds = kindsOf(row);

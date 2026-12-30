@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { refreshCatalog } from "@/lib/catalog-cache";
 import { z } from "zod";
 import { and, eq, ne, sql } from "drizzle-orm";
 
@@ -140,6 +141,7 @@ export async function addAdminPlace(
       .returning();
 
     revalidatePath("/admin/dashboard");
+    refreshCatalog();
     revalidatePath("/admin/places");
     revalidatePath("/destinations");
     revalidatePath("/");
@@ -209,6 +211,7 @@ export async function updateAdminPlace(
       })
       .where(eq(places.id, id));
 
+    refreshCatalog();
     revalidatePath("/admin/places");
     revalidatePath(`/admin/places/${id}/edit`);
     revalidatePath("/admin/dashboard");
@@ -230,6 +233,7 @@ export async function deleteAdminPlace(id: string) {
   // so clear its gallery rows under every placeType.
   await db.delete(placeImages).where(eq(placeImages.placeId, id));
   await db.delete(places).where(eq(places.id, id));
+  refreshCatalog();
   revalidatePath("/admin/places");
   revalidatePath("/admin/dashboard");
   revalidatePath("/destinations");

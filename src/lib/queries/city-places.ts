@@ -1,6 +1,8 @@
 import { and, desc, eq, inArray, like, or, sql } from "drizzle-orm";
 import { db } from "@/lib/db";
 import { places, type CityPlace } from "@/lib/db/schema";
+import { PLACE_COLUMNS } from "@/lib/place-photo";
+import { cachedCatalog } from "@/lib/catalog-cache";
 import type { CategorySlug } from "@/lib/catalog/categories";
 import {
   PLACE_KINDS,
@@ -27,7 +29,7 @@ const isCityPlace = hasKind(PLACE_KINDS.city);
 export async function searchCityPlaces(query: string, limit = 12): Promise<CityPlace[]> {
   const q = `%${query.toLowerCase()}%`;
   const rows = await db
-    .select()
+    .select(PLACE_COLUMNS)
     .from(places)
     .where(
       and(
@@ -56,7 +58,7 @@ export async function listCityPlacesByCategory(
   const cityCategories = CATEGORY_TO_CITY_CATEGORIES[category];
   if (!cityCategories || cityCategories.length === 0) return [];
   const rows = await db
-    .select()
+    .select(PLACE_COLUMNS)
     .from(places)
     .where(and(isCityPlace, notPermanentlyClosed, inArray(places.category, cityCategories)))
     .orderBy(desc(places.popularity), places.id)
@@ -66,7 +68,7 @@ export async function listCityPlacesByCategory(
 
 export async function getCityPlaceBySlug(slug: string): Promise<CityPlace | null> {
   const [row] = await db
-    .select()
+    .select(PLACE_COLUMNS)
     .from(places)
     .where(and(isCityPlace, slugMatches(slug)))
     .limit(1);
@@ -74,20 +76,20 @@ export async function getCityPlaceBySlug(slug: string): Promise<CityPlace | null
 }
 
 // Popularity slice used for first paint on the explore screen.
-export async function listPopularCityPlaces(limit = 60): Promise<CityPlace[]> {
+export const listPopularCityPlaces = cachedCatalog("popular-city", async (limit: number = 60): Promise<CityPlace[]> => {
   const rows = await db
-    .select()
+    .select(PLACE_COLUMNS)
     .from(places)
     .where(and(isCityPlace, notPermanentlyClosed))
     .orderBy(desc(places.popularity), places.id)
     .limit(limit);
   return rows.map(toCityPlace);
-}
+});
 
 export async function listCityPlacesByKinds(kinds: string[], limit = 200): Promise<CityPlace[]> {
   if (kinds.length === 0) return [];
   const rows = await db
-    .select()
+    .select(PLACE_COLUMNS)
     .from(places)
     .where(and(isCityPlace, notPermanentlyClosed, inArray(places.cityKind, kinds)))
     .orderBy(desc(places.popularity), places.id)

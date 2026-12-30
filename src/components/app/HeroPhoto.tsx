@@ -1,5 +1,6 @@
 "use client";
 
+import { photoAt, photoSrcSet } from "@/lib/photo-src";
 import { useEffect, useState } from "react";
 import { Expand } from "lucide-react";
 import { Glyph, tileTone } from "@/components/app/Glyph";
@@ -85,7 +86,10 @@ export function HeroPhoto({
           // data URLs, which next/image refuses to load.
           // eslint-disable-next-line @next/next/no-img-element
           <img
-            src={single}
+            src={photoAt(single, 960)}
+            srcSet={photoSrcSet(single)}
+            sizes="100vw"
+            fetchPriority="high"
             alt={alt}
             className="h-full w-full object-cover"
             onError={() => setSingle(null)}
