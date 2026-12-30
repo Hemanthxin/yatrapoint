@@ -532,7 +532,7 @@ class _GroupTripHubScreenState extends State<GroupTripHubScreen> {
                 ],
               ),
             ),
-            body: TabBarView(children: [for (final (_, __, w) in tabs) w]),
+            body: TabBarView(children: [for (final (_, _, w) in tabs) w]),
           ),
         );
       },

@@ -5,7 +5,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 /// The trip cart: places picked to visit together, kept on the phone
 /// (like the website, which keeps it in the browser). Ids match the website:
-/// "dest-<placeId>" for destinations, "nearby-<placeId>" for day trips.
+/// `dest-<placeId>` for destinations, `nearby-<placeId>` for day trips.
 class CartState extends ChangeNotifier {
   static const _key = 'trip-cart';
   final List<Map<String, String>> items = [];
